@@ -10,7 +10,6 @@ import {
 export const getEstadoCuenta = async (req, res) => {
   try {
     const { id_cuenta } = req.params;
-
     const infoCuenta = await getInfoCuenta(id_cuenta);
 
     if (!infoCuenta) {
@@ -20,22 +19,41 @@ export const getEstadoCuenta = async (req, res) => {
     const historial = await getHistorialCuenta(id_cuenta);
 
     let totalPendiente = 0;
-    let totalPagado = 0;
+    let totalMora = 0; // 👈 Nueva variable
+
+    const hoy = new Date();
+    const mesActual = hoy.getMonth() + 1;
+    const anioActual = hoy.getFullYear();
 
     historial.forEach(registro => {
-      if (!registro.id_pago) {
-        totalPendiente += Number(registro.monto_esperado || 0);
-      } else {
-        totalPagado += Number(registro.monto_pagado || 0);
+      const esperado = Number(registro.monto_esperado || 0);
+      const pagado = Number(registro.monto_pagado || 0);
+      const deuda = esperado - pagado;
+
+      if (deuda > 0) {
+        totalPendiente += deuda;
+        
+        // Si el periodo es de un mes anterior al actual, suma a la mora
+        if (registro.anio < anioActual || (registro.anio === anioActual && registro.mes < mesActual)) {
+          totalMora += deuda;
+        }
       }
     });
+
+    // Nuevos estados generales
+    let estadoTexto = 'Pagado';
+    if (totalMora > 0) {
+      estadoTexto = 'Atrasado';
+    } else if (totalPendiente > 0) {
+      estadoTexto = 'Actual';
+    }
 
     res.json({
       cuenta: infoCuenta,
       resumen: {
-        total_pagado: totalPagado.toFixed(2),
         total_pendiente: totalPendiente.toFixed(2),
-        estado: totalPendiente > 0 ? 'Moroso' : 'Al día'
+        total_mora: totalMora.toFixed(2), // 👈 Lo enviamos al frontend
+        estado: estadoTexto
       },
       historial: historial
     });

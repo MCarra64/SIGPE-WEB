@@ -1,14 +1,38 @@
 // js/residentes.js
+
+// Función auxiliar para abrir/cerrar modales
+const toggleModal = (modalId, show) => {
+    const modal = document.getElementById(modalId);
+    if (!modal) return;
+    if (show) {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+    } else {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+    }
+};
+
+// Función para formatear el teléfono automáticamente (1234-5678)
+const formatearTelefono = (input) => {
+    let valor = input.value.replace(/\D/g, '');
+    if (valor.length > 4) {
+        valor = valor.substring(0, 4) + '-' + valor.substring(4, 8);
+    }
+    input.value = valor;
+};
+
 document.addEventListener('DOMContentLoaded', () => {
     const token = localStorage.getItem('token');
     const tablaBody = document.getElementById('tabla-residentes-body');
     const searchInput = document.getElementById('search-input');
-    
+
     // Botones de filtro
     const btnTodos = document.getElementById('filter-todos');
     const btnPagados = document.getElementById('filter-pagados');
     const btnMora = document.getElementById('filter-mora');
-    
+    const btnPendientes = document.getElementById('filter-pendientes');
+
     // Controles de paginación
     const rowsPerPageSelect = document.getElementById('rows-per-page');
     const btnPrev = document.getElementById('btn-prev-page');
@@ -16,28 +40,59 @@ document.addEventListener('DOMContentLoaded', () => {
     const paginationText = document.getElementById('pagination-text');
 
     // Variables de estado
-    let todosLosResidentes = []; 
+    let todosLosResidentes = [];
     let datosFiltrados = [];
     let filtroActual = 'todos';
     let currentPage = 1;
     let rowsPerPage = 15; // Por defecto
 
+    // --- LÓGICA DE PESTAÑAS DEL PERFIL ---
+    const tabBtnPeriodos = document.getElementById('tab-btn-periodos');
+    const tabBtnTransacciones = document.getElementById('tab-btn-transacciones');
+    const tabPeriodos = document.getElementById('tab-periodos');
+    const tabTransacciones = document.getElementById('tab-transacciones');
+
+    if (tabBtnPeriodos && tabBtnTransacciones) {
+        tabBtnPeriodos.addEventListener('click', () => {
+            tabBtnPeriodos.className = 'px-4 py-2 font-medium text-primary border-b-2 border-primary';
+            tabBtnTransacciones.className = 'px-4 py-2 font-medium text-on-surface-variant hover:text-primary';
+            tabPeriodos.classList.remove('hidden');
+            tabTransacciones.classList.add('hidden');
+        });
+
+        tabBtnTransacciones.addEventListener('click', () => {
+            tabBtnTransacciones.className = 'px-4 py-2 font-medium text-primary border-b-2 border-primary';
+            tabBtnPeriodos.className = 'px-4 py-2 font-medium text-on-surface-variant hover:text-primary';
+            tabTransacciones.classList.remove('hidden');
+            tabPeriodos.classList.add('hidden');
+        });
+    }
+
     // --- LÓGICA DE FILTROS Y ESTILOS ---
     const actualizarEstilosFiltros = () => {
-        // Reseteamos todos a su estado base (sin anillo de selección)
-        [btnTodos, btnPagados, btnMora].forEach(btn => {
-            btn.classList.remove('ring-2', 'ring-primary', 'ring-offset-2', 'font-bold');
+        // Limpiamos todos los botones
+        [btnTodos, btnPagados, btnMora, btnPendientes].forEach(btn => {
+            if (btn) btn.classList.remove('ring-2', 'ring-primary', 'ring-offset-2', 'font-bold', 'bg-primary/10');
+
+            // Restauramos los fondos originales
+            if (btn === btnPagados) btn.classList.add('bg-secondary/10');
+            if (btn === btnMora) btn.classList.add('bg-[#f9dedc]');
+            if (btn === btnPendientes) btn.classList.add('bg-[#e0f2fe]');
+            if (btn === btnTodos) btn.classList.add('bg-surface-container-lowest');
         });
-        
-        // Aplicamos el anillo de selección al botón activo
-        if (filtroActual === 'todos') btnTodos.classList.add('ring-2', 'ring-primary', 'ring-offset-2', 'font-bold');
-        if (filtroActual === 'pagados') btnPagados.classList.add('ring-2', 'ring-primary', 'ring-offset-2', 'font-bold');
-        if (filtroActual === 'mora') btnMora.classList.add('ring-2', 'ring-primary', 'ring-offset-2', 'font-bold');
+
+        // Aplicamos el anillo azul al seleccionado
+        if (filtroActual === 'todos' && btnTodos) btnTodos.classList.add('ring-2', 'ring-primary', 'ring-offset-2', 'font-bold', 'bg-primary/10');
+        if (filtroActual === 'pagados' && btnPagados) btnPagados.classList.add('ring-2', 'ring-primary', 'ring-offset-2', 'font-bold', 'bg-primary/10');
+        if (filtroActual === 'mora' && btnMora) btnMora.classList.add('ring-2', 'ring-primary', 'ring-offset-2', 'font-bold', 'bg-primary/10');
+        if (filtroActual === 'pendientes' && btnPendientes) btnPendientes.classList.add('ring-2', 'ring-primary', 'ring-offset-2', 'font-bold', 'bg-primary/10');
     };
 
-    btnTodos.addEventListener('click', () => { filtroActual = 'todos'; currentPage = 1; aplicarFiltros(); });
-    btnPagados.addEventListener('click', () => { filtroActual = 'pagados'; currentPage = 1; aplicarFiltros(); });
-    btnMora.addEventListener('click', () => { filtroActual = 'mora'; currentPage = 1; aplicarFiltros(); });
+
+    if (btnTodos) btnTodos.addEventListener('click', () => { filtroActual = 'todos'; currentPage = 1; aplicarFiltros(); });
+    if (btnPagados) btnPagados.addEventListener('click', () => { filtroActual = 'pagados'; currentPage = 1; aplicarFiltros(); });
+    if (btnMora) btnMora.addEventListener('click', () => { filtroActual = 'mora'; currentPage = 1; aplicarFiltros(); });
+    if (btnPendientes) btnPendientes.addEventListener('click', () => { filtroActual = 'pendientes'; currentPage = 1; aplicarFiltros(); });
 
     // --- CARGAR DATOS DESDE EL BACKEND ---
     const cargarResidentes = async () => {
@@ -46,98 +101,102 @@ document.addEventListener('DOMContentLoaded', () => {
                 headers: { 'Authorization': `Bearer ${token}` }
             });
             if (!res.ok) throw new Error('Error al cargar residentes');
-            
+
             todosLosResidentes = await res.json();
             aplicarFiltros(); // Primera carga
         } catch (error) {
             console.error(error);
-            tablaBody.innerHTML = `<tr><td colspan="5" class="text-center py-4 text-error">Error al cargar datos</td></tr>`;
+            if (tablaBody) tablaBody.innerHTML = `<tr><td colspan="5" class="text-center py-4 text-error">Error al cargar datos</td></tr>`;
         }
     };
 
     // --- FILTRAR (Buscar en TODA la base y aplicar botones) ---
     const aplicarFiltros = () => {
         actualizarEstilosFiltros();
-        const textoBusqueda = searchInput.value.toLowerCase().trim();
+        const textoBusqueda = searchInput ? searchInput.value.toLowerCase().trim() : '';
 
         datosFiltrados = todosLosResidentes.filter(res => {
-            // 1. Evaluar botón de estado
             let cumpleFiltro = true;
-            const deuda = Number(res.deuda_total);
-            if (filtroActual === 'pagados') cumpleFiltro = deuda === 0;
-            if (filtroActual === 'mora') cumpleFiltro = deuda > 0;
+            const deudaTotal = Number(res.deuda_total);
+            const deudaMora = Number(res.deuda_mora); // 👈 Usamos la deuda de mora real
 
-            // 2. Evaluar barra de búsqueda (Nombre o Cuenta)
-            const cumpleBusqueda = 
-                res.nombre_completo.toLowerCase().includes(textoBusqueda) || 
+            if (filtroActual === 'pagados') cumpleFiltro = deudaTotal === 0;
+            if (filtroActual === 'mora') cumpleFiltro = deudaMora > 0; // Solo si debe meses anteriores
+            if (filtroActual === 'pendientes') cumpleFiltro = (deudaTotal > 0 && deudaMora === 0); // Debe solo el actual
+
+            const cumpleBusqueda =
+                res.nombre_completo.toLowerCase().includes(textoBusqueda) ||
                 res.numero_cuenta.toLowerCase().includes(textoBusqueda);
 
             return cumpleFiltro && cumpleBusqueda;
         });
 
-        // Al filtrar, volvemos a la página 1
         currentPage = 1;
         paginarYRenderizar();
     };
 
-    searchInput.addEventListener('input', aplicarFiltros);
+    if (searchInput) searchInput.addEventListener('input', aplicarFiltros);
 
     // --- PAGINACIÓN ---
-    rowsPerPageSelect.addEventListener('change', (e) => {
-        rowsPerPage = parseInt(e.target.value);
-        currentPage = 1; // Volver a la primera página al cambiar el límite
-        paginarYRenderizar();
-    });
-
-    btnPrev.addEventListener('click', () => {
-        if (currentPage > 1) {
-            currentPage--;
+    if (rowsPerPageSelect) {
+        rowsPerPageSelect.addEventListener('change', (e) => {
+            rowsPerPage = parseInt(e.target.value);
+            currentPage = 1;
             paginarYRenderizar();
-        }
-    });
+        });
+    }
 
-    btnNext.addEventListener('click', () => {
-        const totalPages = rowsPerPage === -1 ? 1 : Math.ceil(datosFiltrados.length / rowsPerPage);
-        if (currentPage < totalPages) {
-            currentPage++;
-            paginarYRenderizar();
-        }
-    });
+    if (btnPrev) {
+        btnPrev.addEventListener('click', () => {
+            if (currentPage > 1) {
+                currentPage--;
+                paginarYRenderizar();
+            }
+        });
+    }
+
+    if (btnNext) {
+        btnNext.addEventListener('click', () => {
+            const totalPages = rowsPerPage === -1 ? 1 : Math.ceil(datosFiltrados.length / rowsPerPage);
+            if (currentPage < totalPages) {
+                currentPage++;
+                paginarYRenderizar();
+            }
+        });
+    }
 
     const paginarYRenderizar = () => {
         const totalRegistros = datosFiltrados.length;
         const totalPages = rowsPerPage === -1 ? 1 : Math.ceil(totalRegistros / rowsPerPage);
 
-        // Calcular límites
         let start = (currentPage - 1) * rowsPerPage;
         let end = rowsPerPage === -1 ? totalRegistros : start + rowsPerPage;
 
-        // Extraer solo los datos de esta página
-        const datosPagina = rowsPerPage === -1 
-            ? datosFiltrados 
+        const datosPagina = rowsPerPage === -1
+            ? datosFiltrados
             : datosFiltrados.slice(start, end);
 
-        // Actualizar texto de paginación
-        if (totalRegistros === 0) {
-            paginationText.textContent = `Mostrando 0 de 0 residentes`;
-        } else {
-            const displayStart = start + 1;
-            const displayEnd = Math.min(end, totalRegistros);
-            paginationText.textContent = `Mostrando ${displayStart} a ${displayEnd} de ${totalRegistros} residentes`;
+        if (paginationText) {
+            if (totalRegistros === 0) {
+                paginationText.textContent = `Mostrando 0 de 0 residentes`;
+            } else {
+                const displayStart = start + 1;
+                const displayEnd = Math.min(end, totalRegistros);
+                paginationText.textContent = `Mostrando ${displayStart} a ${displayEnd} de ${totalRegistros} residentes`;
+            }
         }
 
-        // Actualizar estado de los botones
-        btnPrev.disabled = currentPage === 1;
-        btnNext.disabled = currentPage === totalPages || totalPages === 0;
+        if (btnPrev) btnPrev.disabled = currentPage === 1;
+        if (btnNext) btnNext.disabled = currentPage === totalPages || totalPages === 0;
 
-        // Renderizar la tabla
         renderizarTabla(datosPagina);
     };
 
     // --- RENDERIZAR TABLA ---
     const renderizarTabla = (datos) => {
+        if (!tablaBody) return;
         tablaBody.innerHTML = '';
-        
+
         if (datos.length === 0) {
             tablaBody.innerHTML = `<tr><td colspan="5" class="text-center py-8 text-on-surface-variant">No se encontraron residentes.</td></tr>`;
             return;
@@ -145,21 +204,28 @@ document.addEventListener('DOMContentLoaded', () => {
 
         datos.forEach(res => {
             const iniciales = (res.nombres.charAt(0) + res.apellidos.charAt(0)).toUpperCase();
-            const deuda = Number(res.deuda_total);
-            const esMoroso = deuda > 0;
-            
+
+            const deudaTotal = Number(res.deuda_total);
+            const deudaMora = Number(res.deuda_mora);
+
             let ultimoPagoTexto = 'Ninguno';
             if (res.ultimo_pago) {
                 const fecha = new Date(res.ultimo_pago);
                 ultimoPagoTexto = fecha.toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' });
             }
 
-            // Restaurando los colores exactos de Stitch
-            const badgeClass = esMoroso 
-                ? 'bg-[#fde8e8] text-[#9b1c1c]' // Rojo para mora
-                : 'bg-[#def7ec] text-[#03543f]'; // Verde para pagado
-            
-            const badgeTexto = esMoroso ? 'Mora' : 'Pagado';
+            let badgeClass, badgeTexto;
+
+            if (deudaMora > 0) {
+                badgeClass = 'bg-[#fde8e8] text-[#9b1c1c]'; // Rojo
+                badgeTexto = 'Atrasado';
+            } else if (deudaTotal > 0) {
+                badgeClass = 'bg-[#e0f2fe] text-[#0369a1]'; // Azul (Actual)
+                badgeTexto = 'Actual';
+            } else {
+                badgeClass = 'bg-[#def7ec] text-[#03543f]'; // Verde
+                badgeTexto = 'Pagado';
+            }
 
             const fila = `
                 <tr class="table-row-hover transition-colors">
@@ -178,8 +244,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     <td class="py-4 px-4 sm:px-6 tabular-nums text-on-surface-variant whitespace-nowrap">${ultimoPagoTexto}</td>
                     <td class="py-4 px-4 sm:px-6 text-right whitespace-nowrap">
                         <div class="inline-flex items-center justify-end gap-1">
-                            <button onclick="abrirHistorial(${res.id_cuenta}, '${res.nombre_completo}')" class="p-2 text-on-surface-variant hover:text-primary hover:bg-surface-container-low rounded-lg transition-colors" title="Ver Historial">
-                                <span class="material-symbols-outlined text-[20px]">history</span>
+                            <button onclick="abrirPerfil(${res.id_cuenta})" class="p-2 text-on-surface-variant hover:text-primary hover:bg-surface-container-low rounded-lg transition-colors" title="Ver Perfil">
+                                <span class="material-symbols-outlined text-[20px]">person</span>
                             </button>
                         </div>
                     </td>
@@ -189,106 +255,314 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     };
 
-    // --- MODAL: HISTORIAL (Mismo código de antes) ---
-    const historialModal = document.getElementById('historial-modal');
-    window.abrirHistorial = async (idCuenta, nombre) => {
-        document.getElementById('historial-titulo').textContent = `Estado de Cuenta: ${nombre}`;
-        const tbody = document.getElementById('historial-tbody');
-        tbody.innerHTML = '<tr><td colspan="3" class="text-center py-4">Cargando...</td></tr>';
-        
-        historialModal.classList.remove('hidden');
-        historialModal.classList.add('flex');
+    // --- MODAL: PERFIL Y EDICIÓN ---
+    const perfilModal = document.getElementById('perfil-modal');
+    const editarModal = document.getElementById('editar-residente-modal');
+
+    // Formatear teléfono en el input de edición
+    const inputEditTelefono = document.getElementById('edit-telefono');
+    if (inputEditTelefono) {
+        inputEditTelefono.addEventListener('input', (e) => formatearTelefono(e.target));
+    }
+
+    window.abrirPerfil = async (idCuenta) => {
+        // Buscamos al residente en los datos que ya tenemos cargados
+        const res = todosLosResidentes.find(r => r.id_cuenta === idCuenta);
+        if (!res) {
+            console.warn("No se encontró el residente en la lista local. ID de cuenta:", idCuenta);
+            return;
+        }
+
+        const partesDir = (res.direccion || 'Casa ').split(' ');
+
+        // 👇 ESTAS LÍNEAS FALTABAN 👇
+        document.getElementById('perfil-iniciales').textContent = (res.nombres.charAt(0) + res.apellidos.charAt(0)).toUpperCase();
+        document.getElementById('perfil-nombre').textContent = res.nombre_completo;
+        document.getElementById('perfil-cuenta').textContent = res.numero_cuenta;
+        document.getElementById('perfil-telefono').textContent = res.telefono || 'No registrado';
+        document.getElementById('perfil-direccion').textContent = res.direccion || 'No registrada';
+
+        const fechaReg = new Date(res.fecha_registro);
+        document.getElementById('perfil-fecha').textContent = fechaReg.toLocaleDateString('es-ES', { day: '2-digit', month: 'long', year: 'numeric' });
+        // 👆 FIN DE LAS LÍNEAS QUE FALTABAN 👆
+
+        // 2. Configurar botones
+        const btnPagarPerfil = document.getElementById('btn-pagar-perfil');
+        btnPagarPerfil.dataset.idCuenta = res.id_cuenta;
+        btnPagarPerfil.onclick = () => {
+            window.origenPago = 'perfil';
+            window.idCuentaPerfilAbierto = res.id_cuenta;
+            toggleModal('perfil-modal', false);
+            toggleModal('pago-modal', true);
+            window.abrirModalPago(res.id_cuenta);
+        };
+
+        const btnEditar = document.getElementById('btn-editar-perfil');
+        btnEditar.onclick = () => {
+            toggleModal('perfil-modal', false);
+            toggleModal('editar-residente-modal', true);
+
+            window.idCuentaEditando = res.id_cuenta;
+
+            // Llenar datos básicos
+            document.getElementById('edit-id-abonado').value = res.id_abonado;
+            document.getElementById('edit-nombres').value = res.nombres;
+            document.getElementById('edit-apellidos').value = res.apellidos;
+            document.getElementById('edit-telefono').value = res.telefono || '';
+            document.getElementById('editar-residente-error').classList.add('hidden');
+
+            document.getElementById('edit-tipo-dir').value = partesDir[0] || 'Casa';
+            document.getElementById('edit-num-dir').value = partesDir.slice(1).join(' ') || '';
+        };
+
+        // 3. Cargar estado de cuenta
+        if (tabBtnPeriodos) tabBtnPeriodos.click();
+
+        const tbodyPeriodos = document.getElementById('perfil-tbody');
+        const tbodyTransacciones = document.getElementById('transacciones-tbody');
+
+        tbodyPeriodos.innerHTML = '<tr><td colspan="3" class="text-center py-4">Cargando...</td></tr>';
+        tbodyTransacciones.innerHTML = '<tr><td colspan="5" class="text-center py-4">Cargando...</td></tr>';
+
+        // Abrimos el modal ANTES de hacer el fetch para que se vea el "Cargando..."
+        toggleModal('perfil-modal', true);
 
         try {
-            const res = await fetch(`http://localhost:4000/api/reportes/estado-cuenta/${idCuenta}`, {
+            // 1. Cargar Estado de Periodos
+            const respEstado = await fetch(`http://localhost:4000/api/reportes/estado-cuenta/${idCuenta}`, {
                 headers: { 'Authorization': `Bearer ${token}` }
             });
-            const data = await res.json();
+            const dataEstado = await respEstado.json();
 
-            document.getElementById('historial-deuda').textContent = `$${data.resumen.total_pendiente}`;
-            const estadoTxt = document.getElementById('historial-estado');
-            estadoTxt.textContent = data.resumen.estado;
-            estadoTxt.className = data.resumen.estado === 'Al día' ? 'text-xl font-bold text-secondary' : 'text-xl font-bold text-error';
+            const deudaTxt = document.getElementById('perfil-deuda');
+            const estadoTxt = document.getElementById('perfil-estado');
 
-            tbody.innerHTML = '';
-            if (data.historial.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="3" class="text-center py-4 text-on-surface-variant">No hay periodos registrados.</td></tr>';
+            const totalPendiente = Number(dataEstado.resumen.total_pendiente);
+            const totalMora = Number(dataEstado.resumen.total_mora);
+
+            deudaTxt.textContent = `$${totalPendiente.toFixed(2)}`;
+            estadoTxt.textContent = dataEstado.resumen.estado;
+
+            // Limpiamos colores anteriores
+            deudaTxt.className = 'text-xl font-bold';
+            estadoTxt.className = 'text-xl font-bold';
+
+            // Aplicamos la jerarquía de colores
+            if (totalMora > 0) {
+                deudaTxt.classList.add('text-error');
+                estadoTxt.classList.add('text-error');
+            } else if (totalPendiente > 0) {
+                deudaTxt.classList.add('text-[#0369a1]');
+                estadoTxt.classList.add('text-[#0369a1]');
             } else {
-                data.historial.forEach(h => {
-                    const pagado = h.id_pago !== null;
-                    const badge = pagado ? '<span class="text-secondary font-medium">Pagado</span>' : '<span class="text-error font-medium">Pendiente</span>';
-                    tbody.insertAdjacentHTML('beforeend', `
-                        <tr class="border-b border-outline-variant/30">
-                            <td class="py-2 px-3">${h.mes}/${h.anio}</td>
-                            <td class="py-2 px-3">$${Number(h.monto_esperado).toFixed(2)}</td>
-                            <td class="py-2 px-3">${badge}</td>
+                deudaTxt.classList.add('text-secondary');
+                estadoTxt.classList.add('text-secondary');
+            }
+
+            tbodyPeriodos.innerHTML = '';
+
+            const hoy = new Date();
+            const mesActual = hoy.getMonth() + 1;
+            const anioActual = hoy.getFullYear();
+
+            dataEstado.historial.forEach(h => {
+                const esperado = Number(h.monto_esperado);
+                const pagado = Number(h.monto_pagado);
+
+                const esPasado = (h.anio < anioActual) || (h.anio === anioActual && h.mes < mesActual);
+                const esActual = (h.anio === anioActual && h.mes === mesActual);
+
+                let badge = '';
+                if (pagado >= esperado) {
+                    badge = '<span class="text-secondary font-medium">Pagado</span>';
+                } else if (pagado > 0) {
+                    if (esPasado) {
+                        badge = '<span class="text-amber-600 font-medium">Parcial</span>';
+                    } else {
+                        badge = '<span class="text-teal-600 font-medium">Parcial</span>';
+                    }
+                } else {
+                    if (esPasado) {
+                        badge = '<span class="text-error font-medium">Atrasado</span>';
+                    } else {
+                        badge = '<span class="text-[#0369a1] font-medium">Actual</span>';
+                    }
+                }
+
+                tbodyPeriodos.insertAdjacentHTML('beforeend', `
+                    <tr class="border-b border-outline-variant/30">
+                        <td class="py-2 px-3">${h.mes}/${h.anio}</td>
+                        <td class="py-2 px-3">$${esperado.toFixed(2)}</td>
+                        <td class="py-2 px-3">${badge}</td>
+                    </tr>
+                `);
+            });
+
+            // 2. Cargar Historial de Transacciones
+            const respPagos = await fetch(`http://localhost:4000/api/pagos/cuenta/${idCuenta}`, {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            const dataPagos = await respPagos.json();
+
+            tbodyTransacciones.innerHTML = '';
+            if (dataPagos.length === 0) {
+                tbodyTransacciones.innerHTML = '<tr><td colspan="5" class="text-center py-4 text-on-surface-variant">No hay pagos registrados.</td></tr>';
+            } else {
+                dataPagos.forEach(pago => {
+                    const fecha = new Date(pago.fecha_pago);
+                    const fechaFormateada = fecha.toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' });
+
+                    const esCompleto = Number(pago.monto_pagado) >= Number(pago.monto_esperado);
+                    const badgeTipo = esCompleto
+                        ? '<span class="text-secondary text-xs font-medium">Completo</span>'
+                        : '<span class="text-amber-600 text-xs font-medium">Parcial</span>';
+
+                    tbodyTransacciones.insertAdjacentHTML('beforeend', `
+                        <tr class="border-b border-outline-variant/30 hover:bg-surface-container-low transition-colors">
+                            <td class="py-2 px-3 whitespace-nowrap">${fechaFormateada}</td>
+                            <td class="py-2 px-3 whitespace-nowrap text-on-surface-variant">${pago.numero_recibo}</td>
+                            <td class="py-2 px-3 whitespace-nowrap">${pago.mes}/${pago.anio}</td>
+                            <td class="py-2 px-3 font-medium text-secondary whitespace-nowrap">$${Number(pago.monto_pagado).toFixed(2)}</td>
+                            <td class="py-2 px-3 whitespace-nowrap">${badgeTipo}</td>
                         </tr>
                     `);
                 });
             }
+
         } catch (error) {
-            tbody.innerHTML = '<tr><td colspan="3" class="text-center py-4 text-error">Error al cargar historial</td></tr>';
+            console.error(error);
+            tbodyPeriodos.innerHTML = '<tr><td colspan="3" class="text-center py-4 text-error">Error al cargar historial</td></tr>';
+            tbodyTransacciones.innerHTML = '<tr><td colspan="5" class="text-center py-4 text-error">Error al cargar pagos</td></tr>';
         }
     };
 
-    document.getElementById('close-historial-modal').addEventListener('click', () => {
-        historialModal.classList.add('hidden');
-        historialModal.classList.remove('flex');
-    });
+    // Cerrar modales
+    document.getElementById('close-perfil-modal').addEventListener('click', () => toggleModal('perfil-modal', false));
 
-    // --- MODAL: NUEVO RESIDENTE (Mismo código de antes) ---
-    const residenteModal = document.getElementById('residente-modal');
-    const formResidente = document.getElementById('residente-form');
+    // 👇 NUEVA LÓGICA PARA CERRAR EL MODAL DE EDICIÓN Y VOLVER AL PERFIL 👇
+    const cerrarModalEdicion = () => {
+        toggleModal('editar-residente-modal', false);
 
-    document.getElementById('btn-open-residente').addEventListener('click', () => {
-        residenteModal.classList.remove('hidden');
-        residenteModal.classList.add('flex');
-        formResidente.reset();
-        document.getElementById('residente-error').classList.add('hidden');
-    });
+        // Si hay un ID guardado, significa que venimos del perfil
+        if (window.idCuentaEditando) {
+            toggleModal('perfil-modal', true);
+            if (typeof window.abrirPerfil === 'function') {
+                window.abrirPerfil(window.idCuentaEditando);
+            }
+            window.idCuentaEditando = null; // Limpiamos la variable
+        }
+    };
 
-    document.getElementById('close-residente-modal').addEventListener('click', () => {
-        residenteModal.classList.add('hidden');
-        residenteModal.classList.remove('flex');
-    });
-    document.getElementById('cancel-residente-btn').addEventListener('click', () => {
-        residenteModal.classList.add('hidden');
-        residenteModal.classList.remove('flex');
-    });
+    document.getElementById('close-editar-modal').addEventListener('click', cerrarModalEdicion);
+    document.getElementById('cancel-editar-btn').addEventListener('click', cerrarModalEdicion);
 
-    formResidente.addEventListener('submit', async (e) => {
+    // Enviar Edición
+    document.getElementById('editar-residente-form').addEventListener('submit', async (e) => {
         e.preventDefault();
-        const errorDiv = document.getElementById('residente-error');
+        const errorDiv = document.getElementById('editar-residente-error');
+        const tipoDir = document.getElementById('edit-tipo-dir').value;
+        const numDir = document.getElementById('edit-num-dir').value;
+
         errorDiv.classList.add('hidden');
 
+        const idAbonado = document.getElementById('edit-id-abonado').value;
+
         const bodyData = {
-            nombres: document.getElementById('res-nombres').value,
-            apellidos: document.getElementById('res-apellidos').value,
-            telefono: document.getElementById('res-telefono').value,
-            direccion: document.getElementById('res-direccion').value
+            nombres: document.getElementById('edit-nombres').value,
+            apellidos: document.getElementById('edit-apellidos').value,
+            telefono: document.getElementById('edit-telefono').value,
+            direccion: `${tipoDir} ${numDir}`,
+            id_rol: 1 // Aunque no se edita el rol en abonados, el backend de updateAbonado espera este campo o ignóralo si no lo requiere.
         };
 
         try {
-            const response = await fetch('http://localhost:4000/api/abonados', {
-                method: 'POST',
+            const response = await fetch(`http://localhost:4000/api/abonados/${idAbonado}`, {
+                method: 'PUT',
                 headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
                 body: JSON.stringify(bodyData)
             });
             const data = await response.json();
-            
-            if(response.ok) {
-                alert('Residente registrado con éxito');
-                residenteModal.classList.add('hidden');
-                residenteModal.classList.remove('flex');
-                cargarResidentes(); // Recargar la tabla completa
+
+            if (response.ok) {
+                alert('Residente actualizado correctamente');
+                window.idCuentaEditando = null;
+                toggleModal('editar-residente-modal', false);
+                cargarResidentes(); // Recargar tabla
             } else {
-                throw new Error(data.error || 'Error al registrar residente');
+                throw new Error(data.error || 'Error al actualizar residente');
             }
         } catch (error) {
             errorDiv.textContent = error.message;
             errorDiv.classList.remove('hidden');
         }
     });
+
+    // --- MODAL: NUEVO RESIDENTE ---
+    const btnResidente = document.getElementById('btn-open-residente');
+    const inputTelefono = document.getElementById('res-telefono');
+    if (inputTelefono) {
+        inputTelefono.addEventListener('input', (e) => formatearTelefono(e.target));
+    }
+
+    if (btnResidente) {
+        btnResidente.addEventListener('click', () => {
+            toggleModal('residente-modal', true);
+            formResidente.reset();
+
+            const fechaHoy = new Date();
+            document.getElementById('res-mes-inicio').value = fechaHoy.getMonth() + 1;
+            document.getElementById('res-anio-inicio').value = fechaHoy.getFullYear();
+        });
+
+        document.getElementById('close-residente-modal').addEventListener('click', () => toggleModal('residente-modal', false));
+        document.getElementById('cancel-residente-btn').addEventListener('click', () => toggleModal('residente-modal', false));
+    }
+
+    const formResidente = document.getElementById('residente-form');
+    if (formResidente) {
+        formResidente.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const errorDiv = document.getElementById('residente-error');
+            errorDiv.classList.add('hidden');
+
+            const tipoDir = document.getElementById('res-tipo-dir').value;
+            const numDir = document.getElementById('res-num-dir').value;
+            const direccionCompleta = `${tipoDir} ${numDir}`;
+            const mesInicio = document.getElementById('res-mes-inicio').value;
+            const anioInicio = document.getElementById('res-anio-inicio').value;
+
+
+            const bodyData = {
+                nombres: document.getElementById('res-nombres').value,
+                apellidos: document.getElementById('res-apellidos').value,
+                telefono: document.getElementById('res-telefono').value,
+                direccion: direccionCompleta,
+                mes_inicio: parseInt(mesInicio),
+                anio_inicio: parseInt(anioInicio)
+            };
+
+            try {
+                const response = await fetch('http://localhost:4000/api/abonados', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                    body: JSON.stringify(bodyData)
+                });
+                const data = await response.json();
+
+                if (response.ok) {
+                    alert('Residente registrado con éxito');
+                    toggleModal('residente-modal', false);
+                    formResidente.reset();
+                    cargarResidentes(); // Recarga sin recargar la página
+                } else {
+                    throw new Error(data.error || 'Error al registrar residente');
+                }
+            } catch (error) {
+                errorDiv.textContent = error.message;
+                errorDiv.classList.remove('hidden');
+            }
+        });
+    }
 
     // --- INICIALIZACIÓN ---
     const urlParams = new URLSearchParams(window.location.search);
@@ -297,4 +571,202 @@ document.addEventListener('DOMContentLoaded', () => {
         filtroActual = 'mora';
     }
     cargarResidentes();
+});
+
+// ==========================================
+// LÓGICA DE PESTAÑAS PRINCIPALES Y PAGOS
+// ==========================================
+document.addEventListener('DOMContentLoaded', () => {
+    const tabResidentes = document.getElementById('main-tab-residentes');
+    const tabPagos = document.getElementById('main-tab-pagos');
+    const contenidoResidentes = document.getElementById('contenido-residentes');
+    const contenidoPagos = document.getElementById('contenido-pagos');
+
+    // --- 1. ELEMENTOS DEL DOM ---
+    let todosLosPagosGlobales = [];
+    let pagosFiltrados = [];
+    let pagosCurrentPage = 1;
+    let pagosRowsPerPage = 15;
+
+    const tablaPagosBody = document.getElementById('tabla-pagos-body');
+    const searchPagos = document.getElementById('search-input-pagos');
+    const pagosRowsPerPageSelect = document.getElementById('rows-per-page-pagos');
+    const btnPrevPagos = document.getElementById('btn-prev-page-pagos');
+    const btnNextPagos = document.getElementById('btn-next-page-pagos');
+    const paginationTextPagos = document.getElementById('pagination-text-pagos');
+    const token = localStorage.getItem('token');
+
+    // Inputs de Fecha
+    const fechaInicioInput = document.getElementById('filtro-fecha-inicio');
+    const fechaFinInput = document.getElementById('filtro-fecha-fin');
+    const btnLimpiarFechas = document.getElementById('btn-limpiar-fechas');
+
+    // --- 2. FUNCIONES ---
+    const cargarPagosGlobales = async () => {
+        try {
+            tablaPagosBody.innerHTML = '<tr><td colspan="6" class="text-center py-8 text-on-surface-variant"><span class="material-symbols-outlined animate-spin">refresh</span> Cargando pagos...</td></tr>';
+
+            const res = await fetch('http://localhost:4000/api/pagos', {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            if (!res.ok) throw new Error('Error al cargar pagos');
+
+            todosLosPagosGlobales = await res.json();
+            aplicarFiltrosPagos();
+        } catch (error) {
+            console.error(error);
+            tablaPagosBody.innerHTML = `<tr><td colspan="6" class="text-center py-4 text-error">Error al cargar datos</td></tr>`;
+        }
+    };
+
+    const aplicarFiltrosPagos = () => {
+        const textoBusqueda = searchPagos.value.toLowerCase().trim();
+        const fInicio = fechaInicioInput ? fechaInicioInput.value : '';
+        const fFin = fechaFinInput ? fechaFinInput.value : '';
+
+        pagosFiltrados = todosLosPagosGlobales.filter(pago => {
+            // 1. Filtro por Texto
+            const cumpleTexto = (
+                pago.nombre_abonado.toLowerCase().includes(textoBusqueda) ||
+                pago.numero_recibo.toLowerCase().includes(textoBusqueda) ||
+                pago.numero_cuenta.toLowerCase().includes(textoBusqueda)
+            );
+
+            // 2. Filtro por Rango de Fechas
+            let cumpleFecha = true;
+            const fechaPagoString = new Date(pago.fecha_pago).toISOString().split('T')[0];
+
+            if (fInicio && fechaPagoString < fInicio) cumpleFecha = false;
+            if (fFin && fechaPagoString > fFin) cumpleFecha = false;
+
+            return cumpleTexto && cumpleFecha;
+        });
+
+        pagosCurrentPage = 1;
+        paginarPagos();
+    };
+
+    const paginarPagos = () => {
+        const totalRegistros = pagosFiltrados.length;
+        const totalPages = pagosRowsPerPage === -1 ? 1 : Math.ceil(totalRegistros / pagosRowsPerPage);
+
+        let start = (pagosCurrentPage - 1) * pagosRowsPerPage;
+        let end = pagosRowsPerPage === -1 ? totalRegistros : start + pagosRowsPerPage;
+
+        const datosPagina = pagosRowsPerPage === -1 ? pagosFiltrados : pagosFiltrados.slice(start, end);
+
+        if (paginationTextPagos) {
+            if (totalRegistros === 0) {
+                paginationTextPagos.textContent = `Mostrando 0 de 0 pagos`;
+            } else {
+                const displayStart = start + 1;
+                const displayEnd = Math.min(end, totalRegistros);
+                paginationTextPagos.textContent = `Mostrando ${displayStart} a ${displayEnd} de ${totalRegistros} pagos`;
+            }
+        }
+
+        if (btnPrevPagos) btnPrevPagos.disabled = pagosCurrentPage === 1;
+        if (btnNextPagos) btnNextPagos.disabled = pagosCurrentPage === totalPages || totalPages === 0;
+
+        renderizarTablaPagos(datosPagina);
+    };
+
+    const renderizarTablaPagos = (datos) => {
+        if (!tablaPagosBody) return;
+        tablaPagosBody.innerHTML = '';
+
+        if (datos.length === 0) {
+            tablaPagosBody.innerHTML = `<tr><td colspan="6" class="text-center py-8 text-on-surface-variant">No se encontraron pagos.</td></tr>`;
+            return;
+        }
+
+        datos.forEach(pago => {
+            const fecha = new Date(pago.fecha_pago);
+            const fechaFormateada = fecha.toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' });
+
+            const fila = `
+                <tr class="table-row-hover transition-colors">
+                    <td class="py-4 px-4 sm:px-6 text-on-surface-variant whitespace-nowrap">${fechaFormateada}</td>
+                    <td class="py-4 px-4 sm:px-6 font-medium text-on-surface whitespace-nowrap">${pago.numero_recibo}</td>
+                    <td class="py-4 px-4 sm:px-6 whitespace-nowrap">
+                        <button onclick="abrirPerfil(${pago.id_cuenta})" class="font-medium text-primary hover:underline hover:text-primary-container transition-colors text-left block" title="Ver perfil de ${pago.nombre_abonado}">
+                            ${pago.nombre_abonado}
+                        </button>
+                        <span class="text-xs text-on-surface-variant">${pago.numero_cuenta}</span>
+                    </td>
+                    <td class="py-4 px-4 sm:px-6 whitespace-nowrap">${pago.periodo_mes}/${pago.periodo_anio}</td>
+                    <td class="py-4 px-4 sm:px-6 font-bold text-secondary whitespace-nowrap">$${Number(pago.monto_pagado).toFixed(2)}</td>
+                    <td class="py-4 px-4 sm:px-6 text-on-surface-variant whitespace-nowrap">${pago.nombre_cajero}</td>
+                </tr>
+            `;
+            tablaPagosBody.insertAdjacentHTML('beforeend', fila);
+        });
+    };
+
+    // --- 3. EVENT LISTENERS ---
+    
+    // Pestañas
+    if (tabResidentes && tabPagos) {
+        tabResidentes.addEventListener('click', () => {
+            tabResidentes.className = 'px-6 py-3 font-headline-sm text-lg font-bold text-primary border-b-2 border-primary transition-colors';
+            tabPagos.className = 'px-6 py-3 font-headline-sm text-lg font-medium text-on-surface-variant hover:text-primary transition-colors';
+            contenidoResidentes.classList.remove('hidden');
+            contenidoPagos.classList.add('hidden');
+        });
+
+        tabPagos.addEventListener('click', () => {
+            tabPagos.className = 'px-6 py-3 font-headline-sm text-lg font-bold text-primary border-b-2 border-primary transition-colors';
+            tabResidentes.className = 'px-6 py-3 font-headline-sm text-lg font-medium text-on-surface-variant hover:text-primary transition-colors';
+            contenidoPagos.classList.remove('hidden');
+            contenidoResidentes.classList.add('hidden');
+
+            // Cargar pagos la primera vez que se abre la pestaña
+            if (todosLosPagosGlobales.length === 0) {
+                cargarPagosGlobales();
+            }
+        });
+    }
+
+    // Buscador
+    if (searchPagos) searchPagos.addEventListener('input', aplicarFiltrosPagos);
+
+    // Filtro de Fechas
+    if (fechaInicioInput) fechaInicioInput.addEventListener('change', aplicarFiltrosPagos);
+    if (fechaFinInput) fechaFinInput.addEventListener('change', aplicarFiltrosPagos);
+
+    if (btnLimpiarFechas) {
+        btnLimpiarFechas.addEventListener('click', () => {
+            fechaInicioInput.value = '';
+            fechaFinInput.value = '';
+            aplicarFiltrosPagos();
+        });
+    }
+
+    // Paginación
+    if (pagosRowsPerPageSelect) {
+        pagosRowsPerPageSelect.addEventListener('change', (e) => {
+            pagosRowsPerPage = parseInt(e.target.value);
+            pagosCurrentPage = 1;
+            paginarPagos();
+        });
+    }
+
+    if (btnPrevPagos) {
+        btnPrevPagos.addEventListener('click', () => {
+            if (pagosCurrentPage > 1) {
+                pagosCurrentPage--;
+                paginarPagos();
+            }
+        });
+    }
+
+    if (btnNextPagos) {
+        btnNextPagos.addEventListener('click', () => {
+            const totalPages = pagosRowsPerPage === -1 ? 1 : Math.ceil(pagosFiltrados.length / pagosRowsPerPage);
+            if (pagosCurrentPage < totalPages) {
+                pagosCurrentPage++;
+                paginarPagos();
+            }
+        });
+    }
 });

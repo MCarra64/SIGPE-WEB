@@ -3,7 +3,8 @@ import {
   getPagoById, 
   createPago, 
   updatePago, 
-  deletePago 
+  deletePago,
+  getPagosByCuenta
 } from '../models/pago.model.js';
 
 export const getPagos = async (req, res) => {
@@ -104,6 +105,17 @@ export const removePago = async (req, res) => {
     }
 
     res.json({ mensaje: 'Registro de pago eliminado correctamente' });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'Error interno del servidor' });
+  }
+};
+
+export const getPagosCuenta = async (req, res) => {
+  try {
+    const { id_cuenta } = req.params;
+    const pagos = await getPagosByCuenta(id_cuenta);
+    res.json(pagos);
   } catch (error) {
     console.error(error);
     res.status(500).json({ error: 'Error interno del servidor' });

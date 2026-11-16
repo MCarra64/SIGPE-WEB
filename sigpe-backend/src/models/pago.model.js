@@ -8,6 +8,7 @@ export const getAllPagos = async () => {
       p.monto_pagado, 
       p.numero_recibo, 
       p.observacion,
+      cs.id_cuenta,
       cs.numero_cuenta,
       CONCAT(a.nombres, ' ', a.apellidos) AS nombre_abonado,
       pe.mes AS periodo_mes,
@@ -81,4 +82,25 @@ export const deletePago = async (id) => {
   const query = `DELETE FROM pagos WHERE id_pago = ?`;
   const [result] = await pool.execute(query, [id]);
   return result.affectedRows;
+};
+
+export const getPagosByCuenta = async (idCuenta) => {
+  const query = `
+    SELECT 
+      p.id_pago,
+      p.fecha_pago,
+      p.monto_pagado,
+      p.numero_recibo,
+      p.observacion,
+      pe.mes,
+      pe.anio,
+      c.monto AS monto_esperado
+    FROM pagos p
+    INNER JOIN periodos pe ON p.id_periodo = pe.id_periodo
+    INNER JOIN cuotas c ON c.id_periodo = pe.id_periodo
+    WHERE p.id_cuenta = ?
+    ORDER BY p.fecha_pago DESC, p.id_pago DESC
+  `;
+  const [rows] = await pool.execute(query, [idCuenta]);
+  return rows;
 };

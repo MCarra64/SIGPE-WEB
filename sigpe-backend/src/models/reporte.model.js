@@ -23,21 +23,19 @@ export const getHistorialCuenta = async (id_cuenta) => {
       p.anio,
       c.monto AS monto_esperado,
       c.descripcion AS concepto,
-      pg.id_pago,
-      pg.fecha_pago,
-      pg.monto_pagado,
-      pg.numero_recibo,
-      pg.observacion
+      IFNULL(SUM(pg.monto_pagado), 0) AS monto_pagado
     FROM periodos p
-    -- Cruzamos con las cuotas para saber cuánto se debe por ese periodo
-    LEFT JOIN cuotas c ON c.id_periodo = p.id_periodo
-    -- Cruzamos con los pagos de ESTA cuenta en específico
+    INNER JOIN cuotas c ON c.id_periodo = p.id_periodo
+    INNER JOIN cuentas_servicio cs ON cs.id_cuenta = ?
     LEFT JOIN pagos pg ON pg.id_periodo = p.id_periodo AND pg.id_cuenta = ?
+    WHERE (p.anio > YEAR(cs.fecha_inicio) OR (p.anio = YEAR(cs.fecha_inicio) AND p.mes >= MONTH(cs.fecha_inicio)))
+    GROUP BY p.id_periodo, p.mes, p.anio, c.monto, c.descripcion
     ORDER BY p.anio DESC, p.mes DESC
   `;
-  const [rows] = await pool.execute(query, [id_cuenta]);
+  const [rows] = await pool.execute(query, [id_cuenta, id_cuenta]);
   return rows;
 };
+
 
 export const getResumenCajaHoy = async () => {
   const query = `
@@ -99,30 +97,46 @@ export const getReporteMorosos = async () => {
 
 export const getDashboardStats = async () => {
   try {
-    // 1. Total recaudado hoy
+    // 1. Caja del día (Recaudado hoy)
     const [cajaHoy] = await pool.execute(`
       SELECT IFNULL(SUM(monto_pagado), 0) AS total 
-      FROM pagos WHERE DATE(fecha_pago) = CURRENT_DATE()
+      FROM pagos WHERE CAST(fecha_pago AS DATE) = CURDATE()
     `);
 
-    // 2. Total de abonados
-    const [totalAbonados] = await pool.execute(`
-      SELECT COUNT(id_abonado) AS total FROM abonados WHERE estado = 'Activo'
+    // 2. Total de cuentas activas
+    const [totalCuentas] = await pool.execute(`
+      SELECT COUNT(id_cuenta) AS total FROM cuentas_servicio WHERE estado = 'Activo'
     `);
 
-    // 3. Total de morosos
-    const [morosos] = await pool.execute(`
+    // 3. Calcular Deudores y Deuda Total Real
+    // Busca todas las cuentas, calcula su deuda histórica válida y filtra las que deben > 0
+    const [deudores] = await pool.execute(`
       SELECT 
-        COUNT(DISTINCT cs.id_cuenta) AS cantidad_morosos,
-        IFNULL(SUM(c.monto), 0) AS deuda_total
-      FROM cuentas_servicio cs
-      CROSS JOIN periodos p
-      INNER JOIN cuotas c ON c.id_periodo = p.id_periodo
-      LEFT JOIN pagos pg ON pg.id_cuenta = cs.id_cuenta AND pg.id_periodo = p.id_periodo
-      WHERE pg.id_pago IS NULL AND cs.estado = 'Activo'
+        COUNT(DISTINCT t.id_cuenta) AS cantidad_deudores,
+        IFNULL(SUM(t.total_deuda), 0) AS deuda_total
+      FROM (
+        SELECT 
+          cs.id_cuenta,
+          SUM(c.monto - IFNULL((
+              SELECT SUM(p.monto_pagado) 
+              FROM pagos p 
+              WHERE p.id_periodo = pe.id_periodo AND p.id_cuenta = cs.id_cuenta
+          ), 0)) AS total_deuda
+        FROM cuentas_servicio cs
+        CROSS JOIN periodos pe
+        INNER JOIN cuotas c ON c.id_periodo = pe.id_periodo
+        WHERE (pe.anio > YEAR(cs.fecha_inicio) OR (pe.anio = YEAR(cs.fecha_inicio) AND pe.mes >= MONTH(cs.fecha_inicio)))
+        GROUP BY cs.id_cuenta
+        HAVING total_deuda > 0
+      ) t
     `);
 
-    // 4. Últimos 5 pagos (Actividades)
+    // Calcular Al Día
+    const totalActivos = totalCuentas[0].total;
+    const totalDeudores = deudores[0].cantidad_deudores;
+    const alDia = Math.max(0, totalActivos - totalDeudores);
+
+    // 4. Últimos 5 pagos
     const [actividades] = await pool.execute(`
       SELECT 
         p.id_pago, p.monto_pagado, p.fecha_pago, p.numero_recibo,
@@ -135,32 +149,24 @@ export const getDashboardStats = async () => {
       LIMIT 5
     `);
 
-    // 5. Ingresos de los últimos 6 meses (PAGOS)
+    // 5. Gráfica (Últimos 6 meses)
     const [ingresosMeses] = await pool.execute(`
-      SELECT 
-        DATE_FORMAT(fecha_pago, '%Y-%m') AS mes_anio,
-        SUM(monto_pagado) AS total
-      FROM pagos
-      WHERE fecha_pago >= DATE_SUB(CURRENT_DATE(), INTERVAL 6 MONTH)
-      GROUP BY mes_anio
-      ORDER BY mes_anio ASC
+      SELECT DATE_FORMAT(fecha_pago, '%Y-%m') AS mes_anio, SUM(monto_pagado) AS total
+      FROM pagos WHERE fecha_pago >= DATE_SUB(CURRENT_DATE(), INTERVAL 6 MONTH)
+      GROUP BY mes_anio ORDER BY mes_anio ASC
     `);
 
-    // 6. Egresos de los últimos 6 meses (GASTOS) <-- NUEVO
     const [gastosMeses] = await pool.execute(`
-      SELECT 
-        DATE_FORMAT(fecha, '%Y-%m') AS mes_anio,
-        SUM(monto) AS total
-      FROM gastos
-      WHERE fecha >= DATE_SUB(CURRENT_DATE(), INTERVAL 6 MONTH)
-      GROUP BY mes_anio
-      ORDER BY mes_anio ASC
+      SELECT DATE_FORMAT(fecha, '%Y-%m') AS mes_anio, SUM(monto) AS total
+      FROM gastos WHERE fecha >= DATE_SUB(CURRENT_DATE(), INTERVAL 6 MONTH)
+      GROUP BY mes_anio ORDER BY mes_anio ASC
     `);
 
     return {
       caja_hoy: cajaHoy[0].total,
-      total_abonados: totalAbonados[0].total,
-      morosos: morosos[0],
+      total_abonados: totalActivos,
+      al_dia: alDia,
+      deudores: deudores[0],
       actividades: actividades,
       ingresos_meses: ingresosMeses,
       gastos_meses: gastosMeses

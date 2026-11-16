@@ -6,6 +6,7 @@
     <meta content="width=device-width, initial-scale=1.0" name="viewport">
     <title>SIGPE - Junta de Agua | Residentes y Pagos</title>
     <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <script src="js/pagos.js"></script>
     <link
         href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap"
         rel="stylesheet">
@@ -345,99 +346,222 @@
                     </button>
                 </div>
             </div>
-            <!-- Controls Area -->
-            <div class="grid grid-cols-1 md:grid-cols-12 gap-4 sm:gap-6 mb-6 sm:mb-8">
-                <!-- Search -->
-                <div
-                    class="md:col-span-5 bg-surface-container-lowest rounded-xl p-3 sm:p-4 shadow-[0px_4px_12px_rgba(0,94,154,0.05)] flex items-center border border-outline-variant/30">
-                    <div class="relative w-full">
-                        <span
-                            class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline">search</span>
-                        <input id="search-input"
-                            class="w-full pl-10 pr-4 py-2 bg-transparent border-b border-outline-variant focus:border-primary focus:ring-0 rounded-none font-body-md text-sm sm:text-body-md text-on-surface outline-none transition-colors"
-                            placeholder="Buscar por nombre o número de casa..." type="text">
+            <!-- Pestañas Principales -->
+            <div class="flex border-b border-outline-variant mb-6 sm:mb-8">
+                <button id="main-tab-residentes"
+                    class="px-6 py-3 font-headline-sm text-lg font-bold text-primary border-b-2 border-primary transition-colors">
+                    Directorio de Residentes
+                </button>
+                <button id="main-tab-pagos"
+                    class="px-6 py-3 font-headline-sm text-lg font-medium text-on-surface-variant hover:text-primary transition-colors">
+                    Historial de Pagos
+                </button>
+            </div>
+            <div id="contenido-residentes">
+                <!-- Controls Area -->
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-4 sm:gap-6 mb-6 sm:mb-8">
+                    <!-- Search -->
+                    <div
+                        class="md:col-span-5 bg-surface-container-lowest rounded-xl p-3 sm:p-4 shadow-[0px_4px_12px_rgba(0,94,154,0.05)] flex items-center border border-outline-variant/30">
+                        <div class="relative w-full">
+                            <span
+                                class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline">search</span>
+                            <input id="search-input"
+                                class="w-full pl-10 pr-4 py-2 bg-transparent border-b border-outline-variant focus:border-primary focus:ring-0 rounded-none font-body-md text-sm sm:text-body-md text-on-surface outline-none transition-colors"
+                                placeholder="Buscar por nombre o número de casa..." type="text">
+                        </div>
+                    </div>
+                    <!-- Filters -->
+                    <div
+                        class="md:col-span-7 bg-surface-container-lowest rounded-xl p-3 sm:p-4 shadow-[0px_4px_12px_rgba(0,94,154,0.05)] border border-outline-variant/30 flex flex-col sm:flex-row sm:items-center gap-3 overflow-hidden">
+                        <span class="font-label-md text-label-md text-on-surface-variant shrink-0">Filtrar
+                            Estado:</span>
+                        <div class="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0 scrollbar-none w-full">
+                            <div class="flex items-center gap-2 overflow-x-auto p-1 scrollbar-none w-full">
+                                <button id="filter-todos"
+                                    class="px-3.5 py-1.5 rounded-full border border-outline-variant font-label-sm text-label-sm text-on-surface hover:bg-surface-container-low transition-all bg-surface-container-lowest whitespace-nowrap shrink-0">
+                                    Todos
+                                </button>
+                                <button id="filter-pagados"
+                                    class="px-3.5 py-1.5 rounded-full border border-secondary text-secondary bg-secondary/10 font-label-sm text-label-sm hover:bg-secondary/20 transition-all flex items-center gap-1.5 whitespace-nowrap shrink-0">
+                                    <span class="w-2 h-2 rounded-full bg-secondary"></span>
+                                    Pagados
+                                </button>
+                                <button id="filter-mora"
+                                    class="px-3.5 py-1.5 rounded-full border border-[#b3261e]/30 text-[#b3261e] bg-[#f9dedc] font-label-sm text-label-sm hover:bg-[#f2b8b5] transition-all flex items-center gap-1.5 whitespace-nowrap shrink-0">
+                                    <span class="w-2 h-2 rounded-full bg-[#b3261e]"></span>
+                                    Atrasado
+                                </button>
+                                <button id="filter-pendientes"
+                                    class="px-3.5 py-1.5 rounded-full border border-[#0369a1]/30 text-[#0369a1] bg-[#e0f2fe] font-label-sm text-label-sm hover:bg-[#bae6fd] transition-all flex items-center gap-1.5 whitespace-nowrap shrink-0">
+                                    <span class="w-2 h-2 rounded-full bg-[#0369a1]"></span>
+                                    Actual
+                                </button>
+                            </div>
+                        </div>
                     </div>
                 </div>
-                <!-- Filters -->
+                <!-- Data Table Card -->
                 <div
-                    class="md:col-span-7 bg-surface-container-lowest rounded-xl p-3 sm:p-4 shadow-[0px_4px_12px_rgba(0,94,154,0.05)] border border-outline-variant/30 flex flex-col sm:flex-row sm:items-center gap-3 overflow-hidden">
-                    <span class="font-label-md text-label-md text-on-surface-variant shrink-0">Filtrar Estado:</span>
-                    <div class="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0 scrollbar-none w-full">
-                        <div class="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0 scrollbar-none w-full">
-                            <button id="filter-todos"
-                                class="px-3.5 py-1.5 rounded-full border border-outline-variant font-label-sm text-label-sm text-on-surface hover:bg-surface-container-low transition-all bg-surface-container-lowest whitespace-nowrap shrink-0">
-                                Todos
-                            </button>
-                            <button id="filter-pagados"
-                                class="px-3.5 py-1.5 rounded-full border border-secondary text-secondary bg-secondary/10 font-label-sm text-label-sm hover:bg-secondary/20 transition-all flex items-center gap-1.5 whitespace-nowrap shrink-0">
-                                <span class="w-2 h-2 rounded-full bg-secondary"></span>
-                                Pagados
-                            </button>
-                            <button id="filter-mora"
-                                class="px-3.5 py-1.5 rounded-full border border-[#b3261e]/30 text-[#b3261e] bg-[#f9dedc] font-label-sm text-label-sm hover:bg-[#f2b8b5] transition-all flex items-center gap-1.5 whitespace-nowrap shrink-0">
-                                <span class="w-2 h-2 rounded-full bg-[#b3261e]"></span>
-                                Mora
-                            </button>
+                    class="bg-surface-container-lowest rounded-xl shadow-[0px_4px_12px_rgba(0,94,154,0.05)] border border-outline-variant/30 overflow-hidden relative border-t-2 border-t-primary-fixed-dim">
+                    <div class="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
+                        <table class="w-full text-left border-collapse min-w-[680px]">
+                            <thead>
+                                <tr class="bg-[#F1F5F9] border-b border-outline-variant/50">
+                                    <th
+                                        class="py-4 px-4 sm:px-6 font-label-md text-label-md text-on-surface-variant uppercase tracking-wider min-w-[200px]">
+                                        RESIDENTE</th>
+                                    <th
+                                        class="py-4 px-4 sm:px-6 font-label-md text-label-md text-on-surface-variant uppercase tracking-wider min-w-[120px]">
+                                        CASA/LOTE</th>
+                                    <th
+                                        class="py-4 px-4 sm:px-6 font-label-md text-label-md text-on-surface-variant uppercase tracking-wider min-w-[130px]">
+                                        ESTADO DE PAGO</th>
+                                    <th
+                                        class="py-4 px-4 sm:px-6 font-label-md text-label-md text-on-surface-variant uppercase tracking-wider min-w-[130px]">
+                                        ÚLTIMO PAGO</th>
+                                    <th
+                                        class="py-4 px-4 sm:px-6 font-label-md text-label-md text-on-surface-variant uppercase tracking-wider text-right min-w-[140px]">
+                                        ACCIONES</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabla-residentes-body"
+                                class="font-body-md text-body-md text-on-surface divide-y divide-outline-variant/30">
+                                <!-- Se llena dinámicamente con JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                    <!-- Pagination -->
+                    <div
+                        class="bg-surface-bright px-4 sm:px-6 py-3.5 flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-outline-variant/30">
+                        <span id="pagination-text"
+                            class="font-body-sm text-body-sm text-on-surface-variant text-center sm:text-left">
+                            Mostrando 0 de 0 residentes
+                        </span>
+                        <div class="flex items-center gap-4">
+                            <!-- Selector de filas por página -->
+                            <select id="rows-per-page"
+                                class="bg-surface border border-outline-variant rounded-lg text-sm py-1.5 pl-3 pr-8 focus:ring-primary focus:outline-none text-on-surface-variant">
+                                <option value="15">15 por pág.</option>
+                                <option value="40">40 por pág.</option>
+                                <option value="-1">Todos</option>
+                            </select>
+                            <!-- Flechas de navegación -->
+                            <div class="flex gap-1">
+                                <button id="btn-prev-page" aria-label="Página anterior"
+                                    class="p-1.5 rounded text-outline hover:text-primary hover:bg-surface-container-low disabled:opacity-50 transition-colors"
+                                    disabled>
+                                    <span class="material-symbols-outlined text-xl">chevron_left</span>
+                                </button>
+                                <button id="btn-next-page" aria-label="Página siguiente"
+                                    class="p-1.5 rounded text-on-surface-variant hover:text-primary hover:bg-surface-container-low disabled:opacity-50 transition-colors">
+                                    <span class="material-symbols-outlined text-xl">chevron_right</span>
+                                </button>
+                            </div>
                         </div>
                     </div>
                 </div>
             </div>
-            <!-- Data Table Card -->
-            <div
-                class="bg-surface-container-lowest rounded-xl shadow-[0px_4px_12px_rgba(0,94,154,0.05)] border border-outline-variant/30 overflow-hidden relative border-t-2 border-t-primary-fixed-dim">
-                <div class="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
-                    <table class="w-full text-left border-collapse min-w-[680px]">
-                        <thead>
-                            <tr class="bg-[#F1F5F9] border-b border-outline-variant/50">
-                                <th
-                                    class="py-4 px-4 sm:px-6 font-label-md text-label-md text-on-surface-variant uppercase tracking-wider min-w-[200px]">
-                                    RESIDENTE</th>
-                                <th
-                                    class="py-4 px-4 sm:px-6 font-label-md text-label-md text-on-surface-variant uppercase tracking-wider min-w-[120px]">
-                                    CASA/LOTE</th>
-                                <th
-                                    class="py-4 px-4 sm:px-6 font-label-md text-label-md text-on-surface-variant uppercase tracking-wider min-w-[130px]">
-                                    ESTADO DE PAGO</th>
-                                <th
-                                    class="py-4 px-4 sm:px-6 font-label-md text-label-md text-on-surface-variant uppercase tracking-wider min-w-[130px]">
-                                    ÚLTIMO PAGO</th>
-                                <th
-                                    class="py-4 px-4 sm:px-6 font-label-md text-label-md text-on-surface-variant uppercase tracking-wider text-right min-w-[140px]">
-                                    ACCIONES</th>
-                            </tr>
-                        </thead>
-                        <tbody id="tabla-residentes-body"
-                            class="font-body-md text-body-md text-on-surface divide-y divide-outline-variant/30">
-                            <!-- Se llena dinámicamente con JS -->
-                        </tbody>
-                    </table>
+
+            <!-- CONTENIDO DE PAGOS GLOBALES -->
+            <div id="contenido-pagos" class="hidden">
+                <!-- Filtros de Pagos (Buscador + Fechas) -->
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-4 mb-6">
+                    <!-- Buscador -->
+                    <div
+                        class="md:col-span-5 bg-surface-container-lowest rounded-xl p-3 sm:p-4 shadow-[0px_4px_12px_rgba(0,94,154,0.05)] flex items-center border border-outline-variant/30">
+                        <div class="relative w-full">
+                            <span
+                                class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline">search</span>
+                            <input id="search-input-pagos"
+                                class="w-full pl-10 pr-4 py-2 bg-transparent border-b border-outline-variant focus:border-primary focus:ring-0 rounded-none font-body-md text-sm text-on-surface outline-none transition-colors"
+                                placeholder="Buscar por recibo, residente..." type="text">
+                        </div>
+                    </div>
+
+                    <!-- Filtro por Fechas -->
+                    <div
+                        class="md:col-span-7 bg-surface-container-lowest rounded-xl p-3 sm:p-4 shadow-[0px_4px_12px_rgba(0,94,154,0.05)] border border-outline-variant/30 flex flex-col sm:flex-row items-center gap-3">
+                        <div class="flex items-center gap-2 w-full">
+                            <span class="font-label-md text-label-md text-on-surface-variant shrink-0">Rango:</span>
+
+                            <div class="flex-1 flex gap-2">
+                                <div class="flex-1">
+                                    <input type="date" id="filtro-fecha-inicio"
+                                        class="w-full bg-surface border border-outline-variant rounded-lg text-sm py-1.5 px-3 text-on-surface-variant focus:ring-primary focus:outline-none cursor-pointer">
+                                </div>
+                                <span class="text-on-surface-variant self-center">-</span>
+                                <div class="flex-1">
+                                    <input type="date" id="filtro-fecha-fin"
+                                        class="w-full bg-surface border border-outline-variant rounded-lg text-sm py-1.5 px-3 text-on-surface-variant focus:ring-primary focus:outline-none cursor-pointer">
+                                </div>
+                            </div>
+
+                            <button id="btn-limpiar-fechas"
+                                class="p-1.5 text-on-surface-variant hover:text-error hover:bg-surface-container-high rounded-lg transition-colors"
+                                title="Limpiar fechas">
+                                <span class="material-symbols-outlined text-[20px]">filter_alt_off</span>
+                            </button>
+                        </div>
+                    </div>
                 </div>
-                <!-- Pagination -->
+
+                <!-- Tabla de Pagos -->
                 <div
-                    class="bg-surface-bright px-4 sm:px-6 py-3.5 flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-outline-variant/30">
-                    <span id="pagination-text"
-                        class="font-body-sm text-body-sm text-on-surface-variant text-center sm:text-left">
-                        Mostrando 0 de 0 residentes
-                    </span>
-                    <div class="flex items-center gap-4">
-                        <!-- Selector de filas por página -->
-                        <select id="rows-per-page"
-                            class="bg-surface border border-outline-variant rounded-lg text-sm py-1.5 px-2 focus:ring-primary focus:outline-none text-on-surface-variant">
-                            <option value="15">15 por pág.</option>
-                            <option value="40">40 por pág.</option>
-                            <option value="-1">Todos</option>
-                        </select>
-                        <!-- Flechas de navegación -->
-                        <div class="flex gap-1">
-                            <button id="btn-prev-page" aria-label="Página anterior"
-                                class="p-1.5 rounded text-outline hover:text-primary hover:bg-surface-container-low disabled:opacity-50 transition-colors"
-                                disabled>
-                                <span class="material-symbols-outlined text-xl">chevron_left</span>
-                            </button>
-                            <button id="btn-next-page" aria-label="Página siguiente"
-                                class="p-1.5 rounded text-on-surface-variant hover:text-primary hover:bg-surface-container-low disabled:opacity-50 transition-colors">
-                                <span class="material-symbols-outlined text-xl">chevron_right</span>
-                            </button>
+                    class="bg-surface-container-lowest rounded-xl shadow-[0px_4px_12px_rgba(0,94,154,0.05)] border border-outline-variant/30 overflow-hidden relative border-t-2 border-t-primary">
+                    <div class="overflow-x-auto w-full">
+                        <table class="w-full text-left border-collapse min-w-[800px]">
+                            <thead>
+                                <tr class="bg-[#F1F5F9] border-b border-outline-variant/50">
+                                    <th
+                                        class="py-4 px-4 sm:px-6 font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">
+                                        Fecha</th>
+                                    <th
+                                        class="py-4 px-4 sm:px-6 font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">
+                                        Recibo</th>
+                                    <th
+                                        class="py-4 px-4 sm:px-6 font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">
+                                        Residente</th>
+                                    <th
+                                        class="py-4 px-4 sm:px-6 font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">
+                                        Periodo</th>
+                                    <th
+                                        class="py-4 px-4 sm:px-6 font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">
+                                        Monto</th>
+                                    <th
+                                        class="py-4 px-4 sm:px-6 font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">
+                                        Cajero</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabla-pagos-body"
+                                class="font-body-md text-body-md text-on-surface divide-y divide-outline-variant/30">
+                                <!-- Se llena con JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                    <!-- Paginación de Pagos -->
+                    <div
+                        class="bg-surface-bright px-4 sm:px-6 py-3.5 flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-outline-variant/30">
+                        <span id="pagination-text-pagos"
+                            class="font-body-sm text-body-sm text-on-surface-variant">Mostrando 0 de 0 pagos</span>
+                        <div class="flex items-center gap-4">
+                            <select id="rows-per-page-pagos"
+                                class="bg-surface border border-outline-variant rounded-lg text-sm py-1.5 pl-3 pr-8 focus:ring-primary focus:outline-none text-on-surface-variant cursor-pointer">
+                                <option value="15">15 por pág.</option>
+                                <option value="40">40 por pág.</option>
+                                <option value="-1">Todos</option>
+                            </select>
+                            <div class="flex gap-1">
+                                <button id="btn-prev-page-pagos"
+                                    class="p-1.5 rounded text-outline hover:text-primary hover:bg-surface-container-low disabled:opacity-50 transition-colors"
+                                    disabled>
+                                    <span class="material-symbols-outlined text-xl">chevron_left</span>
+                                </button>
+                                <button id="btn-next-page-pagos"
+                                    class="p-1.5 rounded text-on-surface-variant hover:text-primary hover:bg-surface-container-low disabled:opacity-50 transition-colors">
+                                    <span class="material-symbols-outlined text-xl">chevron_right</span>
+                                </button>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -457,67 +581,315 @@
                     </div>
                     <form id="residente-form" class="p-6 space-y-4">
                         <div id="residente-error"
-                            class="hidden bg-error-container text-on-error-container p-3 rounded-lg text-sm"></div>
-                        <div><label class="block text-sm font-medium mb-1">Nombres</label><input type="text"
-                                id="res-nombres" required
-                                class="w-full bg-surface border rounded-lg py-2 px-3 focus:ring-2"></div>
-                        <div><label class="block text-sm font-medium mb-1">Apellidos</label><input type="text"
-                                id="res-apellidos" required
-                                class="w-full bg-surface border rounded-lg py-2 px-3 focus:ring-2"></div>
-                        <div><label class="block text-sm font-medium mb-1">Teléfono</label><input type="text"
-                                id="res-telefono" class="w-full bg-surface border rounded-lg py-2 px-3 focus:ring-2">
+                            class="hidden bg-error-container text-on-error-container p-3 rounded-lg text-sm">
                         </div>
-                        <div><label class="block text-sm font-medium mb-1">Dirección</label><input type="text"
-                                id="res-direccion" class="w-full bg-surface border rounded-lg py-2 px-3 focus:ring-2">
+
+                        <div>
+                            <label class="block text-sm font-medium text-on-surface mb-1">Nombres</label>
+                            <input type="text" id="res-nombres" required
+                                class="w-full bg-surface border border-outline-variant rounded-lg py-2 px-3 focus:ring-2 focus:ring-primary focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-on-surface mb-1">Apellidos</label>
+                            <input type="text" id="res-apellidos" required
+                                class="w-full bg-surface border border-outline-variant rounded-lg py-2 px-3 focus:ring-2 focus:ring-primary focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1">Teléfono</label>
+                            <input type="text" id="res-telefono" placeholder="1234-5678" maxlength="9"
+                                class="w-full bg-surface border rounded-lg py-2 px-3 focus:ring-2">
+                        </div>
+                        <div class="grid grid-cols-3 gap-2">
+                            <div class="col-span-1">
+                                <label class="block text-sm font-medium mb-1">Tipo</label>
+                                <select id="res-tipo-dir"
+                                    class="w-full bg-surface border rounded-lg py-2 px-3 focus:ring-2">
+                                    <option value="Casa">Casa</option>
+                                    <option value="Lote">Lote</option>
+                                    <option value="Local">Local</option>
+                                </select>
+                            </div>
+                            <div class="col-span-2">
+                                <label class="block text-sm font-medium mb-1">Número /
+                                    Identificador</label>
+                                <input type="text" id="res-num-dir" placeholder="Ej: 12-A" required
+                                    class="w-full bg-surface border rounded-lg py-2 px-3 focus:ring-2">
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-4 mt-2">
+                            <div>
+                                <label class="block text-sm font-medium mb-1">Mes de Inicio de Cobro</label>
+                                <select id="res-mes-inicio" required
+                                    class="w-full bg-surface border rounded-lg py-2 px-3 focus:ring-2">
+                                    <option value="1">Enero</option>
+                                    <option value="2">Febrero</option>
+                                    <option value="3">Marzo</option>
+                                    <option value="4">Abril</option>
+                                    <option value="5">Mayo</option>
+                                    <option value="6">Junio</option>
+                                    <option value="7">Julio</option>
+                                    <option value="8">Agosto</option>
+                                    <option value="9">Septiembre</option>
+                                    <option value="10">Octubre</option>
+                                    <option value="11">Noviembre</option>
+                                    <option value="12">Diciembre</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium mb-1">Año de Inicio</label>
+                                <input type="number" id="res-anio-inicio" required
+                                    class="w-full bg-surface border rounded-lg py-2 px-3 focus:ring-2">
+                            </div>
                         </div>
                         <div class="pt-2 flex justify-end gap-2">
                             <button type="button" id="cancel-residente-btn"
-                                class="px-4 py-2 text-sm font-medium hover:bg-surface-container-high rounded-lg">Cancelar</button>
+                                class="px-4 py-2 text-sm font-medium text-on-surface-variant hover:bg-surface-container-high rounded-lg transition-colors">Cancelar</button>
                             <button type="submit"
-                                class="px-4 py-2 text-sm font-medium bg-secondary text-on-primary rounded-lg shadow-sm">Guardar
+                                class="px-4 py-2 text-sm font-medium bg-secondary text-on-primary hover:bg-secondary/90 rounded-lg transition-colors shadow-sm">Guardar
                                 Residente</button>
                         </div>
                     </form>
                 </div>
             </div>
 
-            <!-- MODAL: ESTADO DE CUENTA -->
-            <div id="historial-modal"
+            <!-- MODAL: PERFIL DEL RESIDENTE -->
+            <div id="perfil-modal"
                 class="fixed inset-0 bg-on-surface/50 backdrop-blur-sm z-[100] hidden items-center justify-center p-4">
                 <div
                     class="bg-surface-container-lowest rounded-xl shadow-2xl w-full max-w-2xl overflow-hidden border border-outline-variant">
+
+                    <!-- Header del Perfil -->
                     <div
                         class="flex justify-between items-center p-4 border-b border-outline-variant/50 bg-surface-container-low">
-                        <h3 class="font-headline-sm text-lg font-bold text-on-surface" id="historial-titulo">Estado de
-                            Cuenta</h3>
-                        <button id="close-historial-modal"
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-lg"
+                                id="perfil-iniciales">FC</div>
+                            <div>
+                                <h3 class="font-headline-sm text-lg font-bold text-on-surface" id="perfil-nombre">Nombre
+                                </h3>
+                                <p class="text-xs text-on-surface-variant" id="perfil-cuenta">SRV-XXXX</p>
+                            </div>
+                        </div>
+                        <button id="close-perfil-modal"
                             class="text-on-surface-variant hover:text-error p-1 rounded-full transition-colors"><span
                                 class="material-symbols-outlined">close</span></button>
                     </div>
-                    <div class="p-6 max-h-[60vh] overflow-y-auto">
+
+                    <!-- Contenido del Perfil -->
+                    <div class="p-6 max-h-[70vh] overflow-y-auto">
+                        <!-- Datos Personales -->
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+                            <div>
+                                <p class="text-xs text-on-surface-variant mb-1">Teléfono</p>
+                                <p class="text-sm font-medium text-on-surface" id="perfil-telefono">-</p>
+                            </div>
+                            <div>
+                                <p class="text-xs text-on-surface-variant mb-1">Dirección</p>
+                                <p class="text-sm font-medium text-on-surface" id="perfil-direccion">-</p>
+                            </div>
+                            <div>
+                                <p class="text-xs text-on-surface-variant mb-1">Fecha de Registro</p>
+                                <p class="text-sm font-medium text-on-surface" id="perfil-fecha">-</p>
+                            </div>
+                        </div>
+
+                        <!-- Resumen de Deuda -->
                         <div class="grid grid-cols-2 gap-4 mb-6">
                             <div class="bg-surface-container-low p-4 rounded-lg">
-                                <p class="text-xs text-on-surface-variant mb-1">Total Pendiente</p>
-                                <h4 id="historial-deuda" class="text-xl font-bold text-error">$0.00</h4>
+                                <p class="text-xs text-on-surface-variant mb-1">Deuda Pendiente</p>
+                                <h4 id="perfil-deuda" class="text-xl font-bold text-error">$0.00</h4>
                             </div>
                             <div class="bg-surface-container-low p-4 rounded-lg">
                                 <p class="text-xs text-on-surface-variant mb-1">Estado Actual</p>
-                                <h4 id="historial-estado" class="text-xl font-bold">-</h4>
+                                <h4 id="perfil-estado" class="text-xl font-bold">-</h4>
                             </div>
                         </div>
-                        <table class="w-full text-left border-collapse">
-                            <thead>
-                                <tr class="bg-[#F1F5F9] border-b">
-                                    <th class="py-2 px-3 text-xs">Periodo</th>
-                                    <th class="py-2 px-3 text-xs">Monto</th>
-                                    <th class="py-2 px-3 text-xs">Estado</th>
-                                </tr>
-                            </thead>
-                            <tbody id="historial-tbody" class="text-sm">
-                                <!-- Se llena con JS -->
-                            </tbody>
-                        </table>
+
+                        <!-- TABS -->
+                        <div class="flex border-b border-outline-variant mb-4">
+                            <button id="tab-btn-periodos"
+                                class="px-4 py-2 font-medium text-primary border-b-2 border-primary">Estado de
+                                Periodos</button>
+                            <button id="tab-btn-transacciones"
+                                class="px-4 py-2 font-medium text-on-surface-variant hover:text-primary">Historial de
+                                Pagos</button>
+                        </div>
+
+                        <!-- TAB 1: ESTADO DE PERIODOS -->
+                        <div id="tab-periodos">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="bg-[#F1F5F9] border-b">
+                                        <th class="py-2 px-3 text-xs">Periodo</th>
+                                        <th class="py-2 px-3 text-xs">Monto</th>
+                                        <th class="py-2 px-3 text-xs">Estado</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="perfil-tbody" class="text-sm">
+                                    <!-- Se llena con JS -->
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- TAB 2: HISTORIAL DE TRANSACCIONES -->
+                        <div id="tab-transacciones" class="hidden">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="bg-[#F1F5F9] border-b">
+                                        <th class="py-2 px-3 text-xs">Fecha</th>
+                                        <th class="py-2 px-3 text-xs">Recibo</th>
+                                        <th class="py-2 px-3 text-xs">Periodo</th>
+                                        <th class="py-2 px-3 text-xs">Monto</th>
+                                        <th class="py-2 px-3 text-xs">Tipo</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="transacciones-tbody" class="text-sm">
+                                    <!-- Se llena con JS -->
+                                </tbody>
+                            </table>
+                        </div>
                     </div>
+
+                    <!-- Footer con botón editar -->
+                    <div class="p-4 border-t border-outline-variant/50 flex justify-end bg-surface-container-lowest">
+                        <div class="pt-2 flex justify-end gap-2">
+                            <button id="btn-pagar-perfil"
+                                class="flex items-center gap-2 bg-primary text-on-primary px-4 py-2 rounded-lg font-medium hover:bg-primary/90 transition-colors">
+                                <span class="material-symbols-outlined text-[18px]">payments</span>
+                                Realizar Pago
+                            </button>
+                            <button id="btn-editar-perfil"
+                                class="flex items-center gap-2 bg-primary/10 text-primary px-4 py-2 rounded-lg font-medium hover:bg-primary/20 transition-colors">
+                                <span class="material-symbols-outlined text-[18px]">edit</span>
+                                Editar Datos
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- MODAL: REGISTRAR PAGO -->
+            <div id="pago-modal"
+                class="fixed inset-0 bg-on-surface/50 backdrop-blur-sm z-[100] hidden items-center justify-center p-4">
+                <div
+                    class="bg-surface-container-lowest rounded-xl shadow-2xl w-full max-w-md overflow-hidden border border-outline-variant">
+                    <div
+                        class="flex justify-between items-center p-4 border-b border-outline-variant/50 bg-surface-container-low">
+                        <h3 class="font-headline-sm text-lg font-bold text-on-surface">Registrar Pago
+                        </h3>
+                        <button id="close-pago-modal"
+                            class="text-on-surface-variant hover:text-error p-1 rounded-full transition-colors">
+                            <span class="material-symbols-outlined">close</span>
+                        </button>
+                    </div>
+
+                    <form id="pago-form" class="p-6 space-y-4">
+                        <!-- ID oculto (SIN required) -->
+                        <input type="hidden" id="pago-id-cuenta" value="">
+
+                        <div id="pago-error"
+                            class="hidden bg-error-container text-on-error-container p-3 rounded-lg text-sm"></div>
+
+                        <div id="div-select-residente">
+                            <label class="block text-sm font-medium text-on-surface mb-1">Buscar Residente (Solo
+                                Deudores)</label>
+                            <!-- Input de búsqueda con datalist (SIN required, porque a veces viene desde el perfil) -->
+                            <input type="text" id="pago-buscar-residente" list="lista-residentes-deudores"
+                                placeholder="Escriba el nombre..." autocomplete="off"
+                                class="w-full bg-surface border border-outline-variant rounded-lg py-2 px-3 focus:ring-2">
+                            <datalist id="lista-residentes-deudores">
+                                <!-- Se llena con JS -->
+                            </datalist>
+                        </div>
+
+                        <div id="div-periodos-pendientes" class="hidden">
+                            <label class="block text-sm font-medium text-on-surface mb-2">Periodos Pendientes:</label>
+                            <div id="lista-periodos-check"
+                                class="space-y-2 max-h-40 overflow-y-auto border border-outline-variant p-2 rounded-lg bg-surface-container-lowest">
+                                <!-- Se llena con JS -->
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium text-on-surface mb-1">Monto a Recibir ($)</label>
+                            <!-- SIN required para que no bloquee -->
+                            <input type="number" step="0.01" id="pago-monto" readonly
+                                class="w-full bg-surface-container-low border border-outline-variant rounded-lg py-2 px-3 font-bold text-lg focus:ring-2 focus:outline-none">
+                            <p class="text-xs text-on-surface-variant mt-1">Si editas este monto y pones menos, se
+                                registrará como pago parcial.</p>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium text-on-surface mb-1">Número de Recibo</label>
+                            <!-- SIN required para que no bloquee -->
+                            <input type="text" id="pago-recibo"
+                                class="w-full bg-surface border border-outline-variant rounded-lg py-2 px-3 focus:ring-2">
+                        </div>
+
+                        <div class="pt-2 flex justify-end gap-2">
+                            <button type="button" id="cancel-pago-btn"
+                                class="px-4 py-2 text-sm font-medium text-on-surface-variant hover:bg-surface-container-high rounded-lg">Cancelar</button>
+                            <!-- El botón DEBE ser type="submit" -->
+                            <button type="submit"
+                                class="px-4 py-2 text-sm font-medium bg-primary text-on-primary hover:bg-primary-container rounded-lg shadow-sm">Registrar
+                                Pago</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            <!-- MODAL: EDITAR RESIDENTE -->
+            <div id="editar-residente-modal"
+                class="fixed inset-0 bg-on-surface/50 backdrop-blur-sm z-[110] hidden items-center justify-center p-4">
+                <div
+                    class="bg-surface-container-lowest rounded-xl shadow-2xl w-full max-w-md overflow-hidden border border-outline-variant">
+                    <div
+                        class="flex justify-between items-center p-4 border-b border-outline-variant/50 bg-surface-container-low">
+                        <h3 class="font-headline-sm text-lg font-bold text-on-surface">Editar Residente</h3>
+                        <button id="close-editar-modal"
+                            class="text-on-surface-variant hover:text-error p-1 rounded-full transition-colors"><span
+                                class="material-symbols-outlined">close</span></button>
+                    </div>
+                    <form id="editar-residente-form" class="p-6 space-y-4">
+                        <div id="editar-residente-error"
+                            class="hidden bg-error-container text-on-error-container p-3 rounded-lg text-sm"></div>
+                        <input type="hidden" id="edit-id-abonado">
+
+                        <div><label class="block text-sm font-medium mb-1">Nombres</label><input type="text"
+                                id="edit-nombres" required
+                                class="w-full bg-surface border rounded-lg py-2 px-3 focus:ring-2"></div>
+                        <div><label class="block text-sm font-medium mb-1">Apellidos</label><input type="text"
+                                id="edit-apellidos" required
+                                class="w-full bg-surface border rounded-lg py-2 px-3 focus:ring-2"></div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1">Teléfono (8 dígitos)</label>
+                            <input type="text" id="edit-telefono" maxlength="9"
+                                class="w-full bg-surface border rounded-lg py-2 px-3 focus:ring-2">
+                        </div>
+                        <div class="grid grid-cols-3 gap-2">
+                            <div class="col-span-1">
+                                <label class="block text-sm font-medium mb-1">Tipo</label>
+                                <select id="edit-tipo-dir"
+                                    class="w-full bg-surface border rounded-lg py-2 px-3 focus:ring-2">
+                                    <option value="Casa">Casa</option>
+                                    <option value="Lote">Lote</option>
+                                    <option value="Local">Local</option>
+                                </select>
+                            </div>
+                            <div class="col-span-2">
+                                <label class="block text-sm font-medium mb-1">Número</label>
+                                <input type="text" id="edit-num-dir" required
+                                    class="w-full bg-surface border rounded-lg py-2 px-3 focus:ring-2">
+                            </div>
+                        </div>
+
+                        <div class="pt-2 flex justify-end gap-2">
+                            <button type="button" id="cancel-editar-btn"
+                                class="px-4 py-2 text-sm font-medium hover:bg-surface-container-high rounded-lg">Cancelar</button>
+                            <button type="submit"
+                                class="px-4 py-2 text-sm font-medium bg-primary text-on-primary rounded-lg shadow-sm">Guardar
+                                Cambios</button>
+                        </div>
+                    </form>
                 </div>
             </div>
         </main>

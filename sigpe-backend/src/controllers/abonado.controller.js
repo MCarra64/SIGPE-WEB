@@ -6,6 +6,8 @@ import {
   deleteAbonado,
   getResidentesConEstado
 } from '../models/abonado.model.js';
+import { createCuenta } from '../models/cuentaServicio.model.js';
+import { pool } from '../config/db.js';
 
 export const getAbonados = async (req, res) => {
   try {
@@ -35,17 +37,65 @@ export const getAbonado = async (req, res) => {
 
 export const postAbonado = async (req, res) => {
   try {
-    const { nombres, apellidos, telefono, direccion } = req.body;
+    const { nombres, apellidos, telefono, direccion, mes_inicio, anio_inicio } = req.body;
 
     if (!nombres || !apellidos) {
       return res.status(400).json({ error: 'Los nombres y apellidos son obligatorios' });
     }
 
+    // 1. Crear el abonado
     const nuevoAbonado = { nombres, apellidos, telefono, direccion };
     const idInsertado = await createAbonado(nuevoAbonado);
 
+    // 2. Validar que el periodo de inicio exista (Si no, lo creamos con su cuota)
+    const [periodoExistente] = await pool.execute(
+      'SELECT id_periodo FROM periodos WHERE mes = ? AND anio = ?',
+      [mes_inicio, anio_inicio]
+    );
+
+    let idPeriodo;
+
+    if (periodoExistente.length === 0) {
+      // Si el periodo no existe, lo creamos (asumiendo día 1 al último día del mes)
+      const fechaInicio = `${anio_inicio}-${String(mes_inicio).padStart(2, '0')}-01`;
+      const ultimoDia = new Date(anio_inicio, mes_inicio, 0).getDate();
+      const fechaFin = `${anio_inicio}-${String(mes_inicio).padStart(2, '0')}-${ultimoDia}`;
+
+      const [resultPeriodo] = await pool.execute(
+        'INSERT INTO periodos (mes, anio, fecha_inicio, fecha_fin) VALUES (?, ?, ?, ?)',
+        [mes_inicio, anio_inicio, fechaInicio, fechaFin]
+      );
+      idPeriodo = resultPeriodo.insertId;
+    } else {
+      idPeriodo = periodoExistente[0].id_periodo;
+    }
+
+    // 3. Validar que la cuota para ese periodo exista
+    const [cuotaExistente] = await pool.execute(
+      'SELECT id_cuota FROM cuotas WHERE id_periodo = ?',
+      [idPeriodo]
+    );
+
+    if (cuotaExistente.length === 0) {
+      // Si no existe la cuota, la creamos (usando un monto por defecto de $150)
+      await pool.execute(
+        'INSERT INTO cuotas (id_periodo, monto, descripcion, estado) VALUES (?, ?, ?, ?)',
+        [idPeriodo, 150.00, `Cuota Mensual ${mes_inicio}/${anio_inicio}`, 'Pendiente']
+      );
+    }
+
+    // 4. Crear la cuenta de servicio con la fecha calculada
+    const fechaInicioCuenta = `${anio_inicio}-${String(mes_inicio).padStart(2, '0')}-01`;
+    const numeroCuentaGenerado = `SRV-${idInsertado}-${Math.floor(Math.random() * 1000)}`;
+    
+    await createCuenta({
+      id_abonado: idInsertado,
+      numero_cuenta: numeroCuentaGenerado,
+      fecha_inicio: fechaInicioCuenta
+    });
+
     res.status(201).json({ 
-      mensaje: 'Abonado registrado exitosamente', 
+      mensaje: 'Abonado, cuenta y periodo creados exitosamente', 
       id_abonado: idInsertado 
     });
   } catch (error) {
@@ -53,6 +103,7 @@ export const postAbonado = async (req, res) => {
     res.status(500).json({ error: 'Error interno del servidor' });
   }
 };
+
 
 export const putAbonado = async (req, res) => {
   try {
