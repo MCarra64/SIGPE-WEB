@@ -27,6 +27,17 @@ document.addEventListener('DOMContentLoaded', () => {
     const tablaBody = document.getElementById('tabla-residentes-body');
     const searchInput = document.getElementById('search-input');
 
+    const nombresMeses = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
+
+    // Filtro de Periodos
+    const btnDropdownPeriodo = document.getElementById('dropdown-periodo-btn');
+    const menuDropdownPeriodo = document.getElementById('dropdown-periodo-menu');
+    const listaPeriodosCheck = document.getElementById('lista-periodos-check');
+    const btnTextPeriodo = document.getElementById('periodo-btn-text');
+    const selectAnio = document.getElementById('filtro-anio-periodo');
+    let periodosSeleccionados = [];
+    let todosLosPeriodos = [];
+
     // Botones de filtro
     const btnTodos = document.getElementById('filter-todos');
     const btnPagados = document.getElementById('filter-pagados');
@@ -95,6 +106,138 @@ document.addEventListener('DOMContentLoaded', () => {
     if (btnPendientes) btnPendientes.addEventListener('click', () => { filtroActual = 'pendientes'; currentPage = 1; aplicarFiltros(); });
 
     // --- CARGAR DATOS DESDE EL BACKEND ---
+
+    const cargarPeriodosFiltro = async () => {
+        try {
+            const res = await fetch('http://localhost:4000/api/periodos', {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            if (res.ok) {
+                todosLosPeriodos = await res.json();
+
+                // 1. Extraer los años únicos (filtrando nulos por seguridad) y ordenarlos
+                const aniosUnicos = [...new Set(todosLosPeriodos.map(p => p.anio).filter(a => a != null))].sort((a, b) => b - a);
+
+                if (aniosUnicos.length > 0) {
+                    // 2. Llenar el select de años
+                    selectAnio.innerHTML = aniosUnicos.map(a => `<option value="${a}">${a}</option>`).join('');
+
+                    // 3. Poblar los meses del año más reciente por defecto
+                    poblarDropdownMeses(aniosUnicos[0]);
+                } else {
+                    selectAnio.innerHTML = '<option value="">Sin años</option>';
+                }
+            }
+        } catch (error) {
+            console.error("Error cargando periodos", error);
+        }
+    };
+
+    // Función para llenar el dropdown basado en el año seleccionado
+    const poblarDropdownMeses = (anio) => {
+        periodosSeleccionados = [];
+        actualizarTextoBotonPeriodo();
+
+        if (!anio) {
+            listaPeriodosCheck.innerHTML = '';
+            return;
+        }
+
+        const periodosDelAnio = todosLosPeriodos.filter(p => p.anio == anio).sort((a, b) => a.mes - b.mes);
+
+        listaPeriodosCheck.innerHTML = periodosDelAnio.map(p => `
+            <label class="flex items-center gap-2 p-1.5 hover:bg-surface-container-low rounded cursor-pointer">
+                <input type="checkbox" value="${p.id_periodo}" class="chk-periodo w-4 h-4 text-primary rounded border-outline-variant focus:ring-primary">
+                <!-- 👇 Aquí usamos el nombre del mes 👇 -->
+                <span class="text-sm text-on-surface">${nombresMeses[p.mes - 1]}</span>
+            </label>
+        `).join('');
+
+        listaPeriodosCheck.querySelectorAll('.chk-periodo').forEach(chk => {
+            chk.addEventListener('change', () => {
+                periodosSeleccionados = Array.from(listaPeriodosCheck.querySelectorAll('.chk-periodo:checked')).map(c => parseInt(c.value));
+                actualizarTextoBotonPeriodo();
+                aplicarFiltros();
+            });
+        });
+    };
+
+    const actualizarTextoBotonPeriodo = () => {
+        if (periodosSeleccionados.length === 0) {
+            btnTextPeriodo.textContent = "Todos los periodos";
+        } else if (periodosSeleccionados.length === 1) {
+            const p = todosLosPeriodos.find(x => x.id_periodo === periodosSeleccionados[0]);
+            if (p) {
+                // 👇 Mostramos el nombre del mes específico 👇
+                btnTextPeriodo.textContent = nombresMeses[p.mes - 1];
+            }
+        } else {
+            btnTextPeriodo.textContent = `${periodosSeleccionados.length} periodos seleccionados`;
+        }
+    };
+
+    // Control de apertura/cierre del dropdown de meses
+    if (btnDropdownPeriodo) {
+        btnDropdownPeriodo.addEventListener('click', (e) => {
+            e.stopPropagation();
+            menuDropdownPeriodo.classList.toggle('hidden');
+        });
+        document.addEventListener('click', (e) => {
+            if (!menuDropdownPeriodo.contains(e.target) && !btnDropdownPeriodo.contains(e.target)) {
+                menuDropdownPeriodo.classList.add('hidden');
+            }
+        });
+    }
+
+    // Evento: Cuando el usuario cambia el año en el select
+    if (selectAnio) {
+        selectAnio.addEventListener('change', (e) => {
+            poblarDropdownMeses(e.target.value);
+            aplicarFiltros();
+        });
+    }
+
+    // Evento: Cuando el usuario cambia el año en el select
+    if (selectAnio) {
+        selectAnio.addEventListener('change', (e) => {
+            // Limpiamos las selecciones anteriores porque cambiamos de año
+            periodosSeleccionados = [];
+            actualizarTextoBotonPeriodo();
+
+            // Repoblamos el dropdown de meses con el nuevo año
+            poblarDropdownMeses(e.target.value);
+
+            // Aplicamos filtros (esto quitará el filtro de periodos al estar vacío)
+            aplicarFiltros();
+        });
+    }
+
+    // Control de apertura/cierre del dropdown de meses
+    if (btnDropdownPeriodo) {
+        btnDropdownPeriodo.addEventListener('click', (e) => {
+            e.stopPropagation();
+            menuDropdownPeriodo.classList.toggle('hidden');
+        });
+        document.addEventListener('click', (e) => {
+            if (!menuDropdownPeriodo.contains(e.target) && !btnDropdownPeriodo.contains(e.target)) {
+                menuDropdownPeriodo.classList.add('hidden');
+            }
+        });
+    }
+
+    // Control del Dropdown
+    if (btnDropdownPeriodo) {
+        btnDropdownPeriodo.addEventListener('click', (e) => {
+            e.stopPropagation();
+            menuDropdownPeriodo.classList.toggle('hidden');
+        });
+        document.addEventListener('click', (e) => {
+            if (!menuDropdownPeriodo.contains(e.target) && !btnDropdownPeriodo.contains(e.target)) {
+                menuDropdownPeriodo.classList.add('hidden');
+            }
+        });
+    }
+
     const cargarResidentes = async () => {
         try {
             const res = await fetch('http://localhost:4000/api/abonados/tabla', {
@@ -104,6 +247,18 @@ document.addEventListener('DOMContentLoaded', () => {
 
             todosLosResidentes = await res.json();
             aplicarFiltros(); // Primera carga
+
+            // 👇 LÓGICA PARA ABRIR EL PERFIL AUTOMÁTICAMENTE 👇
+            const urlParams = new URLSearchParams(window.location.search);
+            const perfilParam = urlParams.get('perfil');
+
+            if (perfilParam) {
+                // Como ya tenemos los datos, abrimos el perfil inmediatamente
+                window.abrirPerfil(parseInt(perfilParam));
+                // Limpiamos la URL para que no se vuelva a abrir si el usuario recarga la página
+                window.history.replaceState({}, document.title, window.location.pathname);
+            }
+
         } catch (error) {
             console.error(error);
             if (tablaBody) tablaBody.innerHTML = `<tr><td colspan="5" class="text-center py-4 text-error">Error al cargar datos</td></tr>`;
@@ -118,17 +273,26 @@ document.addEventListener('DOMContentLoaded', () => {
         datosFiltrados = todosLosResidentes.filter(res => {
             let cumpleFiltro = true;
             const deudaTotal = Number(res.deuda_total);
-            const deudaMora = Number(res.deuda_mora); // 👈 Usamos la deuda de mora real
+            const deudaMora = Number(res.deuda_mora);
 
             if (filtroActual === 'pagados') cumpleFiltro = deudaTotal === 0;
-            if (filtroActual === 'mora') cumpleFiltro = deudaMora > 0; // Solo si debe meses anteriores
-            if (filtroActual === 'pendientes') cumpleFiltro = (deudaTotal > 0 && deudaMora === 0); // Debe solo el actual
+            if (filtroActual === 'mora') cumpleFiltro = deudaMora > 0;
+            if (filtroActual === 'pendientes') cumpleFiltro = (deudaTotal > 0 && deudaMora === 0);
+
+            // 👇 FILTRO POR PERIODOS 👇
+            let cumplePeriodo = true;
+            if (periodosSeleccionados.length > 0) {
+                // Convertimos la lista "1,2,3" en un array de números
+                const pendientesRes = res.periodos_pendientes ? res.periodos_pendientes.split(',').map(Number) : [];
+                // Si el residente tiene al menos uno de los periodos seleccionados pendientes
+                cumplePeriodo = periodosSeleccionados.some(id => pendientesRes.includes(id));
+            }
 
             const cumpleBusqueda =
                 res.nombre_completo.toLowerCase().includes(textoBusqueda) ||
                 res.numero_cuenta.toLowerCase().includes(textoBusqueda);
 
-            return cumpleFiltro && cumpleBusqueda;
+            return cumpleFiltro && cumpleBusqueda && cumplePeriodo;
         });
 
         currentPage = 1;
@@ -340,7 +504,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const totalPendiente = Number(dataEstado.resumen.total_pendiente);
             const totalMora = Number(dataEstado.resumen.total_mora);
 
-            deudaTxt.textContent = `$${totalPendiente.toFixed(2)}`;
+            deudaTxt.textContent = `L ${totalPendiente.toFixed(2)}`;
             estadoTxt.textContent = dataEstado.resumen.estado;
 
             // Limpiamos colores anteriores
@@ -392,7 +556,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 tbodyPeriodos.insertAdjacentHTML('beforeend', `
                     <tr class="border-b border-outline-variant/30">
                         <td class="py-2 px-3">${h.mes}/${h.anio}</td>
-                        <td class="py-2 px-3">$${esperado.toFixed(2)}</td>
+                        <td class="py-2 px-3">L ${esperado.toFixed(2)}</td>
                         <td class="py-2 px-3">${badge}</td>
                     </tr>
                 `);
@@ -422,7 +586,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             <td class="py-2 px-3 whitespace-nowrap">${fechaFormateada}</td>
                             <td class="py-2 px-3 whitespace-nowrap text-on-surface-variant">${pago.numero_recibo}</td>
                             <td class="py-2 px-3 whitespace-nowrap">${pago.mes}/${pago.anio}</td>
-                            <td class="py-2 px-3 font-medium text-secondary whitespace-nowrap">$${Number(pago.monto_pagado).toFixed(2)}</td>
+                            <td class="py-2 px-3 font-medium text-secondary whitespace-nowrap">L ${Number(pago.monto_pagado).toFixed(2)}</td>
                             <td class="py-2 px-3 whitespace-nowrap">${badgeTipo}</td>
                         </tr>
                     `);
@@ -567,10 +731,14 @@ document.addEventListener('DOMContentLoaded', () => {
     // --- INICIALIZACIÓN ---
     const urlParams = new URLSearchParams(window.location.search);
     const filtroUrl = urlParams.get('filtro');
+    
     if (filtroUrl === 'morosos') {
         filtroActual = 'mora';
     }
-    cargarResidentes();
+    
+    // Iniciamos las dos cargas al mismo tiempo
+    cargarPeriodosFiltro();
+    cargarResidentes(); 
 });
 
 // ==========================================
@@ -695,8 +863,12 @@ document.addEventListener('DOMContentLoaded', () => {
                         <span class="text-xs text-on-surface-variant">${pago.numero_cuenta}</span>
                     </td>
                     <td class="py-4 px-4 sm:px-6 whitespace-nowrap">${pago.periodo_mes}/${pago.periodo_anio}</td>
-                    <td class="py-4 px-4 sm:px-6 font-bold text-secondary whitespace-nowrap">$${Number(pago.monto_pagado).toFixed(2)}</td>
-                    <td class="py-4 px-4 sm:px-6 text-on-surface-variant whitespace-nowrap">${pago.nombre_cajero}</td>
+                    <td class="py-4 px-4 sm:px-6 font-bold text-secondary whitespace-nowrap">L ${Number(pago.monto_pagado).toFixed(2)}</td>
+                    <td class="py-4 px-4 sm:px-6 text-on-surface-variant whitespace-nowrap">
+                        <button onclick="abrirPerfilUsuario(${pago.id_usuario})" class="hover:underline hover:text-primary transition-colors" title="Ver perfil del cajero">
+                            ${pago.nombre_cajero}
+                        </button>
+                    </td>
                 </tr>
             `;
             tablaPagosBody.insertAdjacentHTML('beforeend', fila);
@@ -704,7 +876,7 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     // --- 3. EVENT LISTENERS ---
-    
+
     // Pestañas
     if (tabResidentes && tabPagos) {
         tabResidentes.addEventListener('click', () => {
@@ -770,3 +942,75 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 });
+
+// ==========================================
+// FUNCIÓN GLOBAL: PERFIL DEL CAJERO (COPIADA DE GASTOS)
+// ==========================================
+window.abrirPerfilUsuario = (id_usuario) => {
+    const token = localStorage.getItem('token');
+
+    // Resetear UI
+    document.getElementById('pu-tbody-gastos').innerHTML = '<tr><td colspan="3" class="text-center py-2">Cargando...</td></tr>';
+    document.getElementById('pu-tbody-pagos').innerHTML = '<tr><td colspan="3" class="text-center py-2">Cargando...</td></tr>';
+
+    // Eventos de las pestañas
+    const tabGastosBtn = document.getElementById('pu-tab-gastos-btn');
+    const tabPagosBtn = document.getElementById('pu-tab-pagos-btn');
+    const tabGastos = document.getElementById('pu-tab-gastos');
+    const tabPagos = document.getElementById('pu-tab-pagos');
+
+    tabGastosBtn.onclick = () => {
+        tabGastosBtn.className = 'px-4 py-2 font-medium text-primary border-b-2 border-primary';
+        tabPagosBtn.className = 'px-4 py-2 font-medium text-on-surface-variant hover:text-primary';
+        tabGastos.classList.remove('hidden'); tabPagos.classList.add('hidden');
+    };
+    tabPagosBtn.onclick = () => {
+        tabPagosBtn.className = 'px-4 py-2 font-medium text-primary border-b-2 border-primary';
+        tabGastosBtn.className = 'px-4 py-2 font-medium text-on-surface-variant hover:text-primary';
+        tabPagos.classList.remove('hidden'); tabGastos.classList.add('hidden');
+    };
+
+    // Por defecto mostrar gastos
+    tabGastosBtn.click();
+
+    // Abrir el modal (usando el toggleModal local)
+    toggleModal('perfil-usuario-modal', true);
+
+    fetch(`http://localhost:4000/api/usuarios/${id_usuario}/historial`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+    })
+        .then(res => res.json())
+        .then(data => {
+            if (!data.usuario) {
+                alert('Error al cargar perfil');
+                return;
+            }
+
+            // Llenar cabecera
+            document.getElementById('pu-iniciales').textContent = data.usuario.nombre.charAt(0) + data.usuario.apellido.charAt(0);
+            document.getElementById('pu-nombre').textContent = `${data.usuario.nombre} ${data.usuario.apellido}`;
+            document.getElementById('pu-username').textContent = `@${data.usuario.username}`;
+
+            // Llenar totales
+            document.getElementById('pu-total-gastos').textContent = `L ${data.totalGastos.toFixed(2)}`;
+            document.getElementById('pu-total-pagos').textContent = `L ${data.totalPagos.toFixed(2)}`;
+
+            // Llenar tabla gastos
+            const tGastos = document.getElementById('pu-tbody-gastos');
+            tGastos.innerHTML = data.gastos.length === 0 ? '<tr><td colspan="3" class="text-center py-2 text-on-surface-variant">No hay gastos.</td></tr>' : '';
+            data.gastos.forEach(g => {
+                tGastos.innerHTML += `<tr class="border-b border-outline-variant/30"><td class="py-2 px-3">${new Date(g.fecha).toLocaleDateString()}</td><td class="py-2 px-3 truncate max-w-[200px]">${g.titular}</td><td class="py-2 px-3 text-right text-error">L ${Number(g.monto).toFixed(2)}</td></tr>`;
+            });
+
+            // Llenar tabla pagos
+            const tPagos = document.getElementById('pu-tbody-pagos');
+            tPagos.innerHTML = data.pagos.length === 0 ? '<tr><td colspan="3" class="text-center py-2 text-on-surface-variant">No hay pagos.</td></tr>' : '';
+            data.pagos.forEach(p => {
+                tPagos.innerHTML += `<tr class="border-b border-outline-variant/30"><td class="py-2 px-3">${new Date(p.fecha_pago).toLocaleDateString()}</td><td class="py-2 px-3">${p.numero_recibo}</td><td class="py-2 px-3 text-right text-secondary">L ${Number(p.monto_pagado).toFixed(2)}</td></tr>`;
+            });
+        })
+        .catch(err => {
+            console.error(err);
+            alert('Error al cargar el historial del usuario');
+        });
+};

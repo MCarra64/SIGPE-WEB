@@ -8,6 +8,7 @@ export const getAllPagos = async () => {
       p.monto_pagado, 
       p.numero_recibo, 
       p.observacion,
+      p.id_usuario,
       cs.id_cuenta,
       cs.numero_cuenta,
       CONCAT(a.nombres, ' ', a.apellidos) AS nombre_abonado,

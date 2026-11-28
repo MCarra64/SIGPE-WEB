@@ -30,7 +30,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         // Actualizar Tarjetas
         if(document.getElementById('card-recaudado')) {
-            document.getElementById('card-recaudado').textContent = `$${Number(data.caja_hoy).toFixed(2)}`;
+            document.getElementById('card-recaudado').textContent = `L ${Number(data.caja_hoy).toFixed(2)}`;
         }
         
         if(document.getElementById('card-abonados')) {
@@ -39,14 +39,14 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
 
         if(document.getElementById('card-morosos')) {
-            document.getElementById('card-morosos').textContent = `$${Number(data.deudores.deuda_total).toFixed(2)}`;
+            document.getElementById('card-morosos').textContent = `L ${Number(data.deudores.deuda_total).toFixed(2)}`;
             document.getElementById('card-morosos-texto').textContent = `${data.deudores.cantidad_deudores} residentes con deuda`;
         }
 
         const fechaActual = new Date().toISOString().slice(0, 7); 
         const gastoMesActual = data.gastos_meses.find(g => g.mes_anio === fechaActual)?.total || 0;
         if (document.getElementById('card-gastos')) {
-            document.getElementById('card-gastos').textContent = `$${Number(gastoMesActual).toFixed(2)}`;
+            document.getElementById('card-gastos').textContent = `L ${Number(gastoMesActual).toFixed(2)}`;
         }
 
         // Renderizar Gráfica
@@ -136,7 +136,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                                 <p class="text-xs text-outline mt-1">${fecha}</p>
                             </div>
                             <div class="ml-2 font-medium text-secondary whitespace-nowrap text-sm md:text-base">
-                                +$${Number(act.monto_pagado).toFixed(2)}
+                                +L ${Number(act.monto_pagado).toFixed(2)}
                             </div>
                         </div>
                     `;

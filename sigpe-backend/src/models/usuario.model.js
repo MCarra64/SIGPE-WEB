@@ -54,3 +54,15 @@ export const getUsuarioById = async (id) => {
   const [rows] = await pool.execute(query, [id]);
   return rows[0];
 };
+
+export const getHistorialUsuario = async (id_usuario) => {
+  const [user] = await pool.execute('SELECT nombre, apellido, username, id_rol FROM usuarios WHERE id_usuario = ?', [id_usuario]);
+  const [gastos] = await pool.execute('SELECT id_gasto, titular, monto, fecha FROM gastos WHERE id_usuario = ? ORDER BY fecha DESC', [id_usuario]);
+  const [pagos] = await pool.execute('SELECT id_pago, numero_recibo, monto_pagado, fecha_pago FROM pagos WHERE id_usuario = ? ORDER BY fecha_pago DESC', [id_usuario]);
+  
+  // Calcular totales
+  const totalGastos = gastos.reduce((sum, g) => sum + Number(g.monto), 0);
+  const totalPagos = pagos.reduce((sum, p) => sum + Number(p.monto_pagado), 0);
+
+  return { usuario: user[0], gastos, pagos, totalGastos, totalPagos };
+};

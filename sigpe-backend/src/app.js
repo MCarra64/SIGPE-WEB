@@ -8,6 +8,8 @@ import periodoRoutes from './routes/periodo.routes.js';
 import cuotaRoutes from './routes/cuota.routes.js';
 import pagoRoutes from './routes/pago.routes.js';
 import reporteRoutes from './routes/reporte.routes.js';
+import gastoRoutes from './routes/gasto.routes.js';
+import presupuestoRoutes from './routes/presupuesto.routes.js';
 
 const app = express();
 app.use(cors());
@@ -21,6 +23,8 @@ app.use('/api/periodos', periodoRoutes);
 app.use('/api/cuotas', cuotaRoutes);
 app.use('/api/pagos', pagoRoutes);
 app.use('/api/reportes', reporteRoutes);
+app.use('/api/gastos', gastoRoutes);
+app.use('/api/presupuestos', presupuestoRoutes);
 
 app.use((req, res, next) => {
   res.status(404).json({ error: 'Ruta no encontrada' });

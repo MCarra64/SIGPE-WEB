@@ -4,7 +4,8 @@ import {
   updateUsuario, 
   deleteUsuario,
   getUsuarioById,
-  updatePassword
+  updatePassword,
+  getHistorialUsuario
 } from '../models/usuario.model.js';
 import bcrypt from 'bcryptjs';
 
@@ -114,5 +115,16 @@ export const cambiarPassword = async (req, res) => {
   } catch (error) {
     console.error("Error al cambiar contraseña:", error);
     res.status(500).json({ error: 'Error interno del servidor' });
+  }
+};
+
+export const getHistorial = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const historial = await getHistorialUsuario(id);
+    res.json(historial);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'Error interno' });
   }
 };

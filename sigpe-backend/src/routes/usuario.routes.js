@@ -4,7 +4,8 @@ import {
   postUsuario, 
   putUsuario, 
   removeUsuario,
-  cambiarPassword
+  cambiarPassword,
+  getHistorial
 } from '../controllers/usuario.controller.js';
 import { verificarToken } from '../middlewares/auth.middleware.js';
 
@@ -15,5 +16,6 @@ router.post('/', verificarToken, postUsuario);
 router.put('/:id', verificarToken, putUsuario);
 router.put('/:id/password', verificarToken, cambiarPassword);
 router.delete('/:id', verificarToken, removeUsuario);
+router.get('/:id/historial', verificarToken, getHistorial);
 
 export default router;

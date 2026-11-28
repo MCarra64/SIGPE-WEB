@@ -1,0 +1,639 @@
+// js/gastos.js
+
+const toggleModalGasto = (modalId, show) => {
+    const modal = document.getElementById(modalId);
+    if (!modal) return;
+    if (show) { modal.classList.remove('hidden'); modal.classList.add('flex'); }
+    else { modal.classList.add('hidden'); modal.classList.remove('flex'); }
+};
+
+document.addEventListener('DOMContentLoaded', async () => {
+    const token = localStorage.getItem('token');
+    const usuarioLogueado = JSON.parse(localStorage.getItem('usuario'));
+    const tablaBody = document.getElementById('tabla-gastos-body');
+
+    // Filtros
+    const searchInput = document.getElementById('search-gastos');
+    const filtroInicio = document.getElementById('filtro-gasto-inicio');
+    const filtroFin = document.getElementById('filtro-gasto-fin');
+    const btnLimpiarFiltros = document.getElementById('btn-limpiar-filtros');
+    const btnExportar = document.getElementById('btn-exportar-gastos');
+
+    // Filtro de Cajero
+    const btnDropdownCajero = document.getElementById('dropdown-cajero-btn');
+    const menuDropdownCajero = document.getElementById('dropdown-cajero-menu');
+    const listaCajerosCheck = document.getElementById('lista-cajeros-check');
+    const btnTextCajero = document.getElementById('cajero-btn-text');
+    let cajerosSeleccionados = [];
+
+    // Filtro de Categoría
+    const btnDropdownCategoria = document.getElementById('dropdown-categoria-btn');
+    const menuDropdownCategoria = document.getElementById('dropdown-categoria-menu');
+    const listaCategoriasCheck = document.getElementById('lista-categorias-check');
+    const btnTextCategoria = document.getElementById('categoria-btn-text');
+    let categoriasSeleccionadas = [];
+
+    // Paginación
+    const rowsPerPageSelect = document.getElementById('rows-per-page-gastos');
+    const btnPrev = document.getElementById('btn-prev-gastos');
+    const btnNext = document.getElementById('btn-next-gastos');
+    const paginationText = document.getElementById('pagination-text-gastos');
+
+    let todosLosGastos = [];
+    let gastosFiltrados = [];
+    let currentPage = 1;
+    let rowsPerPage = 15;
+
+    // --- 1. CARGAR DATOS ---
+    const cargarGastos = async () => {
+        try {
+            tablaBody.innerHTML = '<tr><td colspan="6" class="text-center py-8 text-on-surface-variant"><span class="material-symbols-outlined animate-spin">refresh</span> Cargando gastos...</td></tr>';
+
+            const res = await fetch('http://localhost:4000/api/gastos', {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            if (!res.ok) throw new Error('Error al cargar gastos');
+
+            todosLosGastos = await res.json();
+
+            poblarFiltros(todosLosGastos);
+            aplicarFiltros();
+        } catch (error) {
+            console.error(error);
+            tablaBody.innerHTML = `<tr><td colspan="6" class="text-center py-4 text-error">Error al cargar datos</td></tr>`;
+        }
+    };
+
+    // --- 2. POBLAR FILTROS DINÁMICOS ---
+    const poblarFiltros = (gastos) => {
+        // Poblar Cajeros
+        const cajerosUnicos = [];
+        gastos.forEach(g => {
+            if (!cajerosUnicos.find(c => c.id_usuario === g.id_usuario)) {
+                cajerosUnicos.push({ id_usuario: g.id_usuario, nombre: g.nombre_cajero });
+            }
+        });
+        cajerosUnicos.sort((a, b) => a.nombre.localeCompare(b.nombre));
+
+        listaCajerosCheck.innerHTML = cajerosUnicos.map(c => `
+            <label class="flex items-center gap-2 p-1.5 hover:bg-surface-container-low rounded cursor-pointer">
+                <input type="checkbox" value="${c.id_usuario}" class="chk-cajero w-4 h-4 text-primary rounded border-outline-variant focus:ring-primary">
+                <span class="text-sm text-on-surface">${c.nombre}</span>
+            </label>
+        `).join('');
+
+        listaCajerosCheck.querySelectorAll('.chk-cajero').forEach(chk => {
+            chk.addEventListener('change', () => {
+                cajerosSeleccionados = Array.from(listaCajerosCheck.querySelectorAll('.chk-cajero:checked')).map(c => parseInt(c.value));
+                actualizarTextoBotonCajero(cajerosUnicos);
+                aplicarFiltros();
+            });
+        });
+
+        // Poblar Categorías
+        const categoriasUnicas = [...new Set(gastos.map(g => g.nombre_categoria).filter(Boolean))].sort();
+
+        listaCategoriasCheck.innerHTML = categoriasUnicas.map(cat => `
+            <label class="flex items-center gap-2 p-1.5 hover:bg-surface-container-low rounded cursor-pointer">
+                <input type="checkbox" value="${cat}" class="chk-categoria w-4 h-4 text-primary rounded border-outline-variant focus:ring-primary">
+                <span class="text-sm text-on-surface">${cat}</span>
+            </label>
+        `).join('');
+
+        listaCategoriasCheck.querySelectorAll('.chk-categoria').forEach(chk => {
+            chk.addEventListener('change', () => {
+                categoriasSeleccionadas = Array.from(listaCategoriasCheck.querySelectorAll('.chk-categoria:checked')).map(c => c.value);
+                actualizarTextoBotonCategoria();
+                aplicarFiltros();
+            });
+        });
+    };
+
+    const actualizarTextoBotonCajero = (listaOriginal) => {
+        if (cajerosSeleccionados.length === 0) btnTextCajero.textContent = "Todos los cajeros";
+        else if (cajerosSeleccionados.length === 1) {
+            const nombre = listaOriginal.find(c => c.id_usuario === cajerosSeleccionados[0]).nombre;
+            btnTextCajero.textContent = nombre;
+        } else btnTextCajero.textContent = `${cajerosSeleccionados.length} cajeros seleccionados`;
+    };
+
+    const actualizarTextoBotonCategoria = () => {
+        if (categoriasSeleccionadas.length === 0) btnTextCategoria.textContent = "Todas las categorías";
+        else if (categoriasSeleccionadas.length === 1) btnTextCategoria.textContent = categoriasSeleccionadas[0];
+        else btnTextCategoria.textContent = `${categoriasSeleccionadas.length} categorías seleccionadas`;
+    };
+
+    // --- Control de Dropdowns ---
+    if (btnDropdownCajero) {
+        btnDropdownCajero.addEventListener('click', (e) => {
+            e.stopPropagation();
+            menuDropdownCajero.classList.toggle('hidden');
+            menuDropdownCategoria.classList.add('hidden');
+        });
+    }
+    if (btnDropdownCategoria) {
+        btnDropdownCategoria.addEventListener('click', (e) => {
+            e.stopPropagation();
+            menuDropdownCategoria.classList.toggle('hidden');
+            menuDropdownCajero.classList.add('hidden');
+        });
+    }
+    document.addEventListener('click', (e) => {
+        if (!menuDropdownCajero.contains(e.target) && !btnDropdownCajero.contains(e.target)) menuDropdownCajero.classList.add('hidden');
+        if (!menuDropdownCategoria.contains(e.target) && !btnDropdownCategoria.contains(e.target)) menuDropdownCategoria.classList.add('hidden');
+    });
+
+
+    // --- 3. TARJETAS DINÁMICAS ---
+    const calcularTarjetas = (gastos) => {
+        const fInicio = filtroInicio.value;
+        const fFin = filtroFin.value;
+
+        let titulo = "Total Mes Actual";
+        let subtitulo = "registros este mes";
+        let tituloDesglose = "Desglose por Categoría (Mes Actual)";
+
+        if (fInicio || fFin) {
+            titulo = "Total del Rango";
+            subtitulo = "registros en el rango";
+            tituloDesglose = "Desglose por Categoría (Rango)";
+        } else {
+            const hoy = new Date();
+            const mesActual = hoy.getMonth();
+            const anioActual = hoy.getFullYear();
+
+            gastos = gastos.filter(g => {
+                const fecha = new Date(g.fecha);
+                fecha.setMinutes(fecha.getMinutes() + fecha.getTimezoneOffset());
+                return fecha.getMonth() === mesActual && fecha.getFullYear() === anioActual;
+            });
+        }
+
+        document.getElementById('titulo-total-gastos').textContent = titulo;
+        document.getElementById('titulo-desglose').textContent = tituloDesglose;
+
+        const total = gastos.reduce((sum, g) => sum + Number(g.monto), 0);
+        document.getElementById('gasto-total-mes').textContent = `L ${total.toFixed(2)}`;
+        document.getElementById('gasto-cantidad-mes').textContent = `${gastos.length} ${subtitulo}`;
+
+        const categorias = {};
+        gastos.forEach(g => {
+            const cat = g.nombre_categoria || 'Sin Categoría';
+            categorias[cat] = (categorias[cat] || 0) + Number(g.monto);
+        });
+
+        const barraHTML = [];
+        const leyendaHTML = [];
+        const colores = ['bg-primary', 'bg-tertiary', 'bg-secondary-container', 'bg-error', 'bg-outline-variant'];
+
+        let indexColor = 0;
+        for (const [cat, monto] of Object.entries(categorias)) {
+            const porcentaje = total > 0 ? (monto / total) * 100 : 0;
+            const color = colores[indexColor % colores.length];
+
+            barraHTML.push(`<div class="${color} h-full transition-all" style="width: ${porcentaje}%;" title="${cat} - ${porcentaje.toFixed(1)}%"></div>`);
+            leyendaHTML.push(`
+                <div class="flex items-center gap-1.5">
+                    <div class="w-2.5 h-2.5 rounded-full ${color} shrink-0"></div>
+                    <span class="font-body-sm text-xs sm:text-body-sm text-on-surface-variant">${cat} (${porcentaje.toFixed(0)}%)</span>
+                </div>
+            `);
+            indexColor++;
+        }
+        document.getElementById('barra-categorias').innerHTML = barraHTML.join('') || '<div class="w-full text-center text-xs text-on-surface-variant pt-1">Sin datos</div>';
+        document.getElementById('leyenda-categorias').innerHTML = leyendaHTML.join('');
+    };
+
+    // --- 4. FILTRAR Y PAGINAR ---
+    const aplicarFiltros = () => {
+        const texto = searchInput.value.toLowerCase().trim();
+        const fInicio = filtroInicio.value;
+        const fFin = filtroFin.value;
+
+        gastosFiltrados = todosLosGastos.filter(g => {
+            const cumpleTexto = g.descripcion.toLowerCase().includes(texto) || (g.nombre_categoria && g.nombre_categoria.toLowerCase().includes(texto));
+
+            let cumpleFecha = true;
+            const fechaGasto = new Date(g.fecha).toISOString().split('T')[0];
+            if (fInicio && fechaGasto < fInicio) cumpleFecha = false;
+            if (fFin && fechaGasto > fFin) cumpleFecha = false;
+
+            let cumpleCajero = true;
+            if (cajerosSeleccionados.length > 0) cumpleCajero = cajerosSeleccionados.includes(g.id_usuario);
+
+            let cumpleCategoria = true;
+            if (categoriasSeleccionadas.length > 0) cumpleCategoria = categoriasSeleccionadas.includes(g.nombre_categoria);
+
+            return cumpleTexto && cumpleFecha && cumpleCajero && cumpleCategoria;
+        });
+
+        calcularTarjetas(gastosFiltrados);
+
+        currentPage = 1;
+        paginarYRenderizar();
+    };
+
+    if (searchInput) searchInput.addEventListener('input', aplicarFiltros);
+    if (filtroInicio) filtroInicio.addEventListener('change', aplicarFiltros);
+    if (filtroFin) filtroFin.addEventListener('change', aplicarFiltros);
+
+    // Botón de Limpiar Todo
+    if (btnLimpiarFiltros) {
+        btnLimpiarFiltros.addEventListener('click', () => {
+            // Limpiar fechas
+            filtroInicio.value = '';
+            filtroFin.value = '';
+
+            // Limpiar buscador
+            searchInput.value = '';
+
+            // Limpiar cajeros
+            listaCajerosCheck.querySelectorAll('.chk-cajero').forEach(chk => chk.checked = false);
+            cajerosSeleccionados = [];
+            btnTextCajero.textContent = "Todos los cajeros";
+
+            // Limpiar categorías
+            listaCategoriasCheck.querySelectorAll('.chk-categoria').forEach(chk => chk.checked = false);
+            categoriasSeleccionadas = [];
+            btnTextCategoria.textContent = "Todas las categorías";
+
+            // Aplicar filtros (lo que recalcula todo a su estado original)
+            aplicarFiltros();
+        });
+    }
+
+    // --- 5. PAGINACIÓN ---
+    if (rowsPerPageSelect) {
+        rowsPerPageSelect.addEventListener('change', (e) => {
+            rowsPerPage = parseInt(e.target.value);
+            currentPage = 1;
+            paginarYRenderizar();
+        });
+    }
+    if (btnPrev) btnPrev.addEventListener('click', () => { if (currentPage > 1) { currentPage--; paginarYRenderizar(); } });
+    if (btnNext) btnNext.addEventListener('click', () => {
+        const totalPages = rowsPerPage === -1 ? 1 : Math.ceil(gastosFiltrados.length / rowsPerPage);
+        if (currentPage < totalPages) { currentPage++; paginarYRenderizar(); }
+    });
+
+    const paginarYRenderizar = () => {
+        const totalRegistros = gastosFiltrados.length;
+        const totalPages = rowsPerPage === -1 ? 1 : Math.ceil(totalRegistros / rowsPerPage);
+        let start = (currentPage - 1) * rowsPerPage;
+        let end = rowsPerPage === -1 ? totalRegistros : start + rowsPerPage;
+        const datosPagina = rowsPerPage === -1 ? gastosFiltrados : gastosFiltrados.slice(start, end);
+
+        if (paginationText) {
+            if (totalRegistros === 0) paginationText.textContent = `Mostrando 0 de 0 gastos`;
+            else {
+                const displayStart = start + 1;
+                const displayEnd = Math.min(end, totalRegistros);
+                paginationText.textContent = `Mostrando ${displayStart} a ${displayEnd} de ${totalRegistros} gastos`;
+            }
+        }
+
+        if (btnPrev) btnPrev.disabled = currentPage === 1;
+        if (btnNext) btnNext.disabled = currentPage === totalPages || totalPages === 0;
+
+        renderizarTabla(datosPagina);
+    };
+
+    // --- 6. RENDERIZAR TABLA (Con Seguridad) ---
+    const renderizarTabla = (datos) => {
+        if (!tablaBody) return;
+        tablaBody.innerHTML = '';
+
+        if (datos.length === 0) {
+            tablaBody.innerHTML = `<tr><td colspan="6" class="text-center py-8 text-on-surface-variant">No se encontraron gastos.</td></tr>`;
+            return;
+        }
+
+        datos.forEach(gasto => {
+            const fecha = new Date(gasto.fecha);
+            fecha.setMinutes(fecha.getMinutes() + fecha.getTimezoneOffset());
+            const fechaFormateada = fecha.toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' });
+
+            const fila = `
+                <tr class="hover:bg-surface-container-low/50 transition-colors">
+                    <td class="py-3.5 px-6 max-w-[200px] truncate">
+                        <p class="font-medium text-on-surface truncate" title="${gasto.titular}">${gasto.titular}</p>
+                    </td>
+                    <td class="py-3.5 px-6 whitespace-nowrap">
+                        <span class="inline-flex items-center gap-1 bg-surface-container px-2 py-1 rounded-md text-primary font-medium text-xs">
+                            <span class="material-symbols-outlined text-[14px]">label</span>
+                            ${gasto.nombre_categoria || 'General'}
+                        </span>
+                    </td>
+                    <td class="py-3.5 px-6 whitespace-nowrap text-on-surface-variant">${fechaFormateada}</td>
+                    <td class="py-3.5 px-6 whitespace-nowrap">
+                        <button onclick="abrirPerfilUsuario(${gasto.id_usuario})" class="text-primary hover:underline font-medium text-sm transition-colors" title="Ver historial de este usuario">
+                            ${gasto.nombre_cajero}
+                        </button>
+                    </td>
+                    <td class="py-3.5 px-6 text-right tabular-nums font-semibold text-error whitespace-nowrap">-L ${Number(gasto.monto).toFixed(2)}</td>
+                    <td class="py-3.5 px-6 text-center whitespace-nowrap">
+                        <div class="flex items-center justify-center gap-1">
+                            <button onclick="verDetallesGasto(${gasto.id_gasto})" class="p-1.5 text-on-surface-variant hover:text-primary hover:bg-surface-container rounded-lg transition-colors" title="Ver Detalles">
+                                <span class="material-symbols-outlined text-[18px]">visibility</span>
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+            `;
+            tablaBody.insertAdjacentHTML('beforeend', fila);
+        });
+    };
+
+    // --- 7. EXPORTAR ---
+    if (btnExportar) {
+        btnExportar.addEventListener('click', () => {
+            if (gastosFiltrados.length === 0) return alert('No hay datos para exportar.');
+
+            let csvContent = "data:text/csv;charset=utf-8,";
+            csvContent += "Descripción,Categoría,Fecha,Cajero,Monto\n";
+
+            gastosFiltrados.forEach(g => {
+                const fecha = new Date(g.fecha).toLocaleDateString('es-ES');
+                csvContent += `"${g.descripcion}","${g.nombre_categoria}","${fecha}","${g.nombre_cajero}",${g.monto}\n`;
+            });
+
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", `Reporte_Gastos_${new Date().toISOString().split('T')[0]}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        });
+    }
+
+    // --- 8. MODALES ---
+    const btnOpenGasto = document.getElementById('btn-open-gasto');
+    const formGasto = document.getElementById('gasto-form');
+    const selectCategoria = document.getElementById('gasto-categoria');
+
+    const cargarCategoriasSelects = async () => {
+        try {
+            const res = await fetch('http://localhost:4000/api/gastos/categorias', { headers: { 'Authorization': `Bearer ${token}` } });
+            if (res.ok) {
+                const categorias = await res.json();
+                const options = categorias.map(c => `<option value="${c.id_categoria_gasto}">${c.nombre}</option>`).join('');
+                if (selectCategoria) selectCategoria.innerHTML = options;
+                document.getElementById('edit-gasto-categoria').innerHTML = options;
+            }
+        } catch (error) { console.error("Error cargando categorías", error); }
+    };
+
+    if (btnOpenGasto) {
+        btnOpenGasto.addEventListener('click', () => {
+            toggleModalGasto('gasto-modal', true);
+            if (formGasto) formGasto.reset();
+            document.getElementById('gasto-fecha').valueAsDate = new Date();
+            cargarCategoriasSelects();
+        });
+        document.getElementById('close-gasto-modal').addEventListener('click', () => toggleModalGasto('gasto-modal', false));
+        document.getElementById('cancel-gasto-btn').addEventListener('click', () => toggleModalGasto('gasto-modal', false));
+    }
+
+    if (formGasto) {
+        formGasto.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const errorDiv = document.getElementById('gasto-error');
+            errorDiv.classList.add('hidden');
+
+            const bodyData = {
+                id_categoria_gasto: document.getElementById('gasto-categoria').value,
+                fecha: document.getElementById('gasto-fecha').value,
+                titular: document.getElementById('gasto-titular').value,
+                descripcion: document.getElementById('gasto-desc').value,
+                monto: document.getElementById('gasto-monto').value
+            };
+
+            try {
+                const res = await fetch('http://localhost:4000/api/gastos', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                    body: JSON.stringify(bodyData)
+                });
+                if (res.ok) {
+                    alert('Gasto registrado con éxito');
+                    toggleModalGasto('gasto-modal', false);
+                    cargarGastos();
+                } else {
+                    const data = await res.json();
+                    throw new Error(data.error || 'Error al registrar gasto');
+                }
+            } catch (error) {
+                errorDiv.textContent = error.message;
+                errorDiv.classList.remove('hidden');
+            }
+        });
+    }
+
+    window.abrirEditarGasto = (id) => {
+        const gasto = todosLosGastos.find(g => g.id_gasto === id);
+        if (!gasto) return;
+
+        cargarCategoriasSelects();
+
+        document.getElementById('edit-gasto-id').value = gasto.id_gasto;
+        document.getElementById('edit-gasto-titular').value = gasto.titular;
+        document.getElementById('edit-gasto-desc').value = gasto.descripcion;
+        document.getElementById('edit-gasto-monto').value = gasto.monto;
+
+        const fechaFormat = new Date(gasto.fecha).toISOString().split('T')[0];
+        document.getElementById('edit-gasto-fecha').value = fechaFormat;
+
+        setTimeout(() => {
+            const catSelect = document.getElementById('edit-gasto-categoria');
+            const option = Array.from(catSelect.options).find(opt => opt.text === gasto.nombre_categoria);
+            if (option) catSelect.value = option.value;
+        }, 100);
+
+        document.getElementById('editar-gasto-error').classList.add('hidden');
+        toggleModalGasto('editar-gasto-modal', true);
+    };
+
+    document.getElementById('close-editar-gasto-modal').addEventListener('click', () => toggleModalGasto('editar-gasto-modal', false));
+    document.getElementById('cancel-editar-gasto-btn').addEventListener('click', () => toggleModalGasto('editar-gasto-modal', false));
+
+    document.getElementById('editar-gasto-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const errorDiv = document.getElementById('editar-gasto-error');
+        errorDiv.classList.add('hidden');
+
+        const id = document.getElementById('edit-gasto-id').value;
+
+        const bodyData = {
+            id_categoria_gasto: document.getElementById('edit-gasto-categoria').value,
+            fecha: document.getElementById('edit-gasto-fecha').value,
+            titular: document.getElementById('edit-gasto-titular').value,
+            descripcion: document.getElementById('edit-gasto-desc').value,
+            monto: document.getElementById('edit-gasto-monto').value
+        };
+
+        try {
+            const res = await fetch(`http://localhost:4000/api/gastos/${id}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                body: JSON.stringify(bodyData)
+            });
+
+            if (res.ok) {
+                alert('Gasto actualizado con éxito');
+                toggleModalGasto('editar-gasto-modal', false);
+                cargarGastos();
+            } else {
+                const data = await res.json();
+                throw new Error(data.error || 'Error al actualizar');
+            }
+        } catch (error) {
+            errorDiv.textContent = error.message;
+            errorDiv.classList.remove('hidden');
+        }
+    });
+
+    window.eliminarGasto = async (id) => {
+        if (!confirm('¿Estás seguro de que deseas eliminar este gasto?')) return;
+
+        try {
+            const res = await fetch(`http://localhost:4000/api/gastos/${id}`, {
+                method: 'DELETE',
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            if (res.ok) {
+                alert('Gasto eliminado correctamente');
+                cargarGastos();
+            } else {
+                const data = await res.json();
+                throw new Error(data.error || 'Error al eliminar');
+            }
+        } catch (error) {
+            alert(error.message);
+        }
+    };
+
+    // Inicializar
+    cargarGastos();
+});
+
+// --- FUNCIONES GLOBALES PARA MODALES ---
+
+window.verDetallesGasto = (id) => {
+    const usuarioLogueado = JSON.parse(localStorage.getItem('usuario'));
+
+    fetch(`http://localhost:4000/api/gastos`, {
+        headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+    })
+        .then(res => res.json())
+        .then(gastos => {
+            const gasto = gastos.find(g => g.id_gasto === id);
+            if (!gasto) return;
+
+            // 1. Llenar los datos del modal
+            document.getElementById('det-titular').textContent = gasto.titular;
+            document.getElementById('det-desc').textContent = gasto.descripcion;
+            document.getElementById('det-monto').textContent = `L ${Number(gasto.monto).toFixed(2)}`;
+
+            const fecha = new Date(gasto.fecha);
+            fecha.setMinutes(fecha.getMinutes() + fecha.getTimezoneOffset());
+            document.getElementById('det-fecha').textContent = fecha.toLocaleDateString('es-ES', { day: '2-digit', month: 'long', year: 'numeric' });
+
+            document.getElementById('det-categoria').textContent = gasto.nombre_categoria;
+            document.getElementById('det-cajero').textContent = gasto.nombre_cajero;
+
+            // 2. Verificar permisos (Admin o Creador)
+            const puedeModificar = usuarioLogueado.id_rol === 1 || gasto.id_usuario === usuarioLogueado.id_usuario;
+
+            const btnEditar = document.getElementById('btn-editar-detalle');
+            const btnEliminar = document.getElementById('btn-eliminar-detalle');
+
+            if (puedeModificar) {
+                // Mostrar botones y asignarles la acción
+                btnEditar.classList.remove('hidden');
+                btnEliminar.classList.remove('hidden');
+
+                btnEditar.onclick = () => {
+                    toggleModalGasto('detalle-gasto-modal', false); // Cerrar detalles
+                    window.abrirEditarGasto(gasto.id_gasto); // Abrir modal de edición
+                };
+
+                btnEliminar.onclick = () => {
+                    toggleModalGasto('detalle-gasto-modal', false); // Cerrar detalles
+                    window.eliminarGasto(gasto.id_gasto); // Llamar a la función de eliminar
+                };
+            } else {
+                // Ocultar si no tiene permisos
+                btnEditar.classList.add('hidden');
+                btnEliminar.classList.add('hidden');
+            }
+
+            // 3. Abrir el modal
+            toggleModalGasto('detalle-gasto-modal', true);
+        });
+};
+
+window.abrirPerfilUsuario = (id_usuario) => {
+    const token = localStorage.getItem('token');
+
+    // Resetear UI
+    document.getElementById('pu-tbody-gastos').innerHTML = '<tr><td colspan="3" class="text-center py-2">Cargando...</td></tr>';
+    document.getElementById('pu-tbody-pagos').innerHTML = '<tr><td colspan="3" class="text-center py-2">Cargando...</td></tr>';
+
+    // Eventos de las pestañas
+    const tabGastosBtn = document.getElementById('pu-tab-gastos-btn');
+    const tabPagosBtn = document.getElementById('pu-tab-pagos-btn');
+    const tabGastos = document.getElementById('pu-tab-gastos');
+    const tabPagos = document.getElementById('pu-tab-pagos');
+
+    tabGastosBtn.onclick = () => {
+        tabGastosBtn.className = 'px-4 py-2 font-medium text-primary border-b-2 border-primary';
+        tabPagosBtn.className = 'px-4 py-2 font-medium text-on-surface-variant hover:text-primary';
+        tabGastos.classList.remove('hidden'); tabPagos.classList.add('hidden');
+    };
+    tabPagosBtn.onclick = () => {
+        tabPagosBtn.className = 'px-4 py-2 font-medium text-primary border-b-2 border-primary';
+        tabGastosBtn.className = 'px-4 py-2 font-medium text-on-surface-variant hover:text-primary';
+        tabPagos.classList.remove('hidden'); tabGastos.classList.add('hidden');
+    };
+
+    // Por defecto mostrar gastos
+    tabGastosBtn.click();
+
+    toggleModalGasto('perfil-usuario-modal', true);
+
+    fetch(`http://localhost:4000/api/usuarios/${id_usuario}/historial`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+    })
+        .then(res => res.json())
+        .then(data => {
+            if (!data.usuario) {
+                alert('Error al cargar perfil');
+                return;
+            }
+
+            // Llenar cabecera
+            document.getElementById('pu-iniciales').textContent = data.usuario.nombre.charAt(0) + data.usuario.apellido.charAt(0);
+            document.getElementById('pu-nombre').textContent = `${data.usuario.nombre} ${data.usuario.apellido}`;
+            document.getElementById('pu-username').textContent = `@${data.usuario.username}`;
+
+            // Llenar totales
+            document.getElementById('pu-total-gastos').textContent = `L ${data.totalGastos.toFixed(2)}`;
+            document.getElementById('pu-total-pagos').textContent = `L ${data.totalPagos.toFixed(2)}`;
+
+            // Llenar tabla gastos
+            const tGastos = document.getElementById('pu-tbody-gastos');
+            tGastos.innerHTML = data.gastos.length === 0 ? '<tr><td colspan="3" class="text-center py-2 text-on-surface-variant">No hay gastos.</td></tr>' : '';
+            data.gastos.forEach(g => {
+                tGastos.innerHTML += `<tr class="border-b border-outline-variant/30"><td class="py-2 px-3">${new Date(g.fecha).toLocaleDateString()}</td><td class="py-2 px-3 truncate max-w-[200px]">${g.titular}</td><td class="py-2 px-3 text-right text-error">L ${Number(g.monto).toFixed(2)}</td></tr>`;
+            });
+
+            // Llenar tabla pagos
+            const tPagos = document.getElementById('pu-tbody-pagos');
+            tPagos.innerHTML = data.pagos.length === 0 ? '<tr><td colspan="3" class="text-center py-2 text-on-surface-variant">No hay pagos.</td></tr>' : '';
+            data.pagos.forEach(p => {
+                tPagos.innerHTML += `<tr class="border-b border-outline-variant/30"><td class="py-2 px-3">${new Date(p.fecha_pago).toLocaleDateString()}</td><td class="py-2 px-3">${p.numero_recibo}</td><td class="py-2 px-3 text-right text-secondary">L ${Number(p.monto_pagado).toFixed(2)}</td></tr>`;
+            });
+        })
+        .catch(err => console.error(err));
+};

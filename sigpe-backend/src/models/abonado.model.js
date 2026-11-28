@@ -61,29 +61,32 @@ export const getResidentesConEstado = async () => {
       cs.fecha_inicio,
       (SELECT MAX(fecha_pago) FROM pagos pg WHERE pg.id_cuenta = cs.id_cuenta) as ultimo_pago,
       
-      -- Deuda total (todos los periodos válidos)
+      -- Deuda total
       (
         (SELECT IFNULL(SUM(c.monto), 0) FROM cuotas c INNER JOIN periodos p ON c.id_periodo = p.id_periodo WHERE (p.anio > YEAR(cs.fecha_inicio) OR (p.anio = YEAR(cs.fecha_inicio) AND p.mes >= MONTH(cs.fecha_inicio))))
         - 
         (SELECT IFNULL(SUM(monto_pagado), 0) FROM pagos pg WHERE pg.id_cuenta = cs.id_cuenta)
       ) as deuda_total,
       
-      -- Deuda de meses anteriores (Mora) CORREGIDA
+      -- Deuda de mora (meses anteriores)
       (
-        (SELECT IFNULL(SUM(c.monto), 0) 
-         FROM cuotas c 
-         INNER JOIN periodos p ON c.id_periodo = p.id_periodo 
-         WHERE (p.anio < YEAR(CURRENT_DATE()) OR (p.anio = YEAR(CURRENT_DATE()) AND p.mes < MONTH(CURRENT_DATE())))
-         AND (p.anio > YEAR(cs.fecha_inicio) OR (p.anio = YEAR(cs.fecha_inicio) AND p.mes >= MONTH(cs.fecha_inicio)))
-        )
+        (SELECT IFNULL(SUM(c.monto), 0) FROM cuotas c INNER JOIN periodos p ON c.id_periodo = p.id_periodo WHERE (p.anio < YEAR(CURRENT_DATE()) OR (p.anio = YEAR(CURRENT_DATE()) AND p.mes < MONTH(CURRENT_DATE()))) AND (p.anio > YEAR(cs.fecha_inicio) OR (p.anio = YEAR(cs.fecha_inicio) AND p.mes >= MONTH(cs.fecha_inicio))))
         - 
-        (SELECT IFNULL(SUM(monto_pagado), 0) 
-         FROM pagos pg 
-         INNER JOIN periodos p ON pg.id_periodo = p.id_periodo 
-         WHERE pg.id_cuenta = cs.id_cuenta 
-         AND (p.anio < YEAR(CURRENT_DATE()) OR (p.anio = YEAR(CURRENT_DATE()) AND p.mes < MONTH(CURRENT_DATE())))
-        )
-      ) as deuda_mora
+        (SELECT IFNULL(SUM(monto_pagado), 0) FROM pagos pg INNER JOIN periodos p ON pg.id_periodo = p.id_periodo WHERE pg.id_cuenta = cs.id_cuenta AND (p.anio < YEAR(CURRENT_DATE()) OR (p.anio = YEAR(CURRENT_DATE()) AND p.mes < MONTH(CURRENT_DATE()))))
+      ) as deuda_mora,
+
+      (
+        SELECT GROUP_CONCAT(DISTINCT p.id_periodo) 
+        FROM cuotas c 
+        INNER JOIN periodos p ON c.id_periodo = p.id_periodo 
+        WHERE (p.anio > YEAR(cs.fecha_inicio) OR (p.anio = YEAR(cs.fecha_inicio) AND p.mes >= MONTH(cs.fecha_inicio)))
+          AND c.monto > (
+              SELECT IFNULL(SUM(pg.monto_pagado), 0) 
+              FROM pagos pg 
+              WHERE pg.id_periodo = p.id_periodo AND pg.id_cuenta = cs.id_cuenta
+          )
+      ) as periodos_pendientes
+
     FROM abonados a
     INNER JOIN cuentas_servicio cs ON a.id_abonado = cs.id_abonado
     WHERE a.estado = 'Activo'
