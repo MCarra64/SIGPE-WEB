@@ -451,6 +451,29 @@ document.addEventListener('DOMContentLoaded', () => {
         // 👆 FIN DE LAS LÍNEAS QUE FALTABAN 👆
 
         // 2. Configurar botones
+        const usuarioActual = JSON.parse(localStorage.getItem('usuario') || '{}');
+        const btnEliminarAbonado = document.getElementById('btn-eliminar-abonado');
+        const puedeEliminarAbonado = [1, 3].includes(Number(usuarioActual.id_rol));
+        if (btnEliminarAbonado) {
+            btnEliminarAbonado.classList.toggle('hidden', !puedeEliminarAbonado);
+            btnEliminarAbonado.onclick = async () => {
+                if (!puedeEliminarAbonado) return;
+                if (!confirm(`¿Deseas desactivar a ${res.nombre_completo} y su cuenta de servicio? El historial de pagos se conservará.`)) return;
+                try {
+                    const respuesta = await fetch(`http://localhost:4000/api/abonados/${res.id_abonado}`, {
+                        method: 'DELETE',
+                        headers: { 'Authorization': `Bearer ${token}` }
+                    });
+                    const resultado = await respuesta.json();
+                    if (!respuesta.ok) throw new Error(resultado.error || 'No se pudo eliminar el abonado');
+                    alert('Abonado desactivado correctamente. Su historial financiero se conservó.');
+                    window.location.reload();
+                } catch (error) {
+                    alert(error.message);
+                }
+            };
+        }
+
         const btnPagarPerfil = document.getElementById('btn-pagar-perfil');
         btnPagarPerfil.dataset.idCuenta = res.id_cuenta;
         btnPagarPerfil.onclick = () => {
@@ -486,7 +509,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const tbodyTransacciones = document.getElementById('transacciones-tbody');
 
         tbodyPeriodos.innerHTML = '<tr><td colspan="3" class="text-center py-4">Cargando...</td></tr>';
-        tbodyTransacciones.innerHTML = '<tr><td colspan="5" class="text-center py-4">Cargando...</td></tr>';
+        tbodyTransacciones.innerHTML = '<tr><td colspan="6" class="text-center py-4">Cargando...</td></tr>';
 
         // Abrimos el modal ANTES de hacer el fetch para que se vea el "Cargando..."
         toggleModal('perfil-modal', true);
@@ -570,7 +593,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             tbodyTransacciones.innerHTML = '';
             if (dataPagos.length === 0) {
-                tbodyTransacciones.innerHTML = '<tr><td colspan="5" class="text-center py-4 text-on-surface-variant">No hay pagos registrados.</td></tr>';
+                tbodyTransacciones.innerHTML = '<tr><td colspan="6" class="text-center py-4 text-on-surface-variant">No hay pagos registrados.</td></tr>';
             } else {
                 dataPagos.forEach(pago => {
                     const fecha = new Date(pago.fecha_pago);
@@ -581,22 +604,42 @@ document.addEventListener('DOMContentLoaded', () => {
                         ? '<span class="text-secondary text-xs font-medium">Completo</span>'
                         : '<span class="text-amber-600 text-xs font-medium">Parcial</span>';
 
+                    const puedeEliminarPago = Number(usuarioActual.id_rol) === 1 ||
+                        (Number(usuarioActual.id_rol) === 2 && Number(pago.id_usuario) === Number(usuarioActual.id_usuario));
                     tbodyTransacciones.insertAdjacentHTML('beforeend', `
                         <tr class="border-b border-outline-variant/30 hover:bg-surface-container-low transition-colors">
                             <td class="py-2 px-3 whitespace-nowrap">${fechaFormateada}</td>
-                            <td class="py-2 px-3 whitespace-nowrap text-on-surface-variant">${pago.numero_recibo}</td>
+                            <td class="py-2 px-3 whitespace-nowrap text-on-surface-variant">${pago.numero_recibo || '—'}</td>
                             <td class="py-2 px-3 whitespace-nowrap">${pago.mes}/${pago.anio}</td>
                             <td class="py-2 px-3 font-medium text-secondary whitespace-nowrap">L ${Number(pago.monto_pagado).toFixed(2)}</td>
                             <td class="py-2 px-3 whitespace-nowrap">${badgeTipo}</td>
+                            <td class="py-2 px-3 whitespace-nowrap text-right">${puedeEliminarPago ? `<button type="button" class="text-error hover:underline" data-eliminar-pago="${pago.id_pago}">Eliminar</button>` : '<span class="text-slate-400">—</span>'}</td>
                         </tr>
                     `);
+                    if (puedeEliminarPago) {
+                        const botonEliminarPago = tbodyTransacciones.querySelector(`[data-eliminar-pago="${pago.id_pago}"]`);
+                        botonEliminarPago?.addEventListener('click', async () => {
+                            if (!confirm('¿Eliminar este pago? Esta acción modifica el historial financiero y recalculará la deuda del abonado.')) return;
+                            try {
+                                const respuesta = await fetch(`http://localhost:4000/api/pagos/${pago.id_pago}`, {
+                                    method: 'DELETE',
+                                    headers: { 'Authorization': `Bearer ${token}` }
+                                });
+                                const resultado = await respuesta.json();
+                                if (!respuesta.ok) throw new Error(resultado.error || 'No se pudo eliminar el pago');
+                                await window.abrirPerfil(res.id_cuenta);
+                            } catch (error) {
+                                alert(error.message);
+                            }
+                        });
+                    }
                 });
             }
 
         } catch (error) {
             console.error(error);
             tbodyPeriodos.innerHTML = '<tr><td colspan="3" class="text-center py-4 text-error">Error al cargar historial</td></tr>';
-            tbodyTransacciones.innerHTML = '<tr><td colspan="5" class="text-center py-4 text-error">Error al cargar pagos</td></tr>';
+            tbodyTransacciones.innerHTML = '<tr><td colspan="6" class="text-center py-4 text-error">Error al cargar pagos</td></tr>';
         }
     };
 
