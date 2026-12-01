@@ -136,17 +136,39 @@ export const getDashboardStats = async () => {
     const totalDeudores = deudores[0].cantidad_deudores;
     const alDia = Math.max(0, totalActivos - totalDeudores);
 
-    // 4. Últimos 5 pagos
+    // 4. Actividad reciente: pagos y gastos en una sola línea de tiempo.
     const [actividades] = await pool.execute(`
-      SELECT 
-        p.id_pago, p.monto_pagado, p.fecha_pago, p.numero_recibo,
-        CONCAT(a.nombres, ' ', a.apellidos) AS nombre_abonado,
-        cs.numero_cuenta
-      FROM pagos p
-      INNER JOIN cuentas_servicio cs ON p.id_cuenta = cs.id_cuenta
-      INNER JOIN abonados a ON cs.id_abonado = a.id_abonado
-      ORDER BY p.fecha_pago DESC, p.id_pago DESC
-      LIMIT 5
+      SELECT *
+      FROM (
+        SELECT
+          p.id_pago AS id_actividad,
+          'pago' AS tipo,
+          p.fecha_pago AS fecha,
+          p.monto_pagado AS monto,
+          CONCAT('Pago recibido · ', cs.numero_cuenta) AS titulo,
+          CONCAT(CONCAT(a.nombres, ' ', a.apellidos), ' · Recibo ', COALESCE(p.numero_recibo, 'Sin número')) AS detalle,
+          cs.id_cuenta,
+          NULL AS id_gasto
+        FROM pagos p
+        INNER JOIN cuentas_servicio cs ON p.id_cuenta = cs.id_cuenta
+        INNER JOIN abonados a ON cs.id_abonado = a.id_abonado
+
+        UNION ALL
+
+        SELECT
+          g.id_gasto AS id_actividad,
+          'gasto' AS tipo,
+          g.fecha AS fecha,
+          g.monto AS monto,
+          CONCAT('Gasto registrado · ', cg.nombre) AS titulo,
+          COALESCE(NULLIF(g.titular, ''), g.descripcion) AS detalle,
+          NULL AS id_cuenta,
+          g.id_gasto
+        FROM gastos g
+        INNER JOIN categorias_gasto cg ON g.id_categoria_gasto = cg.id_categoria_gasto
+      ) actividad
+      ORDER BY fecha DESC, id_actividad DESC
+      LIMIT 10
     `);
 
     // 5. Gráfica (Últimos 6 meses)
@@ -175,4 +197,99 @@ export const getDashboardStats = async () => {
     console.error("Error en getDashboardStats:", error);
     throw error;
   }
+};
+
+export const getReporteCompleto = async () => {
+  const [resumen] = await pool.execute(`
+    SELECT
+      (SELECT IFNULL(SUM(monto_pagado), 0) FROM pagos) AS total_recaudado,
+      (SELECT IFNULL(SUM(monto), 0) FROM gastos) AS total_gastado,
+      (SELECT COUNT(*) FROM abonados WHERE estado = 'Activo') AS abonados_activos,
+      (SELECT COUNT(*) FROM cuentas_servicio WHERE estado = 'Activo') AS cuentas_activas
+  `);
+
+  const [flujoMensual] = await pool.execute(`
+    SELECT mes_anio, SUM(ingresos) AS ingresos, SUM(egresos) AS egresos
+    FROM (
+      SELECT DATE_FORMAT(fecha_pago, '%Y-%m') AS mes_anio,
+             SUM(monto_pagado) AS ingresos, 0 AS egresos
+      FROM pagos
+      WHERE fecha_pago >= DATE_SUB(CURRENT_DATE(), INTERVAL 12 MONTH)
+      GROUP BY DATE_FORMAT(fecha_pago, '%Y-%m')
+      UNION ALL
+      SELECT DATE_FORMAT(fecha, '%Y-%m') AS mes_anio,
+             0 AS ingresos, SUM(monto) AS egresos
+      FROM gastos
+      WHERE fecha >= DATE_SUB(CURRENT_DATE(), INTERVAL 12 MONTH)
+      GROUP BY DATE_FORMAT(fecha, '%Y-%m')
+    ) movimientos
+    GROUP BY mes_anio
+    ORDER BY mes_anio ASC
+  `);
+
+  const [gastosPorCategoria] = await pool.execute(`
+    SELECT cg.nombre AS categoria, COUNT(g.id_gasto) AS cantidad,
+           IFNULL(SUM(g.monto), 0) AS total
+    FROM categorias_gasto cg
+    LEFT JOIN gastos g ON g.id_categoria_gasto = cg.id_categoria_gasto
+    GROUP BY cg.id_categoria_gasto, cg.nombre
+    ORDER BY total DESC, cg.nombre ASC
+  `);
+
+  const [morosos] = await pool.execute(`
+    SELECT
+      cs.id_cuenta, cs.numero_cuenta,
+      CONCAT(a.nombres, ' ', a.apellidos) AS nombre_abonado,
+      a.telefono,
+      COUNT(*) AS periodos_pendientes,
+      SUM(GREATEST(c.monto - IFNULL(pg.total_pagado, 0), 0)) AS deuda_total
+    FROM cuentas_servicio cs
+    INNER JOIN abonados a ON a.id_abonado = cs.id_abonado
+    INNER JOIN periodos pe
+      ON (pe.anio > YEAR(cs.fecha_inicio)
+          OR (pe.anio = YEAR(cs.fecha_inicio) AND pe.mes >= MONTH(cs.fecha_inicio)))
+    INNER JOIN cuotas c ON c.id_periodo = pe.id_periodo
+    LEFT JOIN (
+      SELECT id_cuenta, id_periodo, SUM(monto_pagado) AS total_pagado
+      FROM pagos
+      GROUP BY id_cuenta, id_periodo
+    ) pg ON pg.id_cuenta = cs.id_cuenta AND pg.id_periodo = pe.id_periodo
+    WHERE cs.estado = 'Activo' AND a.estado = 'Activo'
+    GROUP BY cs.id_cuenta, cs.numero_cuenta, a.nombres, a.apellidos, a.telefono
+    HAVING deuda_total > 0
+    ORDER BY deuda_total DESC, nombre_abonado ASC
+  `);
+
+  const [pagosRecientes] = await pool.execute(`
+    SELECT p.id_pago, p.fecha_pago, p.monto_pagado, p.numero_recibo,
+           cs.id_cuenta, cs.numero_cuenta,
+           CONCAT(a.nombres, ' ', a.apellidos) AS nombre_abonado,
+           CONCAT(u.nombre, ' ', u.apellido) AS nombre_cajero
+    FROM pagos p
+    INNER JOIN cuentas_servicio cs ON cs.id_cuenta = p.id_cuenta
+    INNER JOIN abonados a ON a.id_abonado = cs.id_abonado
+    INNER JOIN usuarios u ON u.id_usuario = p.id_usuario
+    ORDER BY p.fecha_pago DESC, p.id_pago DESC
+    LIMIT 20
+  `);
+
+  const [gastosRecientes] = await pool.execute(`
+    SELECT g.id_gasto, g.fecha, g.titular, g.descripcion, g.monto,
+           cg.nombre AS categoria,
+           CONCAT(u.nombre, ' ', u.apellido) AS registrado_por
+    FROM gastos g
+    INNER JOIN categorias_gasto cg ON cg.id_categoria_gasto = g.id_categoria_gasto
+    INNER JOIN usuarios u ON u.id_usuario = g.id_usuario
+    ORDER BY g.fecha DESC, g.id_gasto DESC
+    LIMIT 20
+  `);
+
+  return {
+    resumen: resumen[0],
+    flujo_mensual: flujoMensual,
+    gastos_por_categoria: gastosPorCategoria,
+    morosos,
+    pagos_recientes: pagosRecientes,
+    gastos_recientes: gastosRecientes
+  };
 };
