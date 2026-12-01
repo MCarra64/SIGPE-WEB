@@ -288,9 +288,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 cumplePeriodo = periodosSeleccionados.some(id => pendientesRes.includes(id));
             }
 
-            const cumpleBusqueda =
-                res.nombre_completo.toLowerCase().includes(textoBusqueda) ||
-                res.numero_cuenta.toLowerCase().includes(textoBusqueda);
+            const cumpleBusqueda = [
+                res.nombre_completo,
+                res.numero_cuenta,
+                res.telefono,
+                res.direccion
+            ].some(valor => String(valor || '').toLowerCase().includes(textoBusqueda));
 
             return cumpleFiltro && cumpleBusqueda && cumplePeriodo;
         });
@@ -838,9 +841,10 @@ document.addEventListener('DOMContentLoaded', () => {
         pagosFiltrados = todosLosPagosGlobales.filter(pago => {
             // 1. Filtro por Texto
             const cumpleTexto = (
-                pago.nombre_abonado.toLowerCase().includes(textoBusqueda) ||
-                pago.numero_recibo.toLowerCase().includes(textoBusqueda) ||
-                pago.numero_cuenta.toLowerCase().includes(textoBusqueda)
+                String(pago.nombre_abonado || '').toLowerCase().includes(textoBusqueda) ||
+                String(pago.numero_recibo || '').toLowerCase().includes(textoBusqueda) ||
+                String(pago.numero_cuenta || '').toLowerCase().includes(textoBusqueda) ||
+                String(pago.nombre_cajero || '').toLowerCase().includes(textoBusqueda)
             );
 
             // 2. Filtro por Rango de Fechas
@@ -956,6 +960,29 @@ document.addEventListener('DOMContentLoaded', () => {
             aplicarFiltrosPagos();
         });
     }
+
+    const formatearFechaLocal = fecha => {
+        const anio = fecha.getFullYear();
+        const mes = String(fecha.getMonth() + 1).padStart(2, '0');
+        const dia = String(fecha.getDate()).padStart(2, '0');
+        return `${anio}-${mes}-${dia}`;
+    };
+    const btnUltimosSieteDias = document.getElementById('btn-pagos-7dias');
+    const btnMesActual = document.getElementById('btn-pagos-mes');
+    if (btnUltimosSieteDias) btnUltimosSieteDias.addEventListener('click', () => {
+        const hoy = new Date();
+        const inicio = new Date(hoy);
+        inicio.setDate(hoy.getDate() - 6);
+        fechaInicioInput.value = formatearFechaLocal(inicio);
+        fechaFinInput.value = formatearFechaLocal(hoy);
+        aplicarFiltrosPagos();
+    });
+    if (btnMesActual) btnMesActual.addEventListener('click', () => {
+        const hoy = new Date();
+        fechaInicioInput.value = formatearFechaLocal(new Date(hoy.getFullYear(), hoy.getMonth(), 1));
+        fechaFinInput.value = formatearFechaLocal(hoy);
+        aplicarFiltrosPagos();
+    });
 
     // Paginación
     if (pagosRowsPerPageSelect) {
