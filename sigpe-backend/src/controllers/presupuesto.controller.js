@@ -1,5 +1,5 @@
 // src/controllers/presupuesto.controller.js
-import { getAllPresupuestos, getPresupuestoById, createPresupuesto, getResumenGlobalYAnual  } from '../models/presupuesto.model.js';
+import { getAllPresupuestos, getAniosDisponibles, getPresupuestoById, createPresupuesto, getResumenGlobalYAnual } from '../models/presupuesto.model.js';
 
 export const getPresupuestos = async (req, res) => {
   try {
