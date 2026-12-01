@@ -4,7 +4,8 @@ import {
   getResumenCajaHoy, 
   getDetallePagosHoy, 
   getReporteMorosos,
-  getDashboardStats
+  getDashboardStats,
+  getReporteCompleto
 } from '../models/reporte.model.js';
 
 export const getEstadoCuenta = async (req, res) => {
@@ -135,5 +136,15 @@ export const getDashboardData = async (req, res) => {
   } catch (error) {
     console.error(error);
     res.status(500).json({ error: 'Error al cargar datos del dashboard' });
+  }
+};
+
+export const getReporteCompletoData = async (req, res) => {
+  try {
+    const data = await getReporteCompleto();
+    res.json(data);
+  } catch (error) {
+    console.error('Error al generar reporte completo:', error);
+    res.status(500).json({ error: 'Error al generar el reporte completo' });
   }
 };
