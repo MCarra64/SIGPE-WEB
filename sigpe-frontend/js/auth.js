@@ -15,6 +15,8 @@ document.addEventListener('DOMContentLoaded', () => {
     // A. CARGAR DATOS DEL USUARIO EN EL HEADER
     // ==========================================
     if (usuarioLogueado) {
+        const nombresRoles = { 1: 'Administrador', 2: 'Tesorero', 3: 'Secretario', 4: 'Auditor' };
+        const nombreRol = nombresRoles[Number(usuarioLogueado.id_rol)] || 'Usuario';
         // Extraer iniciales
         const inicial = usuarioLogueado.nombre ? usuarioLogueado.nombre.charAt(0).toUpperCase() : 'U';
         if(document.getElementById('user-initials')) document.getElementById('user-initials').textContent = inicial;
@@ -25,7 +27,7 @@ document.addEventListener('DOMContentLoaded', () => {
         
         // Poner nombre y rol en móvil
         if(document.getElementById('mobile-user-name')) document.getElementById('mobile-user-name').textContent = usuarioLogueado.nombre;
-        if(document.getElementById('mobile-user-role')) document.getElementById('mobile-user-role').textContent = usuarioLogueado.id_rol === 1 ? 'Administrador' : 'Usuario';
+        if(document.getElementById('mobile-user-role')) document.getElementById('mobile-user-role').textContent = nombreRol;
     }
 
     // ==========================================
