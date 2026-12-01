@@ -144,13 +144,13 @@ document.addEventListener('DOMContentLoaded', async () => {
                         ? new Date(`${String(fechaValor).slice(0, 10)}T12:00:00`).toLocaleDateString('es-HN', { day: '2-digit', month: 'short', year: 'numeric' })
                         : 'Fecha no disponible';
                     const monto = Number(act.monto || 0).toLocaleString('es-HN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-                    const titulo = escapeHtmlDash(act.titulo || (esPago ? 'Pago recibido' : 'Gasto registrado'));
+                    const titulo = escapeHtmlDash(act.titulo || (esPago ? 'Pago recibido' : (esGasto ? 'Gasto registrado' : 'Nuevo abonado registrado')));
                     const detalle = escapeHtmlDash(act.detalle || '');
                     const icono = esPago ? 'payments' : (esGasto ? 'receipt_long' : 'person_add');
                     const colorIcono = esPago ? 'bg-secondary-container/30 text-secondary' : (esGasto ? 'bg-error-container/40 text-error' : 'bg-primary-container/20 text-primary');
                     const colorMonto = esPago ? 'text-secondary' : 'text-error';
                     const signo = esPago ? '+' : '−';
-                    const montoHTML = esAbonado ? '' : `${montoHTML}`;
+                    const montoHTML = esAbonado ? '' : `<div class="ml-1 font-semibold ${colorMonto} whitespace-nowrap text-sm">${signo}L ${monto}</div>`;
                     const itemHTML = `
                         <a href="${destino}" class="flex gap-3 items-start pb-4 border-b border-outline-variant/30 last:border-0 rounded-lg hover:bg-surface-container-low/70 transition-colors focus:outline-none focus:ring-2 focus:ring-primary px-1 py-1" title="Abrir ${esPago || esAbonado ? 'perfil del abonado' : 'detalle del gasto'}">
                             <div class="w-10 h-10 rounded-full ${colorIcono} flex items-center justify-center shrink-0">
@@ -161,7 +161,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                                 <p class="font-body-sm text-on-surface-variant line-clamp-2">${detalle}</p>
                                 <p class="text-xs text-outline mt-1">${fecha}</p>
                             </div>
-                            <div class="ml-1 font-semibold ${colorMonto} whitespace-nowrap text-sm">${signo}L ${monto}</div>
+                            ${montoHTML}
                         </a>
                     `;
                     listaActividades.insertAdjacentHTML('beforeend', itemHTML);
