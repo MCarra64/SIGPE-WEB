@@ -184,7 +184,7 @@
                 </div>
                 <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full lg:w-auto">
                     <button id="btn-open-residente"
-                        class="flex items-center justify-center gap-2 border border-primary text-primary px-5 py-3 rounded-lg font-label-md text-label-md hover:bg-primary hover:text-on-primary transition-colors active:scale-95 whitespace-nowrap">
+                        class="h-11 flex items-center justify-center gap-2 border border-primary text-primary px-4 py-2.5 rounded-lg font-label-md text-label-md hover:bg-primary hover:text-on-primary transition-colors active:scale-95 whitespace-nowrap">
                         <span class="material-symbols-outlined text-[18px]">add</span> Nuevo Residente
                     </button>
                     <button
@@ -215,7 +215,7 @@
                                 class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline">search</span>
                             <input id="search-input"
                                 class="w-full pl-10 pr-4 py-2 bg-transparent border-b border-outline-variant focus:border-primary focus:ring-0 rounded-none font-body-md text-sm sm:text-body-md text-on-surface outline-none transition-colors"
-                                placeholder="Buscar por nombre o casa..." type="text">
+                                placeholder="Buscar por nombre, teléfono, dirección o cuenta..." type="text">
                         </div>
                     </div>
 
@@ -350,6 +350,10 @@
                                 class="p-1.5 text-on-surface-variant hover:text-error hover:bg-surface-container-high rounded-lg transition-colors"
                                 title="Limpiar fechas"><span
                                     class="material-symbols-outlined text-[20px]">filter_alt_off</span></button>
+                            <div class="flex gap-1 shrink-0">
+                                <button id="btn-pagos-7dias" type="button" class="px-2.5 py-1.5 text-xs rounded-lg border border-outline-variant hover:bg-surface-container-high whitespace-nowrap">7 días</button>
+                                <button id="btn-pagos-mes" type="button" class="px-2.5 py-1.5 text-xs rounded-lg border border-outline-variant hover:bg-surface-container-high whitespace-nowrap">Este mes</button>
+                            </div>
                         </div>
                     </div>
                 </div>
