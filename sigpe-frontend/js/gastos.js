@@ -517,6 +517,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     const parametrosURL = new URLSearchParams(window.location.search);
     const gastoSolicitado = Number(parametrosURL.get('gasto'));
     await cargarGastos();
+    if (parametrosURL.get('nuevo') === '1') {
+        toggleModalGasto('gasto-modal', true);
+        parametrosURL.delete('nuevo');
+        const queryRestante = parametrosURL.toString();
+        window.history.replaceState({}, '', `${window.location.pathname}${queryRestante ? `?${queryRestante}` : ''}${window.location.hash}`);
+    }
     if (Number.isInteger(gastoSolicitado) && gastoSolicitado > 0) {
         window.verDetallesGasto(gastoSolicitado);
         parametrosURL.delete('gasto');
