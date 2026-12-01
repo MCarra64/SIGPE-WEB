@@ -59,29 +59,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     };
 
-    const renderizarResumenPlanificacion = (detalles, hayPresupuesto = true) => {
-        const categoriaEl = document.getElementById('categoria-mayor-asignacion');
-        const montoEl = document.getElementById('monto-mayor-asignacion');
-        const porcentajeEl = document.getElementById('porcentaje-mayor-asignacion');
-        const mayor = hayPresupuesto
-            ? [...detalles].sort((a, b) => Number(b.monto_asignado || 0) - Number(a.monto_asignado || 0))[0]
-            : null;
-        const total = hayPresupuesto
-            ? detalles.reduce((sum, detalle) => sum + Number(detalle.monto_asignado || 0), 0)
-            : 0;
-        if (!mayor || total <= 0) {
-            categoriaEl.textContent = 'Sin categorías asignadas';
-            montoEl.textContent = formatoLempiras(0);
-            porcentajeEl.textContent = '0% del total';
-            return;
-        }
-        const monto = Number(mayor.monto_asignado || 0);
-        const porcentaje = monto / total * 100;
-        categoriaEl.textContent = mayor.categoria || 'Categoría sin nombre';
-        montoEl.textContent = formatoLempiras(monto);
-        porcentajeEl.textContent = `${porcentaje.toFixed(1)}% del total`;
-    };
-
     const cargarDatos = async () => {
         try {
             const [resPres, resCat, resAnios] = await Promise.all([
@@ -130,7 +107,6 @@ document.addEventListener('DOMContentLoaded', async () => {
                 detallesPresupuestoActuales = [];
                 actualizarBotonAgregarCategoria(false);
                 actualizarBotonEliminarPresupuesto(anio);
-                renderizarResumenPlanificacion([], false);
                 kpiTotal.textContent = 'Sin presupuesto';
                 kpiEjecutado.textContent = formatoLempiras(0);
                 barraEjecutado.style.width = '0%';
@@ -147,11 +123,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         const disponibleEl = document.getElementById('indicador-disponible');
         const excedidasEl = document.getElementById('indicador-excedidas');
         const gastosEl = document.getElementById('indicador-gastos');
-        const sinGastoEl = document.getElementById('indicador-sin-gasto');
         const categoriaMayorEl = document.getElementById('indicador-categoria-mayor');
         const totalGastos = detalles.reduce((sum, detalle) => sum + (Array.isArray(detalle.gastos) ? detalle.gastos.length : 0), 0);
         const excedidas = detalles.filter(detalle => Number(detalle.gasto_real || 0) > Number(detalle.monto_asignado || 0));
-        const sinGasto = detalles.filter(detalle => Number(detalle.gasto_real || 0) === 0);
         const categoriaMayor = [...detalles].sort((a, b) => Number(b.gasto_real || 0) - Number(a.gasto_real || 0))[0];
 
         disponibleEl.textContent = hayPresupuesto ? formatoLempiras(total - ejecutado) : 'Sin planificar';
@@ -161,7 +135,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         excedidasEl.textContent = hayPresupuesto ? String(excedidas.length) : '—';
         excedidasEl.className = `font-headline-sm text-lg font-bold mt-1 ${excedidas.length ? 'text-error' : 'text-on-surface'}`;
         gastosEl.textContent = hayPresupuesto ? String(totalGastos) : '—';
-        sinGastoEl.textContent = hayPresupuesto ? String(sinGasto.length) : '—';
         categoriaMayorEl.textContent = hayPresupuesto && categoriaMayor && Number(categoriaMayor.gasto_real) > 0
             ? `${categoriaMayor.categoria} · ${formatoLempiras(categoriaMayor.gasto_real)}`
             : (hayPresupuesto ? 'Todavía no hay gastos' : 'No hay presupuesto para comparar');
@@ -180,7 +153,6 @@ document.addEventListener('DOMContentLoaded', async () => {
             detallesPresupuestoActuales = detalles;
             actualizarBotonAgregarCategoria(true);
             actualizarBotonEliminarPresupuesto(data.anio);
-            renderizarResumenPlanificacion(detalles, true);
             const ejecutado = detalles.reduce((sum, item) => sum + Number(item.gasto_real || 0), 0);
             const porcentaje = total > 0 ? ejecutado / total * 100 : 0;
 
