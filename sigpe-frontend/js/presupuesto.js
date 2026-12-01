@@ -237,6 +237,11 @@ document.addEventListener('DOMContentLoaded', async () => {
             .map(cat => `<option value="${cat.id_categoria_gasto}">${cat.nombre}</option>`)
             .join('');
 
+        if (!opciones) {
+            alert('No hay más categorías disponibles para agregar a este presupuesto.');
+            return;
+        }
+
         lineaCategoria.innerHTML = '<option value="">Seleccione una categoría...</option>' + opciones;
         lineaCategoria.value = detalle ? String(detalle.id_categoria_gasto) : '';
         lineaMonto.value = detalle ? Number(detalle.monto_asignado).toFixed(2) : '';
