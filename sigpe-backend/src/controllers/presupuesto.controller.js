@@ -1,5 +1,5 @@
 // src/controllers/presupuesto.controller.js
-import { getAllPresupuestos, getAniosDisponibles, getPresupuestoById, createPresupuesto, getResumenGlobalYAnual } from '../models/presupuesto.model.js';
+import { getAllPresupuestos, getAniosDisponibles, getPresupuestoById, createPresupuesto, getResumenGlobalYAnual, addCategoriaPresupuesto, updateCategoriaPresupuesto, deleteCategoriaPresupuesto } from '../models/presupuesto.model.js';
 
 export const getPresupuestos = async (req, res) => {
   try {
@@ -51,5 +51,61 @@ export const getAnios = async (req, res) => {
   } catch (error) {
     console.error(error);
     res.status(500).json({ error: 'Error interno del servidor' });
+  }
+};
+
+
+const validarAsignacion = (req, res) => {
+  const idCategoria = Number(req.body.id_categoria_gasto);
+  const monto = Number(req.body.monto_asignado);
+  if (!Number.isInteger(idCategoria) || idCategoria <= 0 || !Number.isFinite(monto) || monto <= 0) {
+    res.status(400).json({ error: 'Selecciona una categoría y un monto mayor que cero.' });
+    return null;
+  }
+  return { idCategoria, monto };
+};
+
+const responderErrorAsignacion = (res, error) => {
+  if (error.code === 'PRESUPUESTO_NOT_FOUND' || error.code === 'DETALLE_NOT_FOUND') {
+    return res.status(404).json({ error: error.message });
+  }
+  if (error.code === 'CATEGORIA_DUPLICADA') {
+    return res.status(409).json({ error: error.message });
+  }
+  if (error.code === 'ER_NO_REFERENCED_ROW_2') {
+    return res.status(400).json({ error: 'La categoría seleccionada no existe.' });
+  }
+  console.error(error);
+  return res.status(500).json({ error: 'Error interno del servidor' });
+};
+
+export const postCategoriaPresupuesto = async (req, res) => {
+  const datos = validarAsignacion(req, res);
+  if (!datos) return;
+  try {
+    await addCategoriaPresupuesto(req.params.id, datos.idCategoria, datos.monto);
+    res.status(201).json({ mensaje: 'Categoría agregada al presupuesto.' });
+  } catch (error) {
+    responderErrorAsignacion(res, error);
+  }
+};
+
+export const putCategoriaPresupuesto = async (req, res) => {
+  const datos = validarAsignacion(req, res);
+  if (!datos) return;
+  try {
+    await updateCategoriaPresupuesto(req.params.id, req.params.idDetalle, datos.idCategoria, datos.monto);
+    res.json({ mensaje: 'Asignación actualizada correctamente.' });
+  } catch (error) {
+    responderErrorAsignacion(res, error);
+  }
+};
+
+export const deleteCategoriaPresupuesto = async (req, res) => {
+  try {
+    await deleteCategoriaPresupuesto(req.params.id, req.params.idDetalle);
+    res.json({ mensaje: 'Categoría retirada del presupuesto.' });
+  } catch (error) {
+    responderErrorAsignacion(res, error);
   }
 };
