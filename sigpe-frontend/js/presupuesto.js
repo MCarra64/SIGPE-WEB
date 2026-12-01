@@ -29,24 +29,62 @@ document.addEventListener('DOMContentLoaded', async () => {
     const formatoLempiras = valor => `L ${Number(valor || 0).toLocaleString('es-HN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
     // Los roles 2, 3 y 4 consultan la planificación sin poder modificarla.
-    const configurarPermisos = () => {
-        const btnNuevo = document.getElementById('btn-open-presupuesto');
-        if (!esAdministrador) {
-            if (btnNuevo) {
-                btnNuevo.disabled = true;
-                btnNuevo.title = 'Solo el Administrador puede crear presupuestos';
-                btnNuevo.classList.add('opacity-60', 'cursor-not-allowed');
-                btnNuevo.innerHTML = '<span class="material-symbols-outlined text-[18px]">lock</span> Solo lectura';
-            }
-            if (btnAddDetalle) {
-                btnAddDetalle.disabled = true;
-                btnAddDetalle.title = 'Solo el Administrador puede modificar las categorías';
-                btnAddDetalle.classList.add('opacity-60', 'cursor-not-allowed');
-                btnAddDetalle.innerHTML = '<span class="material-symbols-outlined text-[18px]">lock</span> Solo lectura';
-            }
+    if (!esAdministrador && btnAddDetalle) {
+        btnAddDetalle.disabled = true;
+        btnAddDetalle.title = 'Solo el Administrador puede modificar las categorías';
+        btnAddDetalle.classList.add('opacity-60', 'cursor-not-allowed');
+        btnAddDetalle.innerHTML = '<span class="material-symbols-outlined text-[18px]">lock</span> Solo lectura';
+    }
+    const btnDeletePresupuesto = document.getElementById('btn-delete-presupuesto');
+    const actualizarBotonEliminarPresupuesto = anio => {
+        const mostrar = esAdministrador && Boolean(presupuestoSeleccionadoId) && Number(anio) !== new Date().getFullYear();
+        if (btnDeletePresupuesto) {
+            btnDeletePresupuesto.hidden = !mostrar;
+            btnDeletePresupuesto.classList.toggle('flex', mostrar);
         }
     };
-    configurarPermisos();
+
+    const actualizarBotonAgregarCategoria = (hayPresupuesto = Boolean(presupuestoSeleccionadoId)) => {
+        if (!btnAddDetalle) return;
+        const asignadas = new Set(detallesPresupuestoActuales.map(item => Number(item.id_categoria_gasto)));
+        const quedanCategorias = categoriasGlobales.some(cat => !asignadas.has(Number(cat.id_categoria_gasto)));
+        const mostrar = hayPresupuesto && quedanCategorias;
+        btnAddDetalle.hidden = !mostrar;
+        if (mostrar && !esAdministrador) {
+            btnAddDetalle.disabled = true;
+            btnAddDetalle.title = 'Solo el Administrador puede modificar las categorías';
+        } else if (mostrar) {
+            btnAddDetalle.disabled = false;
+            btnAddDetalle.title = 'Agregar una categoría al presupuesto';
+        }
+    };
+
+    const renderizarResumenPlanificacion = (detalles, hayPresupuesto = true) => {
+        const estado = document.getElementById('estado-planificacion');
+        const conteo = document.getElementById('conteo-categorias-planificadas');
+        const barra = document.getElementById('barra-categorias-planificadas');
+        const ayuda = document.getElementById('ayuda-planificacion');
+        const totalCategorias = categoriasGlobales.length;
+        const asignadas = detalles.length;
+        const porcentaje = totalCategorias ? Math.min(asignadas / totalCategorias * 100, 100) : 0;
+        conteo.textContent = hayPresupuesto ? `${asignadas} de ${totalCategorias} categorías` : `0 de ${totalCategorias} categorías`;
+        barra.style.width = `${hayPresupuesto ? porcentaje : 0}%`;
+        if (!hayPresupuesto) {
+            estado.textContent = 'Sin planificación para este año';
+            ayuda.textContent = 'Este año solo muestra movimientos financieros. La planificación se habilita al iniciar el nuevo año fiscal.';
+            return;
+        }
+        if (asignadas === 0) {
+            estado.textContent = 'Pendiente de planificación';
+            ayuda.textContent = 'El año fiscal ya está preparado, pero aún no tiene categorías ni montos asignados. El presupuesto se define cuando la presidencia lo apruebe.';
+        } else if (totalCategorias > 0 && asignadas >= totalCategorias) {
+            estado.textContent = 'Todas las categorías asignadas';
+            ayuda.textContent = 'Ya se incluyeron todas las categorías disponibles en la planificación de este año.';
+        } else {
+            estado.textContent = 'Planificación en curso';
+            ayuda.textContent = `Faltan ${Math.max(totalCategorias - asignadas, 0)} categorías por incorporar al presupuesto.`;
+        }
+    };
 
     const cargarDatos = async () => {
         try {
@@ -90,12 +128,13 @@ document.addEventListener('DOMContentLoaded', async () => {
             const presupuesto = presupuestosGlobales.find(p => Number(p.anio) === Number(anio));
             if (presupuesto) {
                 presupuestoSeleccionadoId = Number(presupuesto.id_presupuesto);
-                if (btnAddDetalle) btnAddDetalle.disabled = !esAdministrador;
                 await mostrarPresupuesto(presupuesto.id_presupuesto);
             } else {
                 presupuestoSeleccionadoId = null;
                 detallesPresupuestoActuales = [];
-                if (btnAddDetalle) btnAddDetalle.disabled = true;
+                actualizarBotonAgregarCategoria(false);
+                actualizarBotonEliminarPresupuesto(anio);
+                renderizarResumenPlanificacion([], false);
                 kpiTotal.textContent = 'Sin presupuesto';
                 kpiEjecutado.textContent = formatoLempiras(0);
                 barraEjecutado.style.width = '0%';
@@ -143,6 +182,9 @@ document.addEventListener('DOMContentLoaded', async () => {
             const detalles = data.detalles || [];
             presupuestoSeleccionadoId = Number(data.id_presupuesto || id);
             detallesPresupuestoActuales = detalles;
+            actualizarBotonAgregarCategoria(true);
+            actualizarBotonEliminarPresupuesto(data.anio);
+            renderizarResumenPlanificacion(detalles, true);
             const ejecutado = detalles.reduce((sum, item) => sum + Number(item.gasto_real || 0), 0);
             const porcentaje = total > 0 ? ejecutado / total * 100 : 0;
 
@@ -361,95 +403,31 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('close-linea-modal')?.addEventListener('click', cerrarLineaModal);
     document.getElementById('cancel-linea-modal')?.addEventListener('click', cerrarLineaModal);
 
-    // --- 5. MODAL: NUEVO PRESUPUESTO ---
-    const btnOpen = document.getElementById('btn-open-presupuesto');
-    const formPres = document.getElementById('presupuesto-form');
-    const listaAsignaciones = document.getElementById('lista-asignaciones');
-    const inputMontoTotal = document.getElementById('pres-monto-total');
-    const inputAnio = document.getElementById('pres-anio');
+    // El presupuesto del año calendario se prepara automáticamente desde el backend.
 
-    const recalcularTotal = () => {
-        let total = 0;
-        listaAsignaciones.querySelectorAll('.input-monto-cat').forEach(input => total += Number(input.value) || 0);
-        inputMontoTotal.value = total.toFixed(2);
-    };
-
-    const agregarFilaAsignacion = () => {
-        const opciones = categoriasGlobales.map(c => `<option value="${c.id_categoria_gasto}">${c.nombre}</option>`).join('');
-        const row = document.createElement('div');
-        row.className = 'flex gap-2 items-center bg-surface-container-low p-2 rounded-lg';
-        row.innerHTML = `
-            <select class="select-categoria w-full bg-surface border border-outline-variant rounded-lg py-1.5 px-3 text-sm focus:ring-2">
-                <option value="">Seleccione Categoría...</option>
-                ${opciones}
-            </select>
-            <input type="number" step="0.01" placeholder="Monto (L)" class="input-monto-cat w-32 bg-surface border border-outline-variant rounded-lg py-1.5 px-3 text-sm focus:ring-2">
-            <button type="button" class="btn-remove-cat p-1.5 text-error hover:bg-error-container/30 rounded-lg"><span class="material-symbols-outlined text-[18px]">delete</span></button>
-        `;
-        listaAsignaciones.appendChild(row);
-        row.querySelector('.input-monto-cat').addEventListener('input', recalcularTotal);
-        row.querySelector('.btn-remove-cat').addEventListener('click', () => { row.remove(); recalcularTotal(); });
-    };
-
-    if (btnOpen) {
-        btnOpen.addEventListener('click', () => {
-            if (!esAdministrador) return;
-            listaAsignaciones.innerHTML = '';
-            formPres.reset();
-            document.getElementById('presupuesto-error').classList.add('hidden');
-            inputAnio.value = new Date().getFullYear();
-            inputMontoTotal.value = '0.00';
-            toggleModalPresupuesto('presupuesto-modal', true);
-            agregarFilaAsignacion();
-        });
-        document.getElementById('close-presupuesto-modal').addEventListener('click', () => toggleModalPresupuesto('presupuesto-modal', false));
-        document.getElementById('cancel-presupuesto-btn').addEventListener('click', () => toggleModalPresupuesto('presupuesto-modal', false));
-        document.getElementById('btn-add-categoria').addEventListener('click', agregarFilaAsignacion);
-    }
-
-    if (formPres) {
-        formPres.addEventListener('submit', async (e) => {
-            e.preventDefault();
-            if (!esAdministrador) return;
-            const errorDiv = document.getElementById('presupuesto-error');
-            errorDiv.classList.add('hidden');
-            const detalles = [];
-            
-            for (let row of listaAsignaciones.querySelectorAll('.flex')) {
-                const cat = row.querySelector('.select-categoria').value;
-                const monto = row.querySelector('.input-monto-cat').value;
-                if (!cat || !monto || monto <= 0) {
-                    errorDiv.textContent = 'Debe seleccionar una categoría y un monto válido.';
-                    errorDiv.classList.remove('hidden');
-                    return;
-                }
-                detalles.push({ id_categoria_gasto: cat, monto_asignado: Number(monto) });
+    if (btnDeletePresupuesto) {
+        btnDeletePresupuesto.addEventListener('click', async () => {
+            if (!esAdministrador || !presupuestoSeleccionadoId) return;
+            const anio = Number(selectAnio.value);
+            if (anio === new Date().getFullYear()) {
+                alert('El presupuesto del año en curso se genera automáticamente y no puede eliminarse.');
+                return;
             }
-
-            const bodyData = {
-                anio: parseInt(inputAnio.value),
-                descripcion: document.getElementById('pres-desc').value,
-                monto_total: Number(inputMontoTotal.value),
-                detalles: detalles
-            };
-
+            const confirmar = confirm(
+                `¿Eliminar la planificación presupuestaria del año ${anio}? Se eliminarán sus asignaciones y montos planificados. Los pagos y gastos registrados se conservarán.`
+            );
+            if (!confirmar) return;
             try {
-                const res = await fetch('http://localhost:4000/api/presupuestos', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-                    body: JSON.stringify(bodyData)
+                const response = await fetch(`http://localhost:4000/api/presupuestos/${presupuestoSeleccionadoId}`, {
+                    method: 'DELETE',
+                    headers: { 'Authorization': `Bearer ${token}` }
                 });
-                const data = await res.json();
-                if (res.ok) {
-                    alert('Presupuesto creado con éxito');
-                    toggleModalPresupuesto('presupuesto-modal', false);
-                    cargarDatos();
-                } else {
-                    throw new Error(data.error || 'Error al guardar');
-                }
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.error || 'No se pudo eliminar el año fiscal.');
+                alert('La planificación presupuestaria fue eliminada. Los movimientos financieros se conservaron.');
+                await cargarDatos();
             } catch (error) {
-                errorDiv.textContent = error.message;
-                errorDiv.classList.remove('hidden');
+                alert(error.message);
             }
         });
     }
