@@ -10,13 +10,9 @@ const toggleModalPresupuesto = (modalId, show) => {
 document.addEventListener('DOMContentLoaded', async () => {
     const token = localStorage.getItem('token');
     const selectAnio = document.getElementById('select-anio-presupuesto');
-    
-    // KPIs Globales
     const globalRecaudado = document.getElementById('global-recaudado');
     const globalGastado = document.getElementById('global-gastado');
     const globalSaldo = document.getElementById('global-saldo');
-
-    // KPIs del Año
     const kpiTotal = document.getElementById('kpi-total');
     const kpiEjecutado = document.getElementById('kpi-ejecutado');
     const barraEjecutado = document.getElementById('barra-ejecutado');
@@ -24,204 +20,154 @@ document.addEventListener('DOMContentLoaded', async () => {
     const anioIngresos = document.getElementById('anio-ingresos');
     const anioGastos = document.getElementById('anio-gastos');
     const mensajeRentabilidad = document.getElementById('mensaje-rentabilidad');
-    const timelineContainer = document.getElementById('timeline-container');
     const listaCategorias = document.getElementById('lista-categorias-presupuesto');
 
     let presupuestosGlobales = [];
     let categoriasGlobales = [];
+    const formatoLempiras = valor => `L ${Number(valor || 0).toLocaleString('es-HN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
-    // --- 1. CARGAR DATOS GLOBALES ---
     const cargarDatos = async () => {
         try {
-            const resPres = await fetch('http://localhost:4000/api/presupuestos', {
-                headers: { 'Authorization': `Bearer ${token}` }
-            });
+            const [resPres, resCat, resAnios] = await Promise.all([
+                fetch('http://localhost:4000/api/presupuestos', { headers: { 'Authorization': `Bearer ${token}` } }),
+                fetch('http://localhost:4000/api/gastos/categorias', { headers: { 'Authorization': `Bearer ${token}` } }),
+                fetch('http://localhost:4000/api/presupuestos/anios', { headers: { 'Authorization': `Bearer ${token}` } })
+            ]);
+            if (!resPres.ok || !resAnios.ok) throw new Error('No se pudieron cargar los años o presupuestos.');
             presupuestosGlobales = await resPres.json();
+            if (resCat.ok) categoriasGlobales = await resCat.json();
+            const anios = await resAnios.json();
 
-            const resCat = await fetch('http://localhost:4000/api/gastos/categorias', { headers: { 'Authorization': `Bearer ${token}` } });
-            if(resCat.ok) categoriasGlobales = await resCat.json();
-
-            if (presupuestosGlobales.length > 0) {
-                selectAnio.innerHTML = presupuestosGlobales.map(p => `<option value="${p.anio}">Año Fiscal ${p.anio}</option>`).join('');
-                mostrarResumen(parseInt(presupuestosGlobales[0].anio));
-                
-                selectAnio.addEventListener('change', (e) => {
-                    mostrarResumen(parseInt(e.target.value));
-                });
+            if (anios.length) {
+                selectAnio.innerHTML = anios.map(anio => `<option value="${anio}">Año Fiscal ${anio}</option>`).join('');
+                selectAnio.value = String(anios[0]);
+                await mostrarResumen(Number(anios[0]));
             } else {
-                selectAnio.innerHTML = '<option value="">Sin presupuestos</option>';
-                // Cargar al menos el resumen global del año actual
-                mostrarResumen(new Date().getFullYear());
+                selectAnio.innerHTML = '<option value="">Sin actividad registrada</option>';
+                await mostrarResumen(new Date().getFullYear());
             }
-
+            selectAnio.addEventListener('change', e => mostrarResumen(Number(e.target.value)));
         } catch (error) {
-            console.error("Error cargando datos:", error);
+            console.error('Error cargando datos:', error);
         }
     };
 
-    // --- 2. MOSTRAR RESUMEN (GLOBAL Y ANUAL) ---
-    const mostrarResumen = async (anio) => {
+    const mostrarResumen = async anio => {
         try {
-            // 1. Fetch del resumen global y anual
-            const resResumen = await fetch(`http://localhost:4000/api/presupuestos/resumen/${anio}`, {
+            const response = await fetch(`http://localhost:4000/api/presupuestos/resumen/${anio}`, {
                 headers: { 'Authorization': `Bearer ${token}` }
             });
-            const resumenData = await resResumen.json();
+            if (!response.ok) throw new Error('No se pudo cargar el resumen del año.');
+            const data = await response.json();
 
-            // 2. Actualizar KPIs Globales
-            globalRecaudado.textContent = `L ${resumenData.tesoreria_global.recaudado.toFixed(2)}`;
-            globalGastado.textContent = `L ${resumenData.tesoreria_global.gastado.toFixed(2)}`;
-            globalSaldo.textContent = `L ${resumenData.tesoreria_global.saldo.toFixed(2)}`;
+            // Recaudado y gastado son del año seleccionado; saldo disponible es histórico.
+            globalRecaudado.textContent = formatoLempiras(data.tesoreria_global.recaudado);
+            globalGastado.textContent = formatoLempiras(data.tesoreria_global.gastado);
+            globalSaldo.textContent = formatoLempiras(data.tesoreria_global.saldo);
 
-            // 3. Calcular Gastos Anuales (sumando los meses)
-            let gastosAnuales = 0;
-            resumenData.resumen_anual.gastos_por_mes.forEach(m => gastosAnuales += Number(m.total));
-            
-            anioIngresos.textContent = `L ${resumenData.resumen_anual.ingresos_reales.toFixed(2)}`;
-            anioGastos.textContent = `L ${gastosAnuales.toFixed(2)}`;
+            const ingresos = Number(data.resumen_anual.ingresos_reales || 0);
+            const gastos = Number(data.resumen_anual.gastos_reales || 0);
+            const diferencia = ingresos - gastos;
+            anioIngresos.textContent = formatoLempiras(ingresos);
+            anioGastos.textContent = formatoLempiras(gastos);
 
-            // 4. Mensaje de Rentabilidad
-            if (resumenData.resumen_anual.ingresos_reales > gastosAnuales) {
-                mensajeRentabilidad.className = 'mt-4 p-2 rounded-lg text-center text-sm font-medium bg-secondary-container/40 text-secondary';
-                mensajeRentabilidad.innerHTML = `✅ Año Rentable (Superávit de L ${(resumenData.resumen_anual.ingresos_reales - gastosAnuales).toFixed(2)})`;
-            } else if (resumenData.resumen_anual.ingresos_reales < gastosAnuales) {
-                mensajeRentabilidad.className = 'mt-4 p-2 rounded-lg text-center text-sm font-medium bg-error-container/40 text-error';
-                mensajeRentabilidad.innerHTML = `⚠️ Año con Déficit (Faltó L ${(gastosAnuales - resumenData.resumen_anual.ingresos_reales).toFixed(2)})`;
+            if (diferencia > 0) {
+                mensajeRentabilidad.className = 'mt-2 rounded-lg p-3 text-sm font-semibold bg-secondary-container/40 text-secondary';
+                mensajeRentabilidad.innerHTML = `<span class="block text-xs uppercase tracking-wide">Superávit del año</span><span class="block text-xl mt-1">${formatoLempiras(diferencia)}</span><span class="block text-xs font-normal mt-1">Los ingresos superaron a los gastos.</span>`;
+            } else if (diferencia < 0) {
+                mensajeRentabilidad.className = 'mt-2 rounded-lg p-3 text-sm font-semibold bg-error-container/40 text-error';
+                mensajeRentabilidad.innerHTML = `<span class="block text-xs uppercase tracking-wide">Déficit del año</span><span class="block text-xl mt-1">${formatoLempiras(Math.abs(diferencia))}</span><span class="block text-xs font-normal mt-1">Los gastos superaron a los ingresos.</span>`;
             } else {
-                mensajeRentabilidad.className = 'mt-4 p-2 rounded-lg text-center text-sm font-medium bg-surface-container-high text-on-surface';
-                mensajeRentabilidad.innerHTML = `⚖️ Año Equilibrado (Ingresos = Gastos)`;
+                mensajeRentabilidad.className = 'mt-2 rounded-lg p-3 text-sm font-semibold bg-surface-container-high text-on-surface';
+                mensajeRentabilidad.innerHTML = '<span class="block text-xs uppercase tracking-wide">Balance equilibrado</span><span class="block text-xl mt-1">L 0.00</span><span class="block text-xs font-normal mt-1">Los ingresos y gastos son iguales.</span>';
             }
 
-            // 5. Renderizar Línea de Tiempo
-            renderizarTimeline(anio, resumenData.resumen_anual.gastos_por_mes, gastosAnuales);
-
-            // 6. Cargar el Presupuesto de ese año específico (si existe)
-            const presupuestoDelAnio = presupuestosGlobales.find(p => p.anio === anio);
-            if (presupuestoDelAnio) {
-                mostrarPresupuesto(presupuestoDelAnio.id_presupuesto);
+            const presupuesto = presupuestosGlobales.find(p => Number(p.anio) === Number(anio));
+            if (presupuesto) {
+                await mostrarPresupuesto(presupuesto.id_presupuesto);
             } else {
                 kpiTotal.textContent = 'Sin presupuesto';
-                kpiEjecutado.textContent = 'L 0.00';
+                kpiEjecutado.textContent = formatoLempiras(0);
                 barraEjecutado.style.width = '0%';
                 textoEjecutado.textContent = 'No planificado';
-                listaCategorias.innerHTML = '<p class="text-center py-4 text-on-surface-variant">No hay presupuesto planificado para este año.</p>';
+                listaCategorias.innerHTML = '<p class="text-center py-4 text-on-surface-variant">No hay presupuesto planificado para este año. Se muestran los datos financieros disponibles del período.</p>';
             }
-
         } catch (error) {
-            console.error("Error mostrando resumen:", error);
+            console.error('Error mostrando resumen:', error);
         }
     };
 
-    // --- 3. RENDERIZAR TIMELINE ---
-    const renderizarTimeline = (anio, gastosPorMes, totalAnual) => {
-        timelineContainer.innerHTML = '';
-        const mesesNombres = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
-        
-        // Crear 12 bloques para los meses
-        for (let i = 1; i <= 12; i++) {
-            const mesData = gastosPorMes.find(g => g.mes === i) || { total: 0, cantidad: 0 };
-            const porcentaje = totalAnual > 0 ? (Number(mesData.total) / totalAnual) * 100 : 0;
-            
-            // Color más intenso si el gasto es mayor
-            let colorBg = 'bg-surface-container-high';
-            if (porcentaje > 0) colorBg = 'bg-error/20 hover:bg-error/40';
-            if (porcentaje > 20) colorBg = 'bg-error/50 hover:bg-error/70';
-            if (porcentaje > 50) colorBg = 'bg-error/80 hover:bg-error text-white';
-
-            const divMes = document.createElement('div');
-            divMes.className = `flex-1 relative flex items-center justify-center cursor-pointer transition-all duration-300 border-r border-white/20 last:border-0 group ${colorBg}`;
-            divMes.title = `${mesesNombres[i-1]}: L ${Number(mesData.total).toFixed(2)} (${mesData.cantidad} gastos)`;
-            
-            // Si hay gastos, hacerlo clickeable
-            if (mesData.cantidad > 0) {
-                divMes.onclick = () => {
-                    // Redirigir a gastos.html con filtro de año y mes
-                    window.location.href = `gastos.html?anio=${anio}&mes=${i}`;
-                };
-            }
-
-            divMes.innerHTML = `
-                <span class="text-[10px] sm:text-xs font-medium ${porcentaje > 50 ? 'text-white' : 'text-on-surface-variant'} group-hover:scale-110 transition-transform">${mesesNombres[i-1]}</span>
-                <!-- Tooltip -->
-                <div class="absolute bottom-full mb-2 hidden group-hover:block bg-inverse-surface text-inverse-on-surface text-xs py-1 px-2 rounded whitespace-nowrap z-50 pointer-events-none">
-                    L ${Number(mesData.total).toFixed(2)} (${mesData.cantidad} gastos)
-                </div>
-            `;
-            timelineContainer.appendChild(divMes);
-        }
-    };
-
-    // --- 4. MOSTRAR PRESUPUESTO ESPECÍFICO (Categorías) ---
-    const mostrarPresupuesto = async (idPresupuesto) => {
+    const mostrarPresupuesto = async id => {
         try {
-            const res = await fetch(`http://localhost:4000/api/presupuestos/${idPresupuesto}`, {
+            const response = await fetch(`http://localhost:4000/api/presupuestos/${id}`, {
                 headers: { 'Authorization': `Bearer ${token}` }
             });
-            const data = await res.json();
+            if (!response.ok) throw new Error('No se pudo cargar el presupuesto.');
+            const data = await response.json();
+            const total = Number(data.monto_total || 0);
+            const detalles = data.detalles || [];
+            const ejecutado = detalles.reduce((sum, item) => sum + Number(item.gasto_real || 0), 0);
+            const porcentaje = total > 0 ? ejecutado / total * 100 : 0;
 
-            const total = Number(data.monto_total);
-            let ejecutado = 0;
-            if (data.detalles) data.detalles.forEach(d => ejecutado += Number(d.gasto_real));
-
-            kpiTotal.textContent = `L ${total.toFixed(2)}`;
-            kpiEjecutado.textContent = `L ${ejecutado.toFixed(2)}`;
-
-            const porcEjecutado = total > 0 ? (ejecutado / total) * 100 : 0;
-            barraEjecutado.style.width = `${Math.min(porcEjecutado, 100)}%`;
-            barraEjecutado.className = porcEjecutado > 100 ? 'bg-error h-3 rounded-full transition-all duration-500' : 'bg-tertiary-container h-3 rounded-full transition-all duration-500';
-            textoEjecutado.textContent = `${porcEjecutado.toFixed(0)}% Ejecutado`;
-
-            renderizarCategorias(data.detalles || []);
-
+            kpiTotal.textContent = formatoLempiras(total);
+            kpiEjecutado.textContent = formatoLempiras(ejecutado);
+            barraEjecutado.style.width = `${Math.min(porcentaje, 100)}%`;
+            barraEjecutado.className = porcentaje > 100
+                ? 'bg-error h-3 rounded-full transition-all duration-500'
+                : 'bg-tertiary-container h-3 rounded-full transition-all duration-500';
+            textoEjecutado.textContent = `${porcentaje.toFixed(0)}% Ejecutado`;
+            renderizarCategorias(detalles);
         } catch (error) {
-            console.error("Error mostrando presupuesto:", error);
+            console.error('Error mostrando presupuesto:', error);
         }
     };
 
-    const renderizarCategorias = (detalles) => {
+    const renderizarCategorias = detalles => {
         listaCategorias.innerHTML = '';
-        if (detalles.length === 0) {
-            listaCategorias.innerHTML = `<div class="text-center py-8 text-on-surface-variant"><span class="material-symbols-outlined text-4xl mb-2 opacity-50">inbox</span><p>No hay asignaciones en este presupuesto.</p></div>`;
+        if (!detalles.length) {
+            listaCategorias.innerHTML = '<div class="text-center py-8 text-on-surface-variant"><span class="material-symbols-outlined text-4xl mb-2 opacity-50">inbox</span><p>No hay asignaciones en este presupuesto.</p></div>';
             return;
         }
 
-        const getIcono = (nombre) => {
+        const getIcono = nombre => {
             const n = nombre.toLowerCase();
-            if (n.includes('mantenimiento') || n.includes('reparacion')) return { icon: 'plumbing', color: 'text-primary', bg: 'bg-primary' };
-            if (n.includes('energ') || n.includes('luz')) return { icon: 'bolt', color: 'text-tertiary', bg: 'bg-tertiary' };
-            if (n.includes('admin') || n.includes('personal')) return { icon: 'admin_panel_settings', color: 'text-secondary', bg: 'bg-secondary' };
-            return { icon: 'category', color: 'text-outline', bg: 'bg-outline' };
+            if (n.includes('mantenimiento') || n.includes('reparacion')) return { icon: 'plumbing', color: 'text-primary' };
+            if (n.includes('energ') || n.includes('luz')) return { icon: 'bolt', color: 'text-tertiary' };
+            if (n.includes('admin') || n.includes('personal')) return { icon: 'admin_panel_settings', color: 'text-secondary' };
+            return { icon: 'category', color: 'text-outline' };
         };
 
         detalles.forEach(det => {
-            const presupuestado = Number(det.monto_asignado);
-            const gastado = Number(det.gasto_real);
-            const porcentaje = presupuestado > 0 ? (gastado / presupuestado) * 100 : 0;
-            const estilos = getIcono(det.categoria);
+            const asignado = Number(det.monto_asignado || 0);
+            const gastado = Number(det.gasto_real || 0);
+            const porcentaje = asignado > 0 ? gastado / asignado * 100 : (gastado > 0 ? 100 : 0);
+            const gastos = Array.isArray(det.gastos) ? det.gastos : [];
+            const estilo = getIcono(det.categoria);
+            const segmentos = gastos.map(gasto => {
+                const monto = Number(gasto.monto || 0);
+                const ancho = gastado > 0 ? monto / gastado * 100 : 0;
+                const nombre = String(gasto.titular || gasto.descripcion || 'Gasto sin descripción');
+                const fecha = gasto.fecha ? new Date(gasto.fecha).toLocaleDateString('es-HN') : 'Fecha no disponible';
+                const title = `${nombre} | ${fecha} | ${formatoLempiras(monto)}`;
+                const seguro = title.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                return `<div class="h-3 ${porcentaje > 100 ? 'bg-error' : 'bg-primary'} border-r border-white/70" style="width:${ancho}%" title="${seguro}"></div>`;
+            }).join('');
+
+            const filas = gastos.length ? `<div class="mt-3 space-y-1.5">${gastos.map(gasto => {
+                const nombre = gasto.titular || gasto.descripcion || 'Gasto sin descripción';
+                const fecha = gasto.fecha ? new Date(gasto.fecha).toLocaleDateString('es-HN') : 'Fecha no disponible';
+                return `<div class="flex justify-between items-start gap-3 text-xs text-on-surface-variant"><span class="min-w-0"><span class="font-medium text-on-surface">${nombre}</span><span class="ml-2">${fecha}</span></span><span class="font-semibold whitespace-nowrap">${formatoLempiras(gasto.monto)}</span></div>`;
+            }).join('')}</div>` : '<p class="mt-2 text-xs text-on-surface-variant">Todavía no hay gastos registrados en esta categoría.</p>';
 
             listaCategorias.insertAdjacentHTML('beforeend', `
-                <div>
-                    <div class="flex flex-col sm:flex-row sm:justify-between sm:items-end gap-1 sm:gap-0 mb-2">
-                        <div>
-                            <h4 class="font-body-lg text-base sm:text-body-lg text-on-surface font-semibold flex items-center gap-2">
-                                <span class="material-symbols-outlined ${estilos.color} text-[20px] sm:text-[24px]">${estilos.icon}</span>
-                                ${det.categoria}
-                            </h4>
-                        </div>
-                        <div class="text-left sm:text-right mt-1 sm:mt-0 flex sm:block items-baseline gap-1">
-                            <span class="font-body-md text-body-md font-semibold ${porcentaje > 100 ? 'text-error' : 'text-on-surface'} tabular-nums">L ${gastado.toFixed(2)}</span>
-                            <span class="font-body-sm text-body-sm text-on-surface-variant tabular-nums sm:block">/ L ${presupuestado.toFixed(2)}</span>
-                        </div>
+                <div class="rounded-lg border border-outline-variant/40 p-4">
+                    <div class="flex flex-col sm:flex-row sm:justify-between sm:items-end gap-1 mb-3">
+                        <h4 class="font-body-lg text-base sm:text-body-lg text-on-surface font-semibold flex items-center gap-2"><span class="material-symbols-outlined ${estilo.color} text-[22px]">${estilo.icon}</span>${det.categoria}</h4>
+                        <div class="text-left sm:text-right"><span class="font-body-md text-body-md font-semibold ${porcentaje > 100 ? 'text-error' : 'text-on-surface'} tabular-nums">${formatoLempiras(gastado)}</span><span class="font-body-sm text-body-sm text-on-surface-variant tabular-nums sm:block">/ ${formatoLempiras(asignado)}</span></div>
                     </div>
-                    <div class="w-full bg-surface-variant rounded-full h-3">
-                        <div class="${estilos.bg} h-3 rounded-full transition-all duration-500" style="width: ${Math.min(porcentaje, 100)}%"></div>
-                    </div>
-                    <div class="flex justify-between items-center mt-2 flex-wrap gap-1">
-                        <div>
-                            ${porcentaje > 100 ? '<span class="font-label-sm text-label-sm text-error bg-error-container px-2 py-0.5 rounded">Presupuesto excedido</span>' : ''}
-                        </div>
-                        <span class="font-label-sm text-label-sm text-on-surface-variant">${porcentaje.toFixed(0)}% Ejecutado</span>
-                    </div>
+                    <div class="w-full bg-surface-variant rounded-full h-3 overflow-hidden flex" role="img" aria-label="Gastos individuales de ${det.categoria}">${segmentos}</div>
+                    <div class="flex justify-between items-center mt-2 flex-wrap gap-1"><span>${porcentaje > 100 ? '<span class="font-label-sm text-label-sm text-error bg-error-container px-2 py-0.5 rounded">Presupuesto excedido</span>' : ''}</span><span class="font-label-sm text-label-sm text-on-surface-variant">${porcentaje.toFixed(0)}% Ejecutado</span></div>
+                    ${filas}
                 </div>
             `);
         });
