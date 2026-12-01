@@ -21,7 +21,7 @@ document.addEventListener('DOMContentLoaded', () => {
         
         // Poner nombre y rol en escritorio
         if(document.getElementById('user-display-name')) document.getElementById('user-display-name').textContent = `${usuarioLogueado.nombre} ${usuarioLogueado.apellido || ''}`;
-        if(document.getElementById('user-display-role')) document.getElementById('user-display-role').textContent = usuarioLogueado.id_rol === 1 ? 'Administrador' : 'Usuario';
+        if(document.getElementById('user-display-role')) document.getElementById('user-display-role').textContent = nombreRol;
         
         // Poner nombre y rol en móvil
         if(document.getElementById('mobile-user-name')) document.getElementById('mobile-user-name').textContent = usuarioLogueado.nombre;
