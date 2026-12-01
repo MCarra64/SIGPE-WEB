@@ -9,6 +9,8 @@ const toggleModalPresupuesto = (modalId, show) => {
 
 document.addEventListener('DOMContentLoaded', async () => {
     const token = localStorage.getItem('token');
+    const usuarioActual = JSON.parse(localStorage.getItem('usuario') || '{}');
+    const esAdministrador = Number(usuarioActual.id_rol) === 1;
     const selectAnio = document.getElementById('select-anio-presupuesto');
     const globalRecaudado = document.getElementById('global-recaudado');
     const globalGastado = document.getElementById('global-gastado');
@@ -21,10 +23,33 @@ document.addEventListener('DOMContentLoaded', async () => {
     const anioGastos = document.getElementById('anio-gastos');
     const mensajeRentabilidad = document.getElementById('mensaje-rentabilidad');
     const listaCategorias = document.getElementById('lista-categorias-presupuesto');
+    const btnAddDetalle = document.getElementById('btn-add-detalle-presupuesto');
+    let presupuestoSeleccionadoId = null;
+    let detallesPresupuestoActuales = [];
 
     let presupuestosGlobales = [];
     let categoriasGlobales = [];
     const formatoLempiras = valor => `L ${Number(valor || 0).toLocaleString('es-HN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+    // Los roles 2, 3 y 4 consultan la planificación sin poder modificarla.
+    const configurarPermisos = () => {
+        const btnNuevo = document.getElementById('btn-open-presupuesto');
+        if (!esAdministrador) {
+            if (btnNuevo) {
+                btnNuevo.disabled = true;
+                btnNuevo.title = 'Solo el Administrador puede crear presupuestos';
+                btnNuevo.classList.add('opacity-60', 'cursor-not-allowed');
+                btnNuevo.innerHTML = '<span class="material-symbols-outlined text-[18px]">lock</span> Solo lectura';
+            }
+            if (btnAddDetalle) {
+                btnAddDetalle.disabled = true;
+                btnAddDetalle.title = 'Solo el Administrador puede modificar las categorías';
+                btnAddDetalle.classList.add('opacity-60', 'cursor-not-allowed');
+                btnAddDetalle.innerHTML = '<span class="material-symbols-outlined text-[18px]">lock</span> Solo lectura';
+            }
+        }
+    };
+    configurarPermisos();
 
     const cargarDatos = async () => {
         try {
@@ -84,8 +109,13 @@ document.addEventListener('DOMContentLoaded', async () => {
 
             const presupuesto = presupuestosGlobales.find(p => Number(p.anio) === Number(anio));
             if (presupuesto) {
+                presupuestoSeleccionadoId = Number(presupuesto.id_presupuesto);
+                if (btnAddDetalle) btnAddDetalle.disabled = !esAdministrador;
                 await mostrarPresupuesto(presupuesto.id_presupuesto);
             } else {
+                presupuestoSeleccionadoId = null;
+                detallesPresupuestoActuales = [];
+                if (btnAddDetalle) btnAddDetalle.disabled = true;
                 kpiTotal.textContent = 'Sin presupuesto';
                 kpiEjecutado.textContent = formatoLempiras(0);
                 barraEjecutado.style.width = '0%';
@@ -106,6 +136,8 @@ document.addEventListener('DOMContentLoaded', async () => {
             const data = await response.json();
             const total = Number(data.monto_total || 0);
             const detalles = data.detalles || [];
+            presupuestoSeleccionadoId = Number(data.id_presupuesto || id);
+            detallesPresupuestoActuales = detalles;
             const ejecutado = detalles.reduce((sum, item) => sum + Number(item.gasto_real || 0), 0);
             const porcentaje = total > 0 ? ejecutado / total * 100 : 0;
 
@@ -163,7 +195,15 @@ document.addEventListener('DOMContentLoaded', async () => {
                 <div class="rounded-lg border border-outline-variant/40 p-4">
                     <div class="flex flex-col sm:flex-row sm:justify-between sm:items-end gap-1 mb-3">
                         <h4 class="font-body-lg text-base sm:text-body-lg text-on-surface font-semibold flex items-center gap-2"><span class="material-symbols-outlined ${estilo.color} text-[22px]">${estilo.icon}</span>${det.categoria}</h4>
-                        <div class="text-left sm:text-right"><span class="font-body-md text-body-md font-semibold ${porcentaje > 100 ? 'text-error' : 'text-on-surface'} tabular-nums">${formatoLempiras(gastado)}</span><span class="font-body-sm text-body-sm text-on-surface-variant tabular-nums sm:block">/ ${formatoLempiras(asignado)}</span></div>
+                        <div class="flex items-center justify-between sm:justify-end gap-3">
+                            <div class="text-left sm:text-right"><span class="font-body-md text-body-md font-semibold ${porcentaje > 100 ? 'text-error' : 'text-on-surface'} tabular-nums">${formatoLempiras(gastado)}</span><span class="font-body-sm text-body-sm text-on-surface-variant tabular-nums sm:block">/ ${formatoLempiras(asignado)}</span></div>
+                            ${esAdministrador
+                                ? `<div class="flex items-center gap-1 shrink-0">
+                                    <button type="button" data-action="edit" data-detalle-id="${det.id_detalle}" title="Editar asignación" class="p-2 rounded-lg text-primary hover:bg-primary/10 transition-colors"><span class="material-symbols-outlined text-[19px]">edit</span></button>
+                                    <button type="button" data-action="delete" data-detalle-id="${det.id_detalle}" title="Retirar categoría del presupuesto" class="p-2 rounded-lg text-error hover:bg-error-container/40 transition-colors"><span class="material-symbols-outlined text-[19px]">delete</span></button>
+                                  </div>`
+                                : `<span class="inline-flex items-center gap-1 text-xs text-on-surface-variant bg-surface-container-high px-2 py-1 rounded-md" title="Permiso de solo lectura"><span class="material-symbols-outlined text-[15px]">lock</span></span>`}
+                        </div>
                     </div>
                     <div class="w-full bg-surface-variant rounded-full h-3 overflow-hidden" role="img" aria-label="Ejecución presupuestaria de ${det.categoria}">
                         <div class="h-3 flex overflow-hidden rounded-full" style="width:${Math.min(porcentaje, 100)}%">${segmentos}</div>
@@ -174,6 +214,130 @@ document.addEventListener('DOMContentLoaded', async () => {
             `);
         });
     };
+
+    // --- Administración de categorías asignadas al presupuesto ---
+    const lineaModal = document.getElementById('linea-presupuesto-modal');
+    const lineaForm = document.getElementById('linea-presupuesto-form');
+    const lineaCategoria = document.getElementById('linea-categoria');
+    const lineaMonto = document.getElementById('linea-monto');
+    const lineaError = document.getElementById('linea-presupuesto-error');
+
+    const cerrarLineaModal = () => toggleModalPresupuesto('linea-presupuesto-modal', false);
+
+    const abrirLineaModal = (detalle = null) => {
+        if (!esAdministrador || !presupuestoSeleccionadoId) return;
+        const categoriasOcupadas = new Set(
+            detallesPresupuestoActuales
+                .filter(item => !detalle || Number(item.id_detalle) !== Number(detalle.id_detalle))
+                .map(item => Number(item.id_categoria_gasto))
+        );
+        const opciones = categoriasGlobales
+            .filter(cat => !categoriasOcupadas.has(Number(cat.id_categoria_gasto)) ||
+                (detalle && Number(cat.id_categoria_gasto) === Number(detalle.id_categoria_gasto)))
+            .map(cat => `<option value="${cat.id_categoria_gasto}">${cat.nombre}</option>`)
+            .join('');
+
+        lineaCategoria.innerHTML = '<option value="">Seleccione una categoría...</option>' + opciones;
+        lineaCategoria.value = detalle ? String(detalle.id_categoria_gasto) : '';
+        lineaMonto.value = detalle ? Number(detalle.monto_asignado).toFixed(2) : '';
+        lineaModal.dataset.detalleId = detalle ? String(detalle.id_detalle) : '';
+        document.getElementById('linea-modal-title').textContent = detalle ? 'Editar asignación' : 'Agregar categoría';
+        document.getElementById('save-linea-presupuesto').textContent = detalle ? 'Guardar cambios' : 'Agregar al presupuesto';
+        lineaError.classList.add('hidden');
+        toggleModalPresupuesto('linea-presupuesto-modal', true);
+    };
+
+    if (btnAddDetalle) {
+        btnAddDetalle.addEventListener('click', () => {
+            if (!esAdministrador) return;
+            if (!presupuestoSeleccionadoId) {
+                alert('Primero debes crear un presupuesto para el año seleccionado.');
+                return;
+            }
+            abrirLineaModal();
+        });
+    }
+
+    listaCategorias.addEventListener('click', async event => {
+        const button = event.target.closest('[data-action][data-detalle-id]');
+        if (!button || !esAdministrador) return;
+        const detalle = detallesPresupuestoActuales.find(item =>
+            Number(item.id_detalle) === Number(button.dataset.detalleId)
+        );
+        if (!detalle) return;
+
+        if (button.dataset.action === 'edit') {
+            abrirLineaModal(detalle);
+            return;
+        }
+
+        if (button.dataset.action === 'delete') {
+            const confirmar = confirm(`¿Retirar la categoría "${detalle.categoria}" de este presupuesto? Los gastos registrados no se eliminarán.`);
+            if (!confirmar) return;
+            try {
+                const response = await fetch(`http://localhost:4000/api/presupuestos/${presupuestoSeleccionadoId}/detalles/${detalle.id_detalle}`, {
+                    method: 'DELETE',
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.error || 'No se pudo retirar la categoría.');
+                await actualizarPresupuestoSeleccionado();
+            } catch (error) {
+                alert(error.message);
+            }
+        }
+    });
+
+    const actualizarPresupuestoSeleccionado = async () => {
+        const anioActual = Number(selectAnio.value);
+        const response = await fetch('http://localhost:4000/api/presupuestos', {
+            headers: { 'Authorization': `Bearer ${token}` }
+        });
+        if (!response.ok) throw new Error('No se pudo actualizar la lista de presupuestos.');
+        presupuestosGlobales = await response.json();
+        await mostrarResumen(anioActual);
+    };
+
+    if (lineaForm) {
+        lineaForm.addEventListener('submit', async event => {
+            event.preventDefault();
+            if (!esAdministrador || !presupuestoSeleccionadoId) return;
+            lineaError.classList.add('hidden');
+
+            const idCategoria = Number(lineaCategoria.value);
+            const monto = Number(lineaMonto.value);
+            if (!Number.isInteger(idCategoria) || idCategoria <= 0 || !Number.isFinite(monto) || monto <= 0) {
+                lineaError.textContent = 'Selecciona una categoría y escribe un monto mayor que cero.';
+                lineaError.classList.remove('hidden');
+                return;
+            }
+
+            const detalleId = lineaModal.dataset.detalleId;
+            const url = detalleId
+                ? `http://localhost:4000/api/presupuestos/${presupuestoSeleccionadoId}/detalles/${detalleId}`
+                : `http://localhost:4000/api/presupuestos/${presupuestoSeleccionadoId}/detalles`;
+            try {
+                const response = await fetch(url, {
+                    method: detalleId ? 'PUT' : 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify({ id_categoria_gasto: idCategoria, monto_asignado: monto })
+                });
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.error || 'No se pudo guardar la asignación.');
+                cerrarLineaModal();
+                await actualizarPresupuestoSeleccionado();
+            } catch (error) {
+                lineaError.textContent = error.message;
+                lineaError.classList.remove('hidden');
+            }
+        });
+    }
+
+    document.getElementById('close-linea-modal')?.addEventListener('click', cerrarLineaModal);
+    document.getElementById('cancel-linea-modal')?.addEventListener('click', cerrarLineaModal);
 
     // --- 5. MODAL: NUEVO PRESUPUESTO ---
     const btnOpen = document.getElementById('btn-open-presupuesto');
@@ -207,6 +371,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     if (btnOpen) {
         btnOpen.addEventListener('click', () => {
+            if (!esAdministrador) return;
             listaAsignaciones.innerHTML = '';
             formPres.reset();
             document.getElementById('presupuesto-error').classList.add('hidden');
@@ -223,6 +388,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (formPres) {
         formPres.addEventListener('submit', async (e) => {
             e.preventDefault();
+            if (!esAdministrador) return;
             const errorDiv = document.getElementById('presupuesto-error');
             errorDiv.classList.add('hidden');
             const detalles = [];
