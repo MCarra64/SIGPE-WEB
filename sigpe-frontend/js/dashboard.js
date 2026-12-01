@@ -21,6 +21,10 @@ const toggleModalDash = (modalId, show) => {
 document.addEventListener('DOMContentLoaded', async () => {
     const token = localStorage.getItem('token');
     if (!token) return;
+    const usuarioActual = JSON.parse(localStorage.getItem('usuario') || '{}');
+    const rolActual = Number(usuarioActual.id_rol);
+    document.getElementById('btn-open-pago')?.classList.toggle('hidden', ![1, 2].includes(rolActual));
+    document.getElementById('btn-open-gasto')?.classList.toggle('hidden', ![1, 2].includes(rolActual));
 
     // ==========================================
     // 1. CARGAR DATOS DEL DASHBOARD (TARJETAS Y GRÁFICA)
