@@ -134,3 +134,145 @@ export const getResumenGlobalYAnual = async (anio) => {
     }
   };
 };
+
+
+// Recalcula el monto total del presupuesto a partir de sus asignaciones.
+const recalcularMontoPresupuesto = async (connection, idPresupuesto) => {
+  const [rows] = await connection.execute(
+    'SELECT IFNULL(SUM(monto_asignado), 0) AS total FROM detalle_presupuesto WHERE id_presupuesto = ?',
+    [idPresupuesto]
+  );
+  await connection.execute(
+    'UPDATE presupuestos SET monto_total = ? WHERE id_presupuesto = ?',
+    [Number(rows[0].total), idPresupuesto]
+  );
+};
+
+// Agrega una categoría existente a un presupuesto.
+export const addCategoriaPresupuesto = async (idPresupuesto, idCategoria, montoAsignado) => {
+  const connection = await pool.getConnection();
+  try {
+    await connection.beginTransaction();
+
+    const [presupuestos] = await connection.execute(
+      'SELECT id_presupuesto FROM presupuestos WHERE id_presupuesto = ? FOR UPDATE',
+      [idPresupuesto]
+    );
+    if (!presupuestos.length) {
+      const error = new Error('Presupuesto no encontrado');
+      error.code = 'PRESUPUESTO_NOT_FOUND';
+      throw error;
+    }
+
+    const [duplicada] = await connection.execute(
+      'SELECT id_detalle FROM detalle_presupuesto WHERE id_presupuesto = ? AND id_categoria_gasto = ?',
+      [idPresupuesto, idCategoria]
+    );
+    if (duplicada.length) {
+      const error = new Error('Esta categoría ya está incluida en el presupuesto');
+      error.code = 'CATEGORIA_DUPLICADA';
+      throw error;
+    }
+
+    await connection.execute(
+      'INSERT INTO detalle_presupuesto (id_presupuesto, id_categoria_gasto, monto_asignado) VALUES (?, ?, ?)',
+      [idPresupuesto, idCategoria, montoAsignado]
+    );
+    await recalcularMontoPresupuesto(connection, idPresupuesto);
+    await connection.commit();
+    return true;
+  } catch (error) {
+    await connection.rollback();
+    throw error;
+  } finally {
+    connection.release();
+  }
+};
+
+// Modifica la categoría o el monto asignado a una línea del presupuesto.
+export const updateCategoriaPresupuesto = async (idPresupuesto, idDetalle, idCategoria, montoAsignado) => {
+  const connection = await pool.getConnection();
+  try {
+    await connection.beginTransaction();
+
+    const [presupuestos] = await connection.execute(
+      'SELECT id_presupuesto FROM presupuestos WHERE id_presupuesto = ? FOR UPDATE',
+      [idPresupuesto]
+    );
+    if (!presupuestos.length) {
+      const error = new Error('Presupuesto no encontrado');
+      error.code = 'PRESUPUESTO_NOT_FOUND';
+      throw error;
+    }
+
+    const [detalle] = await connection.execute(
+      'SELECT id_detalle FROM detalle_presupuesto WHERE id_detalle = ? AND id_presupuesto = ?',
+      [idDetalle, idPresupuesto]
+    );
+    if (!detalle.length) {
+      const error = new Error('La asignación no existe en este presupuesto');
+      error.code = 'DETALLE_NOT_FOUND';
+      throw error;
+    }
+
+    const [duplicada] = await connection.execute(
+      'SELECT id_detalle FROM detalle_presupuesto WHERE id_presupuesto = ? AND id_categoria_gasto = ? AND id_detalle <> ?',
+      [idPresupuesto, idCategoria, idDetalle]
+    );
+    if (duplicada.length) {
+      const error = new Error('Esta categoría ya está incluida en el presupuesto');
+      error.code = 'CATEGORIA_DUPLICADA';
+      throw error;
+    }
+
+    await connection.execute(
+      'UPDATE detalle_presupuesto SET id_categoria_gasto = ?, monto_asignado = ? WHERE id_detalle = ? AND id_presupuesto = ?',
+      [idCategoria, montoAsignado, idDetalle, idPresupuesto]
+    );
+    await recalcularMontoPresupuesto(connection, idPresupuesto);
+    await connection.commit();
+    return true;
+  } catch (error) {
+    await connection.rollback();
+    throw error;
+  } finally {
+    connection.release();
+  }
+};
+
+// Elimina únicamente la asignación del presupuesto; no elimina la categoría global ni sus gastos.
+export const deleteCategoriaPresupuesto = async (idPresupuesto, idDetalle) => {
+  const connection = await pool.getConnection();
+  try {
+    await connection.beginTransaction();
+
+    const [presupuestos] = await connection.execute(
+      'SELECT id_presupuesto FROM presupuestos WHERE id_presupuesto = ? FOR UPDATE',
+      [idPresupuesto]
+    );
+    if (!presupuestos.length) {
+      const error = new Error('Presupuesto no encontrado');
+      error.code = 'PRESUPUESTO_NOT_FOUND';
+      throw error;
+    }
+
+    const [result] = await connection.execute(
+      'DELETE FROM detalle_presupuesto WHERE id_detalle = ? AND id_presupuesto = ?',
+      [idDetalle, idPresupuesto]
+    );
+    if (!result.affectedRows) {
+      const error = new Error('La asignación no existe en este presupuesto');
+      error.code = 'DETALLE_NOT_FOUND';
+      throw error;
+    }
+
+    await recalcularMontoPresupuesto(connection, idPresupuesto);
+    await connection.commit();
+    return true;
+  } catch (error) {
+    await connection.rollback();
+    throw error;
+  } finally {
+    connection.release();
+  }
+};
