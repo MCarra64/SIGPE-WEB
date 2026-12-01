@@ -45,3 +45,11 @@ export const getResumen = async (req, res) => {
     res.status(500).json({ error: 'Error interno del servidor' });
   }
 };
+export const getAnios = async (req, res) => {
+  try {
+    res.json(await getAniosDisponibles());
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'Error interno del servidor' });
+  }
+};
