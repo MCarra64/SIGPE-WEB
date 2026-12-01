@@ -298,28 +298,36 @@
                                         </div>
                                 </div>
 
-                                <!-- Resultado financiero anual -->
+                                <!-- Indicadores de ejecución presupuestaria -->
                                 <div class="bg-surface-container-lowest rounded-xl p-5 border border-outline-variant/30 shadow-sm flex flex-col">
-                                        <div class="flex items-start justify-between gap-3">
+                                        <div class="flex items-start justify-between gap-3 mb-4">
                                                 <div>
-                                                        <p class="font-label-md text-label-md text-on-surface-variant uppercase mb-1">Resultado financiero del año</p>
-                                                        <p class="text-sm text-on-surface-variant">Ingresos recibidos frente a gastos registrados</p>
+                                                        <p class="font-label-md text-label-md text-on-surface-variant uppercase mb-1">Indicadores de ejecución</p>
+                                                        <p class="text-sm text-on-surface-variant">Puntos de atención del presupuesto seleccionado</p>
                                                 </div>
-                                                <span class="material-symbols-outlined text-primary bg-primary/10 p-2 rounded-lg">monitoring</span>
+                                                <span class="material-symbols-outlined text-primary bg-primary/10 p-2 rounded-lg">analytics</span>
                                         </div>
-                                        <div class="grid grid-cols-2 gap-4 mt-5">
-                                                <div class="rounded-lg bg-secondary/5 border border-secondary/15 p-3">
-                                                        <p class="text-xs text-secondary font-semibold uppercase tracking-wide">Ingresos</p>
-                                                        <h3 id="anio-ingresos" class="font-headline-sm text-xl font-bold text-secondary mt-1">L 0.00</h3>
+                                        <div class="grid grid-cols-2 gap-3 flex-1">
+                                                <div class="rounded-lg bg-surface-container-low p-3">
+                                                        <p class="text-xs text-on-surface-variant font-semibold uppercase tracking-wide">Disponible</p>
+                                                        <h3 id="indicador-disponible" class="font-headline-sm text-lg font-bold text-secondary mt-1">L 0.00</h3>
                                                 </div>
-                                                <div class="rounded-lg bg-error/5 border border-error/15 p-3">
-                                                        <p class="text-xs text-error font-semibold uppercase tracking-wide">Gastos</p>
-                                                        <h3 id="anio-gastos" class="font-headline-sm text-xl font-bold text-error mt-1">L 0.00</h3>
+                                                <div class="rounded-lg bg-surface-container-low p-3">
+                                                        <p class="text-xs text-on-surface-variant font-semibold uppercase tracking-wide">Categorías excedidas</p>
+                                                        <h3 id="indicador-excedidas" class="font-headline-sm text-lg font-bold text-on-surface mt-1">0</h3>
+                                                </div>
+                                                <div class="rounded-lg bg-surface-container-low p-3">
+                                                        <p class="text-xs text-on-surface-variant font-semibold uppercase tracking-wide">Gastos registrados</p>
+                                                        <h3 id="indicador-gastos" class="font-headline-sm text-lg font-bold text-on-surface mt-1">0</h3>
+                                                </div>
+                                                <div class="rounded-lg bg-surface-container-low p-3">
+                                                        <p class="text-xs text-on-surface-variant font-semibold uppercase tracking-wide">Categorías sin gasto</p>
+                                                        <h3 id="indicador-sin-gasto" class="font-headline-sm text-lg font-bold text-on-surface mt-1">0</h3>
                                                 </div>
                                         </div>
-                                        <div class="mt-4 pt-4 border-t border-outline-variant/50">
-                                                <p class="text-xs text-on-surface-variant uppercase font-semibold tracking-wide">Diferencia neta</p>
-                                                <div id="mensaje-rentabilidad" class="mt-2 rounded-lg p-3 text-sm font-semibold bg-surface-container-high text-on-surface">Calculando...</div>
+                                        <div class="mt-3 pt-3 border-t border-outline-variant/50">
+                                                <p class="text-xs text-on-surface-variant uppercase font-semibold tracking-wide">Categoría con mayor ejecución</p>
+                                                <p id="indicador-categoria-mayor" class="text-sm font-semibold text-primary mt-1">Sin datos</p>
                                         </div>
                                 </div>
                         </div>
