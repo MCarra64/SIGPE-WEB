@@ -134,7 +134,9 @@ document.addEventListener('DOMContentLoaded', async () => {
             } else {
                 data.actividades.forEach(act => {
                     const esPago = act.tipo === 'pago';
-                    const destino = esPago
+                    const esGasto = act.tipo === 'gasto';
+                    const esAbonado = act.tipo === 'abonado';
+                    const destino = (esPago || esAbonado)
                         ? (act.id_cuenta ? `residentes.html?perfil=${encodeURIComponent(act.id_cuenta)}` : 'residentes.html')
                         : (act.id_gasto ? `gastos.html?gasto=${encodeURIComponent(act.id_gasto)}` : 'gastos.html');
                     const fechaValor = act.fecha || '';
@@ -144,12 +146,13 @@ document.addEventListener('DOMContentLoaded', async () => {
                     const monto = Number(act.monto || 0).toLocaleString('es-HN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
                     const titulo = escapeHtmlDash(act.titulo || (esPago ? 'Pago recibido' : 'Gasto registrado'));
                     const detalle = escapeHtmlDash(act.detalle || '');
-                    const icono = esPago ? 'payments' : 'receipt_long';
-                    const colorIcono = esPago ? 'bg-secondary-container/30 text-secondary' : 'bg-error-container/40 text-error';
+                    const icono = esPago ? 'payments' : (esGasto ? 'receipt_long' : 'person_add');
+                    const colorIcono = esPago ? 'bg-secondary-container/30 text-secondary' : (esGasto ? 'bg-error-container/40 text-error' : 'bg-primary-container/20 text-primary');
                     const colorMonto = esPago ? 'text-secondary' : 'text-error';
                     const signo = esPago ? '+' : '−';
+                    const montoHTML = esAbonado ? '' : `${montoHTML}`;
                     const itemHTML = `
-                        <a href="${destino}" class="flex gap-3 items-start pb-4 border-b border-outline-variant/30 last:border-0 rounded-lg hover:bg-surface-container-low/70 transition-colors focus:outline-none focus:ring-2 focus:ring-primary px-1 py-1" title="Abrir ${esPago ? 'perfil del abonado' : 'detalle del gasto'}">
+                        <a href="${destino}" class="flex gap-3 items-start pb-4 border-b border-outline-variant/30 last:border-0 rounded-lg hover:bg-surface-container-low/70 transition-colors focus:outline-none focus:ring-2 focus:ring-primary px-1 py-1" title="Abrir ${esPago || esAbonado ? 'perfil del abonado' : 'detalle del gasto'}">
                             <div class="w-10 h-10 rounded-full ${colorIcono} flex items-center justify-center shrink-0">
                                 <span class="material-symbols-outlined text-[20px]">${icono}</span>
                             </div>
