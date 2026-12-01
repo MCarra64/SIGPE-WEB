@@ -60,30 +60,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     };
 
     const renderizarResumenPlanificacion = (detalles, hayPresupuesto = true) => {
-        const estado = document.getElementById('estado-planificacion');
         const conteo = document.getElementById('conteo-categorias-planificadas');
         const barra = document.getElementById('barra-categorias-planificadas');
-        const ayuda = document.getElementById('ayuda-planificacion');
         const totalCategorias = categoriasGlobales.length;
-        const asignadas = detalles.length;
+        const asignadas = hayPresupuesto ? detalles.length : 0;
         const porcentaje = totalCategorias ? Math.min(asignadas / totalCategorias * 100, 100) : 0;
-        conteo.textContent = hayPresupuesto ? `${asignadas} de ${totalCategorias} categorías` : `0 de ${totalCategorias} categorías`;
-        barra.style.width = `${hayPresupuesto ? porcentaje : 0}%`;
-        if (!hayPresupuesto) {
-            estado.textContent = 'Sin planificación para este año';
-            ayuda.textContent = 'Este año solo muestra movimientos financieros. La planificación se habilita al iniciar el nuevo año fiscal.';
-            return;
-        }
-        if (asignadas === 0) {
-            estado.textContent = 'Pendiente de planificación';
-            ayuda.textContent = 'El año fiscal ya está preparado, pero aún no tiene categorías ni montos asignados. El presupuesto se define cuando la presidencia lo apruebe.';
-        } else if (totalCategorias > 0 && asignadas >= totalCategorias) {
-            estado.textContent = 'Todas las categorías asignadas';
-            ayuda.textContent = 'Ya se incluyeron todas las categorías disponibles en la planificación de este año.';
-        } else {
-            estado.textContent = 'Planificación en curso';
-            ayuda.textContent = `Faltan ${Math.max(totalCategorias - asignadas, 0)} categorías por incorporar al presupuesto.`;
-        }
+        conteo.textContent = `${asignadas} de ${totalCategorias} categorías`;
+        barra.style.width = `${porcentaje}%`;
     };
 
     const cargarDatos = async () => {
