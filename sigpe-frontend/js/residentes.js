@@ -849,7 +849,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             // 2. Filtro por Rango de Fechas
             let cumpleFecha = true;
-            const fechaPagoString = new Date(pago.fecha_pago).toISOString().split('T')[0];
+            const fechaPagoString = String(pago.fecha_pago || '').slice(0, 10);
 
             if (fInicio && fechaPagoString < fInicio) cumpleFecha = false;
             if (fFin && fechaPagoString > fFin) cumpleFecha = false;
