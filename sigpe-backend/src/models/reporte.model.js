@@ -176,6 +176,21 @@ export const getDashboardStats = async () => {
           g.id_gasto
         FROM gastos g
         INNER JOIN categorias_gasto cg ON g.id_categoria_gasto = cg.id_categoria_gasto
+
+        UNION ALL
+
+        SELECT
+          a.id_abonado AS id_actividad,
+          'abonado' AS tipo,
+          a.fecha_registro AS fecha,
+          0 AS monto,
+          'Nuevo abonado registrado' AS titulo,
+          CONCAT(a.nombres, ' ', a.apellidos, ' · ', COALESCE(a.direccion, 'Sin dirección')) AS detalle,
+          cs.id_cuenta,
+          NULL AS id_gasto
+        FROM abonados a
+        LEFT JOIN cuentas_servicio cs ON cs.id_abonado = a.id_abonado
+        WHERE a.estado = 'Activo'
       ) actividad
       ORDER BY fecha DESC, id_actividad DESC
       LIMIT 10
