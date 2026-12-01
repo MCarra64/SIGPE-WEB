@@ -513,8 +513,16 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     };
 
-    // Inicializar
-    cargarGastos();
+    // Inicializar y abrir automáticamente el gasto solicitado desde Presupuesto.
+    const parametrosURL = new URLSearchParams(window.location.search);
+    const gastoSolicitado = Number(parametrosURL.get('gasto'));
+    await cargarGastos();
+    if (Number.isInteger(gastoSolicitado) && gastoSolicitado > 0) {
+        window.verDetallesGasto(gastoSolicitado);
+        parametrosURL.delete('gasto');
+        const queryRestante = parametrosURL.toString();
+        window.history.replaceState({}, '', `${window.location.pathname}${queryRestante ? `?${queryRestante}` : ''}${window.location.hash}`);
+    }
 });
 
 // --- FUNCIONES GLOBALES PARA MODALES ---
