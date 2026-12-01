@@ -26,3 +26,11 @@ export const verificarToken = (req, res, next) => {
     res.status(403).json({ error: 'Token inválido o expirado' });
   }
 };
+
+// Solo el Administrador (rol 1) puede modificar la planificación presupuestaria.
+export const soloAdministrador = (req, res, next) => {
+  if (Number(req.usuario?.id_rol) !== 1) {
+    return res.status(403).json({ error: 'Acceso denegado. Solo el Administrador puede modificar presupuestos.' });
+  }
+  next();
+};
