@@ -1,5 +1,5 @@
 // src/controllers/presupuesto.controller.js
-import { getAllPresupuestos, getAniosDisponibles, getPresupuestoById, createPresupuesto, getResumenGlobalYAnual, addCategoriaPresupuesto, updateCategoriaPresupuesto, deleteCategoriaPresupuesto } from '../models/presupuesto.model.js';
+import { getAllPresupuestos, getAniosDisponibles, getPresupuestoById, createPresupuesto, getResumenGlobalYAnual, addCategoriaPresupuesto, updateCategoriaPresupuesto, deleteCategoriaPresupuesto as eliminarCategoriaPresupuesto } from '../models/presupuesto.model.js';
 
 export const getPresupuestos = async (req, res) => {
   try {
@@ -103,7 +103,7 @@ export const putCategoriaPresupuesto = async (req, res) => {
 
 export const deleteCategoriaPresupuesto = async (req, res) => {
   try {
-    await deleteCategoriaPresupuesto(req.params.id, req.params.idDetalle);
+    await eliminarCategoriaPresupuesto(req.params.id, req.params.idDetalle);
     res.json({ mensaje: 'Categoría retirada del presupuesto.' });
   } catch (error) {
     responderErrorAsignacion(res, error);
