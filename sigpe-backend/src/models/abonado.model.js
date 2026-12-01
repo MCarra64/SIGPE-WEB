@@ -41,9 +41,33 @@ export const updateAbonado = async (id, abonadoData) => {
 };
 
 export const deleteAbonado = async (id) => {
-  const query = `UPDATE abonados SET estado = 'Inactivo' WHERE id_abonado = ?`;
-  const [result] = await pool.execute(query, [id]);
-  return result.affectedRows;
+  const connection = await pool.getConnection();
+  try {
+    await connection.beginTransaction();
+    const [abonado] = await connection.execute(
+      'SELECT id_abonado FROM abonados WHERE id_abonado = ? FOR UPDATE',
+      [id]
+    );
+    if (abonado.length === 0) {
+      await connection.rollback();
+      return 0;
+    }
+    await connection.execute(
+      "UPDATE abonados SET estado = 'Inactivo' WHERE id_abonado = ?",
+      [id]
+    );
+    await connection.execute(
+      "UPDATE cuentas_servicio SET estado = 'Inactivo' WHERE id_abonado = ?",
+      [id]
+    );
+    await connection.commit();
+    return 1;
+  } catch (error) {
+    await connection.rollback();
+    throw error;
+  } finally {
+    connection.release();
+  }
 };
 
 export const getResidentesConEstado = async () => {
