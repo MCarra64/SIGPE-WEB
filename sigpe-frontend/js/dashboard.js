@@ -1,5 +1,10 @@
 // js/dashboard.js
 
+// Escapa texto procedente de la base de datos antes de insertarlo en el panel.
+const escapeHtmlDash = (value) => String(value ?? '').replace(/[&<>"']/g, char => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+}[char]));
+
 // Función auxiliar para abrir/cerrar modales
 const toggleModalDash = (modalId, show) => {
     const modal = document.getElementById(modalId);
@@ -116,29 +121,41 @@ document.addEventListener('DOMContentLoaded', async () => {
             });
         }
 
-        // Renderizar Actividades Recientes
+        // Renderizar pagos y gastos en una línea de tiempo unificada.
         const listaActividades = document.getElementById('lista-actividades');
         if (listaActividades) {
             listaActividades.innerHTML = '';
-            if (data.actividades.length === 0) {
-                listaActividades.innerHTML = '<p class="text-sm text-on-surface-variant text-center py-4">No hay pagos recientes.</p>';
+            if (!Array.isArray(data.actividades) || data.actividades.length === 0) {
+                listaActividades.innerHTML = '<p class="text-sm text-on-surface-variant text-center py-4">Todavía no hay movimientos registrados.</p>';
             } else {
                 data.actividades.forEach(act => {
-                    const fecha = new Date(act.fecha_pago).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
+                    const esPago = act.tipo === 'pago';
+                    const destino = esPago
+                        ? (act.id_cuenta ? `residentes.html?perfil=${encodeURIComponent(act.id_cuenta)}` : 'residentes.html')
+                        : (act.id_gasto ? `gastos.html?gasto=${encodeURIComponent(act.id_gasto)}` : 'gastos.html');
+                    const fechaValor = act.fecha || '';
+                    const fecha = fechaValor
+                        ? new Date(`${String(fechaValor).slice(0, 10)}T12:00:00`).toLocaleDateString('es-HN', { day: '2-digit', month: 'short', year: 'numeric' })
+                        : 'Fecha no disponible';
+                    const monto = Number(act.monto || 0).toLocaleString('es-HN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                    const titulo = escapeHtmlDash(act.titulo || (esPago ? 'Pago recibido' : 'Gasto registrado'));
+                    const detalle = escapeHtmlDash(act.detalle || '');
+                    const icono = esPago ? 'payments' : 'receipt_long';
+                    const colorIcono = esPago ? 'bg-secondary-container/30 text-secondary' : 'bg-error-container/40 text-error';
+                    const colorMonto = esPago ? 'text-secondary' : 'text-error';
+                    const signo = esPago ? '+' : '−';
                     const itemHTML = `
-                        <div class="flex gap-4 items-start pb-4 border-b border-outline-variant/30 last:border-0">
-                            <div class="w-10 h-10 rounded-full bg-secondary-container/30 text-secondary flex items-center justify-center shrink-0">
-                                <span class="material-symbols-outlined text-[20px]">payments</span>
+                        <a href="${destino}" class="flex gap-3 items-start pb-4 border-b border-outline-variant/30 last:border-0 rounded-lg hover:bg-surface-container-low/70 transition-colors focus:outline-none focus:ring-2 focus:ring-primary px-1 py-1" title="Abrir ${esPago ? 'perfil del abonado' : 'detalle del gasto'}">
+                            <div class="w-10 h-10 rounded-full ${colorIcono} flex items-center justify-center shrink-0">
+                                <span class="material-symbols-outlined text-[20px]">${icono}</span>
                             </div>
                             <div class="min-w-0 flex-1">
-                                <p class="font-body-md text-on-surface font-medium truncate">Pago recibido - ${act.numero_cuenta}</p>
-                                <p class="font-body-sm text-on-surface-variant truncate">${act.nombre_abonado} (Recibo: ${act.numero_recibo})</p>
+                                <p class="font-body-md text-on-surface font-medium truncate">${titulo}</p>
+                                <p class="font-body-sm text-on-surface-variant line-clamp-2">${detalle}</p>
                                 <p class="text-xs text-outline mt-1">${fecha}</p>
                             </div>
-                            <div class="ml-2 font-medium text-secondary whitespace-nowrap text-sm md:text-base">
-                                +L ${Number(act.monto_pagado).toFixed(2)}
-                            </div>
-                        </div>
+                            <div class="ml-1 font-semibold ${colorMonto} whitespace-nowrap text-sm">${signo}L ${monto}</div>
+                        </a>
                     `;
                     listaActividades.insertAdjacentHTML('beforeend', itemHTML);
                 });
