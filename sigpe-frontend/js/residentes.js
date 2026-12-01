@@ -1020,8 +1020,8 @@ window.abrirPerfilUsuario = (id_usuario) => {
     const token = localStorage.getItem('token');
 
     // Resetear UI
-    document.getElementById('pu-tbody-gastos').innerHTML = '<tr><td colspan="3" class="text-center py-2">Cargando...</td></tr>';
-    document.getElementById('pu-tbody-pagos').innerHTML = '<tr><td colspan="3" class="text-center py-2">Cargando...</td></tr>';
+    document.getElementById('pu-tbody-gastos').innerHTML = '<tr><td colspan="4" class="text-center py-2">Cargando...</td></tr>';
+    document.getElementById('pu-tbody-pagos').innerHTML = '<tr><td colspan="4" class="text-center py-2">Cargando...</td></tr>';
 
     // Eventos de las pestañas
     const tabGastosBtn = document.getElementById('pu-tab-gastos-btn');
