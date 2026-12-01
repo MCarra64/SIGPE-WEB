@@ -44,16 +44,35 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     };
 
+    const obtenerIdCategoria = item =>
+        Number(item?.id_categoria_gasto ?? item?.id_categoria ?? item?.id);
+
     const actualizarBotonAgregarCategoria = (hayPresupuesto = Boolean(presupuestoSeleccionadoId)) => {
         if (!btnAddDetalle) return;
-        const asignadas = new Set(detallesPresupuestoActuales.map(item => Number(item.id_categoria_gasto)));
-        const quedanCategorias = categoriasGlobales.some(cat => !asignadas.has(Number(cat.id_categoria_gasto)));
-        const mostrar = hayPresupuesto && quedanCategorias;
+
+        const idsAsignados = new Set(
+            detallesPresupuestoActuales
+                .map(obtenerIdCategoria)
+                .filter(Number.isFinite)
+        );
+        const categoriasDisponibles = categoriasGlobales.filter(cat =>
+            Number.isFinite(obtenerIdCategoria(cat))
+        );
+        const quedanCategorias = categoriasDisponibles.some(cat =>
+            !idsAsignados.has(obtenerIdCategoria(cat))
+        );
+        const mostrar = Boolean(hayPresupuesto && categoriasDisponibles.length > 0 && quedanCategorias);
+
+        // Se actualizan ambos mecanismos para evitar que el estilo del botón
+        // contradiga su estado de visibilidad.
         btnAddDetalle.hidden = !mostrar;
+        btnAddDetalle.classList.toggle('hidden', !mostrar);
+        btnAddDetalle.classList.toggle('inline-flex', mostrar);
+
         if (mostrar && !esAdministrador) {
             btnAddDetalle.disabled = true;
             btnAddDetalle.title = 'Solo el Administrador puede modificar las categorías';
-        } else if (mostrar) {
+        } else {
             btnAddDetalle.disabled = false;
             btnAddDetalle.title = 'Agregar una categoría al presupuesto';
         }
