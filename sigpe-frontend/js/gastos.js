@@ -369,6 +369,8 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     // --- 8. MODALES ---
     const btnOpenGasto = document.getElementById('btn-open-gasto');
+    const rolActual = Number(JSON.parse(localStorage.getItem('usuario') || '{}').id_rol);
+    if (btnOpenGasto) btnOpenGasto.classList.toggle('hidden', ![1, 2].includes(rolActual));
     const formGasto = document.getElementById('gasto-form');
     const selectCategoria = document.getElementById('gasto-categoria');
 
@@ -557,7 +559,8 @@ window.verDetallesGasto = (id) => {
             document.getElementById('det-cajero').textContent = gasto.nombre_cajero;
 
             // 2. Verificar permisos (Admin o Creador)
-            const puedeModificar = usuarioLogueado.id_rol === 1 || gasto.id_usuario === usuarioLogueado.id_usuario;
+            const puedeModificar = Number(usuarioLogueado.id_rol) === 1 ||
+                (Number(usuarioLogueado.id_rol) === 2 && Number(gasto.id_usuario) === Number(usuarioLogueado.id_usuario));
 
             const btnEditar = document.getElementById('btn-editar-detalle');
             const btnEliminar = document.getElementById('btn-eliminar-detalle');
