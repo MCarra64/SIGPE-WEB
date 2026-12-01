@@ -93,6 +93,7 @@ export const getPagosByCuenta = async (idCuenta) => {
       p.monto_pagado,
       p.numero_recibo,
       p.observacion,
+      p.id_usuario,
       pe.mes,
       pe.anio,
       c.monto AS monto_esperado
