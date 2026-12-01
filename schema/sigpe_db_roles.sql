@@ -1,3 +1,5 @@
+CREATE DATABASE  IF NOT EXISTS `sigpe_db` /*!40100 DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci */ /*!80016 DEFAULT ENCRYPTION='N' */;
+USE `sigpe_db`;
 -- MySQL dump 10.13  Distrib 8.0.46, for Win64 (x86_64)
 --
 -- Host: localhost    Database: sigpe_db
@@ -27,7 +29,7 @@ CREATE TABLE `roles` (
   `nombre_rol` varchar(100) NOT NULL,
   `descripcion` text,
   PRIMARY KEY (`id_rol`)
-) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -36,7 +38,7 @@ CREATE TABLE `roles` (
 
 LOCK TABLES `roles` WRITE;
 /*!40000 ALTER TABLE `roles` DISABLE KEYS */;
-INSERT INTO `roles` VALUES (1,'admin','el administrador');
+INSERT INTO `roles` VALUES (1,'Administrador','Acceso total al sistema'),(2,'Tesorero','Registra ingresos y egresos. Borra solo sus registros.'),(3,'Secretario','Gestiona residentes y reportes. Sin acceso financiero.'),(4,'Auditor','Solo lectura. Fiscaliza las cuentas.');
 /*!40000 ALTER TABLE `roles` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
@@ -49,4 +51,4 @@ UNLOCK TABLES;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-10-22 15:32:06
+-- Dump completed on 2026-11-30 23:54:47

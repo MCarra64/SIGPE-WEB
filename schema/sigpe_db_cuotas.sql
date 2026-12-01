@@ -1,3 +1,5 @@
+CREATE DATABASE  IF NOT EXISTS `sigpe_db` /*!40100 DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci */ /*!80016 DEFAULT ENCRYPTION='N' */;
+USE `sigpe_db`;
 -- MySQL dump 10.13  Distrib 8.0.46, for Win64 (x86_64)
 --
 -- Host: localhost    Database: sigpe_db
@@ -31,7 +33,7 @@ CREATE TABLE `cuotas` (
   PRIMARY KEY (`id_cuota`),
   KEY `fk_cuotas_periodos` (`id_periodo`),
   CONSTRAINT `fk_cuotas_periodos` FOREIGN KEY (`id_periodo`) REFERENCES `periodos` (`id_periodo`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=12 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -40,6 +42,7 @@ CREATE TABLE `cuotas` (
 
 LOCK TABLES `cuotas` WRITE;
 /*!40000 ALTER TABLE `cuotas` DISABLE KEYS */;
+INSERT INTO `cuotas` VALUES (1,1,150.00,'Cuota Enero','Pendiente'),(2,2,150.00,'Cuota Febrero','Pendiente'),(3,3,150.00,'Cuota Marzo','Pendiente'),(4,4,150.00,'Cuota Abril','Pendiente'),(5,5,150.00,'Cuota Mayo','Pendiente'),(6,6,150.00,'Cuota Junio','Pendiente'),(7,7,150.00,'Cuota Julio','Pendiente'),(8,8,150.00,'Cuota Agosto','Pendiente'),(9,9,150.00,'Cuota Septiembre','Pendiente'),(10,10,150.00,'Cuota Octubre','Pendiente'),(11,11,150.00,'Cuota Noviembre','Pendiente');
 /*!40000 ALTER TABLE `cuotas` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
@@ -52,4 +55,4 @@ UNLOCK TABLES;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-10-22 15:32:07
+-- Dump completed on 2026-11-30 23:54:46

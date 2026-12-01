@@ -1,3 +1,5 @@
+CREATE DATABASE  IF NOT EXISTS `sigpe_db` /*!40100 DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci */ /*!80016 DEFAULT ENCRYPTION='N' */;
+USE `sigpe_db`;
 -- MySQL dump 10.13  Distrib 8.0.46, for Win64 (x86_64)
 --
 -- Host: localhost    Database: sigpe_db
@@ -32,7 +34,7 @@ CREATE TABLE `detalle_presupuesto` (
   KEY `fk_detalle_categorias` (`id_categoria_gasto`),
   CONSTRAINT `fk_detalle_categorias` FOREIGN KEY (`id_categoria_gasto`) REFERENCES `categorias_gasto` (`id_categoria_gasto`),
   CONSTRAINT `fk_detalle_presupuestos` FOREIGN KEY (`id_presupuesto`) REFERENCES `presupuestos` (`id_presupuesto`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -41,6 +43,7 @@ CREATE TABLE `detalle_presupuesto` (
 
 LOCK TABLES `detalle_presupuesto` WRITE;
 /*!40000 ALTER TABLE `detalle_presupuesto` DISABLE KEYS */;
+INSERT INTO `detalle_presupuesto` VALUES (1,1,1,1500.00),(2,1,2,1500.00);
 /*!40000 ALTER TABLE `detalle_presupuesto` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
@@ -53,4 +56,4 @@ UNLOCK TABLES;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-10-22 15:32:05
+-- Dump completed on 2026-11-30 23:54:47

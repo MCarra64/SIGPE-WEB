@@ -1,3 +1,5 @@
+CREATE DATABASE  IF NOT EXISTS `sigpe_db` /*!40100 DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci */ /*!80016 DEFAULT ENCRYPTION='N' */;
+USE `sigpe_db`;
 -- MySQL dump 10.13  Distrib 8.0.46, for Win64 (x86_64)
 --
 -- Host: localhost    Database: sigpe_db
@@ -35,7 +37,7 @@ CREATE TABLE `usuarios` (
   UNIQUE KEY `username` (`username`),
   KEY `fk_usuarios_roles` (`id_rol`),
   CONSTRAINT `fk_usuarios_roles` FOREIGN KEY (`id_rol`) REFERENCES `roles` (`id_rol`)
-) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -44,7 +46,7 @@ CREATE TABLE `usuarios` (
 
 LOCK TABLES `usuarios` WRITE;
 /*!40000 ALTER TABLE `usuarios` DISABLE KEYS */;
-INSERT INTO `usuarios` VALUES (1,1,'Moises Actualizado','Perez','moises_admin_2','$2b$10$mcKDALXTwqlyMyyG20b9tuFi0NnoUy9fMEcTnf2nXg49ESnCNVHDq','Inactivo','2026-10-22 04:02:45');
+INSERT INTO `usuarios` VALUES (1,1,'Super','Admin','admin','$2b$10$XuPyVOgQ74biLGoSAKOd8OtNkEuqTsHuqS87iVUCmJ4vfv5TnzYPW','Activo','2026-11-28 18:57:10'),(2,2,'Carlos','Tesorero','carlos_tesorero','$2b$10$XuPyVOgQ74biLGoSAKOd8OtNkEuqTsHuqS87iVUCmJ4vfv5TnzYPW','Activo','2026-11-28 18:57:10'),(3,3,'Ana','Secretaria','ana_secretaria','$2b$10$uj4d.dWMsdnP59aqHbylxupq6Ac/voILLoltjJvfeS4oYxkirZUl6','Activo','2026-11-28 18:57:10'),(4,4,'Luis','Auditor','luis_auditor','$2b$10$XuPyVOgQ74biLGoSAKOd8OtNkEuqTsHuqS87iVUCmJ4vfv5TnzYPW','Activo','2026-11-28 18:57:10');
 /*!40000 ALTER TABLE `usuarios` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
@@ -57,4 +59,4 @@ UNLOCK TABLES;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-10-22 15:32:05
+-- Dump completed on 2026-11-30 23:54:47

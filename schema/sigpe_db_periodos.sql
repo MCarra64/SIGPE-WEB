@@ -1,3 +1,5 @@
+CREATE DATABASE  IF NOT EXISTS `sigpe_db` /*!40100 DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci */ /*!80016 DEFAULT ENCRYPTION='N' */;
+USE `sigpe_db`;
 -- MySQL dump 10.13  Distrib 8.0.46, for Win64 (x86_64)
 --
 -- Host: localhost    Database: sigpe_db
@@ -29,7 +31,7 @@ CREATE TABLE `periodos` (
   `fecha_inicio` date DEFAULT NULL,
   `fecha_fin` date DEFAULT NULL,
   PRIMARY KEY (`id_periodo`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=12 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -38,6 +40,7 @@ CREATE TABLE `periodos` (
 
 LOCK TABLES `periodos` WRITE;
 /*!40000 ALTER TABLE `periodos` DISABLE KEYS */;
+INSERT INTO `periodos` VALUES (1,1,2026,'2026-01-01','2026-01-31'),(2,2,2026,'2026-02-01','2026-02-28'),(3,3,2026,'2026-03-01','2026-03-31'),(4,4,2026,'2026-04-01','2026-04-30'),(5,5,2026,'2026-05-01','2026-05-31'),(6,6,2026,'2026-06-01','2026-06-30'),(7,7,2026,'2026-07-01','2026-07-31'),(8,8,2026,'2026-08-01','2026-08-31'),(9,9,2026,'2026-09-01','2026-09-30'),(10,10,2026,'2026-10-01','2026-10-31'),(11,11,2026,'2026-11-01','2026-11-30');
 /*!40000 ALTER TABLE `periodos` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
@@ -50,4 +53,4 @@ UNLOCK TABLES;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-10-22 15:32:06
+-- Dump completed on 2026-11-30 23:54:47
