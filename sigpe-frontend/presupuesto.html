@@ -213,10 +213,9 @@
                                                 </select>
                                         </div>
 
-                                        <button id="btn-open-presupuesto"
-                                                class="flex items-center justify-center gap-2 border border-primary text-primary px-5 py-2.5 rounded-lg font-label-md text-label-md hover:bg-primary hover:text-on-primary transition-colors active:scale-95 whitespace-nowrap shadow-sm bg-surface-container-lowest">
-                                                <span class="material-symbols-outlined text-[18px]">add</span> Nuevo
-                                                Presupuesto
+                                        <button type="button" id="btn-delete-presupuesto" hidden
+                                                class="items-center justify-center gap-2 border border-error/50 text-error px-4 py-2.5 rounded-lg font-label-md text-label-md hover:bg-error-container/40 transition-colors whitespace-nowrap shadow-sm bg-surface-container-lowest">
+                                                <span class="material-symbols-outlined text-[18px]">delete</span> Eliminar año fiscal
                                         </button>
                                 </div>
                         </div>
@@ -296,6 +295,19 @@
                                                 <span>0%</span>
                                                 <span id="texto-ejecutado">0% Ejecutado</span>
                                         </div>
+                                        <div id="resumen-planificacion" class="mt-5 pt-4 border-t border-outline-variant/50">
+                                                <div class="flex items-center justify-between gap-3 mb-2">
+                                                        <div>
+                                                                <p class="text-xs text-on-surface-variant uppercase font-semibold tracking-wide">Estado de planificación</p>
+                                                                <p id="estado-planificacion" class="text-sm font-semibold text-primary mt-1">Cargando...</p>
+                                                        </div>
+                                                        <span id="conteo-categorias-planificadas" class="text-xs font-semibold text-on-surface-variant whitespace-nowrap">0 de 0 categorías</span>
+                                                </div>
+                                                <div class="w-full bg-surface-variant rounded-full h-2 overflow-hidden">
+                                                        <div id="barra-categorias-planificadas" class="bg-primary h-2 rounded-full transition-all duration-500" style="width:0%"></div>
+                                                </div>
+                                                <p id="ayuda-planificacion" class="text-xs text-on-surface-variant mt-2">La planificación anual se completa conforme se aprueban las asignaciones.</p>
+                                        </div>
                                 </div>
 
                                 <!-- Indicadores de ejecución presupuestaria -->
@@ -340,7 +352,7 @@
                                                 <h3 class="font-headline-sm text-xl font-bold text-on-surface">Desglose por Categoría</h3>
                                                 <p class="text-sm text-on-surface-variant mt-1">Asignaciones planificadas y gastos ejecutados en el año seleccionado.</p>
                                         </div>
-                                        <button type="button" id="btn-add-detalle-presupuesto" hidden
+                                        <button type="button" id="btn-add-detalle-presupuesto" hidden hidden
                                                 class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-primary text-on-primary text-sm font-semibold hover:bg-primary/90 transition-colors shadow-sm">
                                                 <span class="material-symbols-outlined text-[18px]">add</span>
                                                 Agregar categoría
@@ -351,69 +363,6 @@
                                 </div>
                         </div>
                 </main>
-        </div>
-
-        <!-- MODAL: NUEVO PRESUPUESTO -->
-        <div id="presupuesto-modal"
-                class="fixed inset-0 bg-on-surface/50 backdrop-blur-sm z-[100] hidden items-center justify-center p-4">
-                <div
-                        class="bg-surface-container-lowest rounded-xl shadow-2xl w-full max-w-2xl overflow-hidden border border-outline-variant">
-                        <div
-                                class="flex justify-between items-center p-4 border-b border-outline-variant/50 bg-surface-container-low">
-                                <h3 class="font-headline-sm text-lg font-bold text-on-surface">Crear Presupuesto Anual
-                                </h3>
-                                <button id="close-presupuesto-modal"
-                                        class="text-on-surface-variant hover:text-error p-1 rounded-full transition-colors"><span
-                                                class="material-symbols-outlined">close</span></button>
-                        </div>
-                        <form id="presupuesto-form" class="p-6 space-y-4 max-h-[75vh] overflow-y-auto">
-                                <div id="presupuesto-error"
-                                        class="hidden bg-error-container text-on-error-container p-3 rounded-lg text-sm">
-                                </div>
-
-                                <div class="grid grid-cols-2 gap-4">
-                                        <div>
-                                                <label
-                                                        class="block text-sm font-medium text-on-surface mb-1">Año</label>
-                                                <input type="number" id="pres-anio" required
-                                                        class="w-full bg-surface border border-outline-variant rounded-lg py-2 px-3 focus:ring-2 focus:ring-primary focus:outline-none">
-                                        </div>
-                                        <div>
-                                                <label class="block text-sm font-medium text-on-surface mb-1">Monto
-                                                        Total Estimado (L)</label>
-                                                <input type="number" step="0.01" id="pres-monto-total" required readonly
-                                                        class="w-full bg-surface-container-low border border-outline-variant rounded-lg py-2 px-3 font-bold text-lg focus:ring-2 focus:outline-none">
-                                        </div>
-                                </div>
-                                <div>
-                                        <label class="block text-sm font-medium text-on-surface mb-1">Descripción
-                                                (Opcional)</label>
-                                        <input type="text" id="pres-desc"
-                                                class="w-full bg-surface border border-outline-variant rounded-lg py-2 px-3 focus:ring-2 focus:ring-primary focus:outline-none">
-                                </div>
-
-                                <div class="border-t border-outline-variant/50 pt-4">
-                                        <div class="flex justify-between items-center mb-2">
-                                                <h4 class="font-medium text-on-surface">Asignación por Categoría</h4>
-                                                <button type="button" id="btn-add-categoria"
-                                                        class="text-sm text-primary hover:underline flex items-center gap-1 font-semibold"><span
-                                                                class="material-symbols-outlined text-[16px]">add</span>
-                                                        Añadir Categoría</button>
-                                        </div>
-                                        <div id="lista-asignaciones" class="space-y-2">
-                                                <!-- Se llena con JS -->
-                                        </div>
-                                </div>
-
-                                <div class="pt-4 flex justify-end gap-2 border-t border-outline-variant/50">
-                                        <button type="button" id="cancel-presupuesto-btn"
-                                                class="px-4 py-2 text-sm font-medium text-on-surface-variant hover:bg-surface-container-high rounded-lg transition-colors">Cancelar</button>
-                                        <button type="submit"
-                                                class="px-4 py-2 text-sm font-medium bg-primary text-on-primary hover:bg-primary/90 rounded-lg shadow-sm">Guardar
-                                                Presupuesto</button>
-                                </div>
-                        </form>
-                </div>
         </div>
 
         <!-- MODAL: AGREGAR / EDITAR CATEGORÍA DEL PRESUPUESTO -->
