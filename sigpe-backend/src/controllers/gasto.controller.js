@@ -15,6 +15,9 @@ export const postGasto = async (req, res) => {
   try {
     // El id_usuario viene del token (gracias al middleware)
     const id_usuario = req.usuario.id_usuario;
+    if (![1, 2].includes(Number(req.usuario?.id_rol))) {
+      return res.status(403).json({ error: 'Solo el Administrador o el Tesorero pueden registrar gastos.' });
+    }
     const { id_categoria_gasto, fecha, titular, descripcion, monto } = req.body;
 
     if (!id_categoria_gasto || !descripcion || !monto) {
@@ -52,6 +55,13 @@ export const putGasto = async (req, res) => {
   try {
     const { id } = req.params;
     const { id_categoria_gasto, fecha, titular, descripcion, monto } = req.body;
+    const idUsuario = Number(req.usuario?.id_usuario);
+    const idRol = Number(req.usuario?.id_rol);
+    const [registros] = await pool.execute('SELECT id_usuario FROM gastos WHERE id_gasto = ?', [id]);
+    if (registros.length === 0) return res.status(404).json({ error: 'Gasto no encontrado' });
+    if (idRol !== 1 && !(idRol === 2 && Number(registros[0].id_usuario) === idUsuario)) {
+      return res.status(403).json({ error: 'No tienes permiso para modificar este gasto.' });
+    }
 
     if (!id_categoria_gasto || !descripcion || !monto) {
       return res.status(400).json({ error: 'Faltan campos obligatorios' });
