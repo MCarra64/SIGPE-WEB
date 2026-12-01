@@ -70,33 +70,25 @@ export const putGasto = async (req, res) => {
 export const removeGasto = async (req, res) => {
   try {
     const { id } = req.params;
-    const { id_categoria_gasto, fecha, descripcion, monto } = req.body;
-    const idUsuarioLogueado = req.usuario.id_usuario;
-    const idRolLogueado = req.usuario.id_rol;
+    const idUsuarioLogueado = Number(req.usuario?.id_usuario);
+    const idRolLogueado = Number(req.usuario?.id_rol);
 
-    // Validar dueño
-    const [gasto] = await pool.execute('SELECT id_usuario FROM gastos WHERE id_gasto = ?', [id]);
-    if (gasto.length === 0) return res.status(404).json({ error: 'Gasto no encontrado' });
-
-    if (idRolLogueado !== 1 && gasto[0].id_usuario !== idUsuarioLogueado) {
-      return res.status(403).json({ error: 'No tienes permiso para editar este gasto' });
-    }
-
-    if (gasto.length === 0) {
+    const [registros] = await pool.execute(
+      'SELECT id_usuario FROM gastos WHERE id_gasto = ?',
+      [id]
+    );
+    if (registros.length === 0) {
       return res.status(404).json({ error: 'Gasto no encontrado' });
     }
 
-    const idCreadorGasto = gasto[0].id_usuario;
-
-    // 2. REGLA DE SEGURIDAD: Si no es Admin (Rol 1) y no es el creador, lo bloqueamos.
-    if (idRolLogueado !== 1 && idCreadorGasto !== idUsuarioLogueado) {
-      return res.status(403).json({ error: 'Acceso denegado. Solo puedes eliminar los gastos que tú registraste.' });
+    const esAdministrador = idRolLogueado === 1;
+    const esTesoreroPropietario = idRolLogueado === 2 && Number(registros[0].id_usuario) === idUsuarioLogueado;
+    if (!esAdministrador && !esTesoreroPropietario) {
+      return res.status(403).json({ error: 'Solo el Administrador o el Tesorero que registró el gasto pueden eliminarlo.' });
     }
 
-    // 3. Si pasa la validación, eliminamos
     await deleteGasto(id);
     res.json({ mensaje: 'Gasto eliminado correctamente' });
-
   } catch (error) {
     console.error(error);
     res.status(500).json({ error: 'Error interno del servidor' });
