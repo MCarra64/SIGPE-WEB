@@ -1,3 +1,4 @@
+import { pool } from '../config/db.js';
 import { 
   getAllPagos, 
   getPagoById, 
@@ -98,12 +99,24 @@ export const putPago = async (req, res) => {
 export const removePago = async (req, res) => {
   try {
     const { id } = req.params;
-    const filasAfectadas = await deletePago(id);
+    const idUsuario = Number(req.usuario?.id_usuario);
+    const idRol = Number(req.usuario?.id_rol);
 
-    if (filasAfectadas === 0) {
+    const [registros] = await pool.execute(
+      'SELECT id_usuario FROM pagos WHERE id_pago = ?',
+      [id]
+    );
+    if (registros.length === 0) {
       return res.status(404).json({ error: 'Pago no encontrado' });
     }
 
+    const esAdministrador = idRol === 1;
+    const esTesoreroPropietario = idRol === 2 && Number(registros[0].id_usuario) === idUsuario;
+    if (!esAdministrador && !esTesoreroPropietario) {
+      return res.status(403).json({ error: 'Solo el Administrador o el Tesorero que registró el pago pueden eliminarlo.' });
+    }
+
+    await deletePago(id);
     res.json({ mensaje: 'Registro de pago eliminado correctamente' });
   } catch (error) {
     console.error(error);
