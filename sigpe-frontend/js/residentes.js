@@ -478,6 +478,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         const btnPagarPerfil = document.getElementById('btn-pagar-perfil');
+        btnPagarPerfil.classList.toggle('hidden', ![1, 2].includes(Number(usuarioActual.id_rol)));
         btnPagarPerfil.dataset.idCuenta = res.id_cuenta;
         btnPagarPerfil.onclick = () => {
             window.origenPago = 'perfil';
@@ -488,6 +489,7 @@ document.addEventListener('DOMContentLoaded', () => {
         };
 
         const btnEditar = document.getElementById('btn-editar-perfil');
+        btnEditar.classList.toggle('hidden', ![1, 3].includes(Number(usuarioActual.id_rol)));
         btnEditar.onclick = () => {
             toggleModal('perfil-modal', false);
             toggleModal('editar-residente-modal', true);
