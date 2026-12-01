@@ -15,6 +15,7 @@ export const getAllPresupuestos = async () => {
 
 // Años con presupuesto, pagos o gastos registrados.
 export const getAniosDisponibles = async () => {
+  await asegurarPresupuestoDelAnioActual();
   const [rows] = await pool.execute(`
     SELECT anio FROM (
       SELECT anio FROM presupuestos
