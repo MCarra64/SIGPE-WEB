@@ -75,3 +75,35 @@ export const createPresupuesto = async (data) => {
     connection.release();
   }
 };
+
+export const getResumenGlobalYAnual = async (anio) => {
+  // 1. Tesorería Global (Histórica)
+  const [ingresosGlobales] = await pool.execute('SELECT IFNULL(SUM(monto_pagado), 0) AS total FROM pagos');
+  const [gastosGlobales] = await pool.execute('SELECT IFNULL(SUM(monto), 0) AS total FROM gastos');
+
+  // 2. Ingresos del año seleccionado
+  const [ingresosAnio] = await pool.execute('SELECT IFNULL(SUM(monto_pagado), 0) AS total FROM pagos WHERE YEAR(fecha_pago) = ?', [anio]);
+  
+  // 3. Gastos del año seleccionado agrupados por mes (para la línea de tiempo)
+  const [gastosPorMes] = await pool.execute(`
+    SELECT 
+      MONTH(fecha) AS mes,
+      SUM(monto) AS total,
+      COUNT(id_gasto) AS cantidad
+    FROM gastos 
+    WHERE YEAR(fecha) = ?
+    GROUP BY MONTH(fecha)
+  `, [anio]);
+
+  return {
+    tesoreria_global: {
+      recaudado: Number(ingresosGlobales[0].total),
+      gastado: Number(gastosGlobales[0].total),
+      saldo: Number(ingresosGlobales[0].total) - Number(gastosGlobales[0].total)
+    },
+    resumen_anual: {
+      ingresos_reales: Number(ingresosAnio[0].total),
+      gastos_por_mes: gastosPorMes
+    }
+  };
+};
