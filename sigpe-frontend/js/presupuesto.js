@@ -165,7 +165,9 @@ document.addEventListener('DOMContentLoaded', async () => {
                         <h4 class="font-body-lg text-base sm:text-body-lg text-on-surface font-semibold flex items-center gap-2"><span class="material-symbols-outlined ${estilo.color} text-[22px]">${estilo.icon}</span>${det.categoria}</h4>
                         <div class="text-left sm:text-right"><span class="font-body-md text-body-md font-semibold ${porcentaje > 100 ? 'text-error' : 'text-on-surface'} tabular-nums">${formatoLempiras(gastado)}</span><span class="font-body-sm text-body-sm text-on-surface-variant tabular-nums sm:block">/ ${formatoLempiras(asignado)}</span></div>
                     </div>
-                    <div class="w-full bg-surface-variant rounded-full h-3 overflow-hidden flex" role="img" aria-label="Gastos individuales de ${det.categoria}">${segmentos}</div>
+                    <div class="w-full bg-surface-variant rounded-full h-3 overflow-hidden" role="img" aria-label="Ejecución presupuestaria de ${det.categoria}">
+                        <div class="h-3 flex overflow-hidden rounded-full" style="width:${Math.min(porcentaje, 100)}%">${segmentos}</div>
+                    </div>
                     <div class="flex justify-between items-center mt-2 flex-wrap gap-1"><span>${porcentaje > 100 ? '<span class="font-label-sm text-label-sm text-error bg-error-container px-2 py-0.5 rounded">Presupuesto excedido</span>' : ''}</span><span class="font-label-sm text-label-sm text-on-surface-variant">${porcentaje.toFixed(0)}% Ejecutado</span></div>
                     ${filas}
                 </div>
