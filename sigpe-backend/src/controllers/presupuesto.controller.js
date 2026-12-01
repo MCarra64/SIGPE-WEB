@@ -1,5 +1,5 @@
 // src/controllers/presupuesto.controller.js
-import { getAllPresupuestos, getAniosDisponibles, getPresupuestoById, createPresupuesto, getResumenGlobalYAnual, addCategoriaPresupuesto, updateCategoriaPresupuesto, deleteCategoriaPresupuesto as eliminarCategoriaPresupuesto } from '../models/presupuesto.model.js';
+import { getAllPresupuestos, getAniosDisponibles, getPresupuestoById, deletePresupuesto, getResumenGlobalYAnual, addCategoriaPresupuesto, updateCategoriaPresupuesto, deleteCategoriaPresupuesto as eliminarCategoriaPresupuesto } from '../models/presupuesto.model.js';
 
 export const getPresupuestos = async (req, res) => {
   try {
@@ -22,15 +22,14 @@ export const getPresupuesto = async (req, res) => {
   }
 };
 
-export const postPresupuesto = async (req, res) => {
+export const deletePresupuestoAnual = async (req, res) => {
   try {
-    const idInsertado = await createPresupuesto(req.body);
-    res.status(201).json({ mensaje: 'Presupuesto creado exitosamente', id_presupuesto: idInsertado });
+    const anio = await deletePresupuesto(req.params.id);
+    res.json({ mensaje: `Planificación del año ${anio} eliminada. Los movimientos financieros se conservaron.` });
   } catch (error) {
+    if (error.code === 'PRESUPUESTO_NOT_FOUND') return res.status(404).json({ error: error.message });
+    if (error.code === 'PRESUPUESTO_ANIO_ACTUAL') return res.status(409).json({ error: error.message });
     console.error(error);
-    if (error.code === 'ER_DUP_ENTRY') {
-      return res.status(400).json({ error: 'Ya existe un presupuesto para este año' });
-    }
     res.status(500).json({ error: 'Error interno del servidor' });
   }
 };
