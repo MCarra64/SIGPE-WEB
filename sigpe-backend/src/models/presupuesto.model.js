@@ -1,8 +1,32 @@
 // src/models/presupuesto.model.js
 import { pool } from '../config/db.js';
 
-// 1. Obtener todos los presupuestos con cálculos
+// Asegura un único registro vacío para el año calendario actual.
+const asegurarPresupuestoDelAnioActual = async () => {
+  const anioActual = new Date().getFullYear();
+  const connection = await pool.getConnection();
+  const nombreBloqueo = `presupuesto_anual_${anioActual}`;
+  let bloqueoAdquirido = false;
+  try {
+    const [bloqueos] = await connection.execute('SELECT GET_LOCK(?, 10) AS adquirido', [nombreBloqueo]);
+    bloqueoAdquirido = Number(bloqueos[0]?.adquirido) === 1;
+    if (!bloqueoAdquirido) throw new Error('No se pudo asegurar la creación del presupuesto anual.');
+    const [existentes] = await connection.execute('SELECT id_presupuesto FROM presupuestos WHERE anio = ? LIMIT 1', [anioActual]);
+    if (!existentes.length) {
+      await connection.execute(
+        'INSERT INTO presupuestos (anio, descripcion, monto_total, estado) VALUES (?, ?, 0, ?)',
+        [anioActual, 'Presupuesto anual pendiente de aprobación', 'Pendiente']
+      );
+    }
+  } finally {
+    if (bloqueoAdquirido) await connection.execute('SELECT RELEASE_LOCK(?)', [nombreBloqueo]);
+    connection.release();
+  }
+};
+
+// 1. Obtener todos los presupuestos con cálculos.
 export const getAllPresupuestos = async () => {
+  await asegurarPresupuestoDelAnioActual();
   const query = `
     SELECT p.id_presupuesto, p.anio, p.descripcion, p.monto_total, p.estado,
       (SELECT IFNULL(SUM(dp.monto_asignado), 0) FROM detalle_presupuesto dp WHERE dp.id_presupuesto = p.id_presupuesto) AS total_asignado,
@@ -74,42 +98,6 @@ export const getPresupuestoById = async (id) => {
   return { ...presupuesto[0], detalles: detallesConGastos };
 };
 
-// 3. Crear un presupuesto
-export const createPresupuesto = async (data) => {
-  const { anio, descripcion, monto_total, detalles } = data;
-
-  // Iniciamos una transacción por si falla la inserción de detalles
-  const connection = await pool.getConnection();
-  try {
-    await connection.beginTransaction();
-
-    // Insertar cabecera
-    const [result] = await connection.execute(
-      'INSERT INTO presupuestos (anio, descripcion, monto_total, estado) VALUES (?, ?, ?, ?)',
-      [anio, descripcion, monto_total, 'Activo']
-    );
-    const idPresupuesto = result.insertId;
-
-    // Insertar detalles (categorías)
-    if (detalles && detalles.length > 0) {
-      const values = detalles.map(d => [idPresupuesto, d.id_categoria_gasto, d.monto_asignado]);
-      await connection.query(
-        'INSERT INTO detalle_presupuesto (id_presupuesto, id_categoria_gasto, monto_asignado) VALUES ?',
-        [values]
-      );
-    }
-
-    await connection.commit();
-    return idPresupuesto;
-
-  } catch (error) {
-    await connection.rollback();
-    throw error;
-  } finally {
-    connection.release();
-  }
-};
-
 export const getResumenGlobalYAnual = async (anio) => {
   const [ingresosHistoricos] = await pool.execute('SELECT IFNULL(SUM(monto_pagado), 0) AS total FROM pagos');
   const [gastosHistoricos] = await pool.execute('SELECT IFNULL(SUM(monto), 0) AS total FROM gastos');
@@ -136,6 +124,38 @@ export const getResumenGlobalYAnual = async (anio) => {
   };
 };
 
+
+// Elimina la planificación anual y sus asignaciones, sin tocar pagos ni gastos.
+export const deletePresupuesto = async (idPresupuesto) => {
+  const anioActual = new Date().getFullYear();
+  const connection = await pool.getConnection();
+  try {
+    await connection.beginTransaction();
+    const [presupuestos] = await connection.execute(
+      'SELECT id_presupuesto, anio FROM presupuestos WHERE id_presupuesto = ? FOR UPDATE',
+      [idPresupuesto]
+    );
+    if (!presupuestos.length) {
+      const error = new Error('Presupuesto no encontrado');
+      error.code = 'PRESUPUESTO_NOT_FOUND';
+      throw error;
+    }
+    if (Number(presupuestos[0].anio) === anioActual) {
+      const error = new Error('El presupuesto del año en curso se genera automáticamente y no puede eliminarse.');
+      error.code = 'PRESUPUESTO_ANIO_ACTUAL';
+      throw error;
+    }
+    await connection.execute('DELETE FROM detalle_presupuesto WHERE id_presupuesto = ?', [idPresupuesto]);
+    await connection.execute('DELETE FROM presupuestos WHERE id_presupuesto = ?', [idPresupuesto]);
+    await connection.commit();
+    return Number(presupuestos[0].anio);
+  } catch (error) {
+    await connection.rollback();
+    throw error;
+  } finally {
+    connection.release();
+  }
+};
 
 // Recalcula el monto total del presupuesto a partir de sus asignaciones.
 const recalcularMontoPresupuesto = async (connection, idPresupuesto) => {
