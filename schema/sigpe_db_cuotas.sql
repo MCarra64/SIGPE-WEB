@@ -42,7 +42,7 @@ CREATE TABLE `cuotas` (
 
 LOCK TABLES `cuotas` WRITE;
 /*!40000 ALTER TABLE `cuotas` DISABLE KEYS */;
-INSERT INTO `cuotas` VALUES (1,1,150.00,'Cuota Enero','Pendiente'),(2,2,150.00,'Cuota Febrero','Pendiente'),(3,3,150.00,'Cuota Marzo','Pendiente'),(4,4,150.00,'Cuota Abril','Pendiente'),(5,5,150.00,'Cuota Mayo','Pendiente'),(6,6,150.00,'Cuota Junio','Pendiente'),(7,7,150.00,'Cuota Julio','Pendiente'),(8,8,150.00,'Cuota Agosto','Pendiente'),(9,9,150.00,'Cuota Septiembre','Pendiente'),(10,10,150.00,'Cuota Octubre','Pendiente'),(11,11,150.00,'Cuota Noviembre','Pendiente');
+INSERT INTO `cuotas` VALUES (1,1,500.00,'Cuota Enero','Pendiente'),(2,2,500.00,'Cuota Febrero','Pendiente'),(3,3,500.00,'Cuota Marzo','Pendiente'),(4,4,500.00,'Cuota Abril','Pendiente'),(5,5,500.00,'Cuota Mayo','Pendiente'),(6,6,500.00,'Cuota Junio','Pendiente'),(7,7,500.00,'Cuota Julio','Pendiente'),(8,8,500.00,'Cuota Agosto','Pendiente'),(9,9,500.00,'Cuota Septiembre','Pendiente'),(10,10,500.00,'Cuota Octubre','Pendiente'),(11,11,500.00,'Cuota Noviembre','Pendiente');
 /*!40000 ALTER TABLE `cuotas` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
