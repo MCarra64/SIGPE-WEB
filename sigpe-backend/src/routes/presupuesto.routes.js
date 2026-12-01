@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { getPresupuestos, getPresupuesto, postPresupuesto, getResumen, getAnios, postCategoriaPresupuesto, putCategoriaPresupuesto, deleteCategoriaPresupuesto } from '../controllers/presupuesto.controller.js';
+import { getPresupuestos, getPresupuesto, deletePresupuestoAnual, getResumen, getAnios, postCategoriaPresupuesto, putCategoriaPresupuesto, deleteCategoriaPresupuesto } from '../controllers/presupuesto.controller.js';
 import { verificarToken, soloAdministrador } from '../middlewares/auth.middleware.js';
 
 const router = Router();
@@ -11,6 +11,6 @@ router.delete('/:id/detalles/:idDetalle', verificarToken, soloAdministrador, del
 router.get('/resumen/:anio', verificarToken, getResumen);
 router.get('/', verificarToken, getPresupuestos);
 router.get('/:id', verificarToken, getPresupuesto);
-router.post('/', verificarToken, soloAdministrador, postPresupuesto);
+router.delete('/:id', verificarToken, soloAdministrador, deletePresupuestoAnual);
 
 export default router;
