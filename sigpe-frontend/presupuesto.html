@@ -189,7 +189,7 @@
                 </header>
 
                 <main
-                        class="flex-1 p-4 md:p-lg space-y-6 md:space-y-8 bg-[#F8FAFC] overflow-y-auto w-full max-w-[1600px] mx-auto">
+                        class="flex-1 p-4 md:p-lg space-y-6 md:space-y-8 bg-[#F8FAFC] overflow-y-auto w-full">
                         <!-- Page Header -->
                         <div
                                 class="flex flex-col lg:flex-row justify-between items-start lg:items-center mb-6 sm:mb-8 gap-4">
@@ -327,8 +327,17 @@
                         <!-- FILA 4: DESGLOSE POR CATEGORÍA -->
                         <div
                                 class="bg-surface-container-lowest rounded-xl shadow-[0_4px_12px_rgba(0,119,194,0.05)] p-5 md:p-6 border border-outline-variant/30 w-full mt-8">
-                                <h3 class="font-headline-sm text-xl font-bold text-on-surface mb-6">Desglose por
-                                        Categoría</h3>
+                                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
+                                        <div>
+                                                <h3 class="font-headline-sm text-xl font-bold text-on-surface">Desglose por Categoría</h3>
+                                                <p class="text-sm text-on-surface-variant mt-1">Asignaciones planificadas y gastos ejecutados en el año seleccionado.</p>
+                                        </div>
+                                        <button type="button" id="btn-add-detalle-presupuesto"
+                                                class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-primary text-on-primary text-sm font-semibold hover:bg-primary/90 transition-colors shadow-sm">
+                                                <span class="material-symbols-outlined text-[18px]">add</span>
+                                                Agregar categoría
+                                        </button>
+                                </div>
                                 <div id="lista-categorias-presupuesto" class="space-y-6">
                                         <!-- Se llena con JS -->
                                 </div>
@@ -394,6 +403,44 @@
                                         <button type="submit"
                                                 class="px-4 py-2 text-sm font-medium bg-primary text-on-primary hover:bg-primary/90 rounded-lg shadow-sm">Guardar
                                                 Presupuesto</button>
+                                </div>
+                        </form>
+                </div>
+        </div>
+
+        <!-- MODAL: AGREGAR / EDITAR CATEGORÍA DEL PRESUPUESTO -->
+        <div id="linea-presupuesto-modal"
+                class="fixed inset-0 bg-on-surface/50 backdrop-blur-sm z-[110] hidden items-center justify-center p-4">
+                <div class="bg-surface-container-lowest rounded-xl shadow-2xl w-full max-w-lg overflow-hidden border border-outline-variant">
+                        <div class="flex justify-between items-center p-4 border-b border-outline-variant/50 bg-surface-container-low">
+                                <div>
+                                        <h3 id="linea-modal-title" class="font-headline-sm text-lg font-bold text-on-surface">Agregar categoría</h3>
+                                        <p class="text-xs text-on-surface-variant mt-1">Define la categoría y el monto asignado para este año.</p>
+                                </div>
+                                <button type="button" id="close-linea-modal" aria-label="Cerrar"
+                                        class="text-on-surface-variant hover:text-error p-1 rounded-full transition-colors">
+                                        <span class="material-symbols-outlined">close</span>
+                                </button>
+                        </div>
+                        <form id="linea-presupuesto-form" class="p-5 space-y-4">
+                                <div id="linea-presupuesto-error" class="hidden bg-error-container text-on-error-container p-3 rounded-lg text-sm"></div>
+                                <div>
+                                        <label for="linea-categoria" class="block text-sm font-medium text-on-surface mb-1">Categoría</label>
+                                        <select id="linea-categoria" required
+                                                class="w-full bg-surface border border-outline-variant rounded-lg py-2 px-3 focus:ring-2 focus:ring-primary focus:outline-none">
+                                                <option value="">Seleccione una categoría...</option>
+                                        </select>
+                                </div>
+                                <div>
+                                        <label for="linea-monto" class="block text-sm font-medium text-on-surface mb-1">Monto asignado (L)</label>
+                                        <input type="number" id="linea-monto" min="0.01" step="0.01" required
+                                                class="w-full bg-surface border border-outline-variant rounded-lg py-2 px-3 focus:ring-2 focus:ring-primary focus:outline-none">
+                                </div>
+                                <div class="pt-3 flex justify-end gap-2 border-t border-outline-variant/50">
+                                        <button type="button" id="cancel-linea-modal"
+                                                class="px-4 py-2 text-sm font-medium text-on-surface-variant hover:bg-surface-container-high rounded-lg transition-colors">Cancelar</button>
+                                        <button type="submit" id="save-linea-presupuesto"
+                                                class="px-4 py-2 text-sm font-medium bg-primary text-on-primary hover:bg-primary/90 rounded-lg shadow-sm">Guardar asignación</button>
                                 </div>
                         </form>
                 </div>
