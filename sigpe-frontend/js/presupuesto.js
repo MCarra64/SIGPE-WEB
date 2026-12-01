@@ -19,9 +19,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     const kpiEjecutado = document.getElementById('kpi-ejecutado');
     const barraEjecutado = document.getElementById('barra-ejecutado');
     const textoEjecutado = document.getElementById('texto-ejecutado');
-    const anioIngresos = document.getElementById('anio-ingresos');
-    const anioGastos = document.getElementById('anio-gastos');
-    const mensajeRentabilidad = document.getElementById('mensaje-rentabilidad');
     const listaCategorias = document.getElementById('lista-categorias-presupuesto');
     const btnAddDetalle = document.getElementById('btn-add-detalle-presupuesto');
     let presupuestoSeleccionadoId = null;
@@ -90,23 +87,6 @@ document.addEventListener('DOMContentLoaded', async () => {
             globalGastado.textContent = formatoLempiras(data.tesoreria_global.gastado);
             globalSaldo.textContent = formatoLempiras(data.tesoreria_global.saldo);
 
-            const ingresos = Number(data.resumen_anual.ingresos_reales || 0);
-            const gastos = Number(data.resumen_anual.gastos_reales || 0);
-            const diferencia = ingresos - gastos;
-            anioIngresos.textContent = formatoLempiras(ingresos);
-            anioGastos.textContent = formatoLempiras(gastos);
-
-            if (diferencia > 0) {
-                mensajeRentabilidad.className = 'mt-2 rounded-lg p-3 text-sm font-semibold bg-secondary-container/40 text-secondary';
-                mensajeRentabilidad.innerHTML = `<span class="block text-xs uppercase tracking-wide">Superávit del año</span><span class="block text-xl mt-1">${formatoLempiras(diferencia)}</span><span class="block text-xs font-normal mt-1">Los ingresos superaron a los gastos.</span>`;
-            } else if (diferencia < 0) {
-                mensajeRentabilidad.className = 'mt-2 rounded-lg p-3 text-sm font-semibold bg-error-container/40 text-error';
-                mensajeRentabilidad.innerHTML = `<span class="block text-xs uppercase tracking-wide">Déficit del año</span><span class="block text-xl mt-1">${formatoLempiras(Math.abs(diferencia))}</span><span class="block text-xs font-normal mt-1">Los gastos superaron a los ingresos.</span>`;
-            } else {
-                mensajeRentabilidad.className = 'mt-2 rounded-lg p-3 text-sm font-semibold bg-surface-container-high text-on-surface';
-                mensajeRentabilidad.innerHTML = '<span class="block text-xs uppercase tracking-wide">Balance equilibrado</span><span class="block text-xl mt-1">L 0.00</span><span class="block text-xs font-normal mt-1">Los ingresos y gastos son iguales.</span>';
-            }
-
             const presupuesto = presupuestosGlobales.find(p => Number(p.anio) === Number(anio));
             if (presupuesto) {
                 presupuestoSeleccionadoId = Number(presupuesto.id_presupuesto);
@@ -120,11 +100,36 @@ document.addEventListener('DOMContentLoaded', async () => {
                 kpiEjecutado.textContent = formatoLempiras(0);
                 barraEjecutado.style.width = '0%';
                 textoEjecutado.textContent = 'No planificado';
+                renderizarIndicadores([], 0, 0, false);
                 listaCategorias.innerHTML = '<p class="text-center py-4 text-on-surface-variant">No hay presupuesto planificado para este año. Se muestran los datos financieros disponibles del período.</p>';
             }
         } catch (error) {
             console.error('Error mostrando resumen:', error);
         }
+    };
+
+    const renderizarIndicadores = (detalles, total, ejecutado, hayPresupuesto = true) => {
+        const disponibleEl = document.getElementById('indicador-disponible');
+        const excedidasEl = document.getElementById('indicador-excedidas');
+        const gastosEl = document.getElementById('indicador-gastos');
+        const sinGastoEl = document.getElementById('indicador-sin-gasto');
+        const categoriaMayorEl = document.getElementById('indicador-categoria-mayor');
+        const totalGastos = detalles.reduce((sum, detalle) => sum + (Array.isArray(detalle.gastos) ? detalle.gastos.length : 0), 0);
+        const excedidas = detalles.filter(detalle => Number(detalle.gasto_real || 0) > Number(detalle.monto_asignado || 0));
+        const sinGasto = detalles.filter(detalle => Number(detalle.gasto_real || 0) === 0);
+        const categoriaMayor = [...detalles].sort((a, b) => Number(b.gasto_real || 0) - Number(a.gasto_real || 0))[0];
+
+        disponibleEl.textContent = hayPresupuesto ? formatoLempiras(total - ejecutado) : 'Sin planificar';
+        disponibleEl.className = hayPresupuesto
+            ? `font-headline-sm text-lg font-bold mt-1 ${total - ejecutado < 0 ? 'text-error' : 'text-secondary'}`
+            : 'font-headline-sm text-lg font-bold text-on-surface-variant mt-1';
+        excedidasEl.textContent = hayPresupuesto ? String(excedidas.length) : '—';
+        excedidasEl.className = `font-headline-sm text-lg font-bold mt-1 ${excedidas.length ? 'text-error' : 'text-on-surface'}`;
+        gastosEl.textContent = hayPresupuesto ? String(totalGastos) : '—';
+        sinGastoEl.textContent = hayPresupuesto ? String(sinGasto.length) : '—';
+        categoriaMayorEl.textContent = hayPresupuesto && categoriaMayor && Number(categoriaMayor.gasto_real) > 0
+            ? `${categoriaMayor.categoria} · ${formatoLempiras(categoriaMayor.gasto_real)}`
+            : (hayPresupuesto ? 'Todavía no hay gastos' : 'No hay presupuesto para comparar');
     };
 
     const mostrarPresupuesto = async id => {
@@ -148,11 +153,16 @@ document.addEventListener('DOMContentLoaded', async () => {
                 ? 'bg-error h-3 rounded-full transition-all duration-500'
                 : 'bg-tertiary-container h-3 rounded-full transition-all duration-500';
             textoEjecutado.textContent = `${porcentaje.toFixed(0)}% Ejecutado`;
+            renderizarIndicadores(detalles, total, ejecutado, true);
             renderizarCategorias(detalles);
         } catch (error) {
             console.error('Error mostrando presupuesto:', error);
         }
     };
+
+    const escaparHTML = valor => String(valor ?? '').replace(/[&<>"']/g, caracter => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    })[caracter]);
 
     const renderizarCategorias = detalles => {
         listaCategorias.innerHTML = '';
@@ -160,15 +170,13 @@ document.addEventListener('DOMContentLoaded', async () => {
             listaCategorias.innerHTML = '<div class="text-center py-8 text-on-surface-variant"><span class="material-symbols-outlined text-4xl mb-2 opacity-50">inbox</span><p>No hay asignaciones en este presupuesto.</p></div>';
             return;
         }
-
         const getIcono = nombre => {
-            const n = nombre.toLowerCase();
+            const n = String(nombre || '').toLowerCase();
             if (n.includes('mantenimiento') || n.includes('reparacion')) return { icon: 'plumbing', color: 'text-primary' };
             if (n.includes('energ') || n.includes('luz')) return { icon: 'bolt', color: 'text-tertiary' };
             if (n.includes('admin') || n.includes('personal')) return { icon: 'admin_panel_settings', color: 'text-secondary' };
             return { icon: 'category', color: 'text-outline' };
         };
-
         detalles.forEach(det => {
             const asignado = Number(det.monto_asignado || 0);
             const gastado = Number(det.gasto_real || 0);
@@ -180,21 +188,31 @@ document.addEventListener('DOMContentLoaded', async () => {
                 const ancho = gastado > 0 ? monto / gastado * 100 : 0;
                 const nombre = String(gasto.titular || gasto.descripcion || 'Gasto sin descripción');
                 const fecha = gasto.fecha ? new Date(gasto.fecha).toLocaleDateString('es-HN') : 'Fecha no disponible';
-                const title = `${nombre} | ${fecha} | ${formatoLempiras(monto)}`;
-                const seguro = title.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-                return `<div class="h-3 ${porcentaje > 100 ? 'bg-error' : 'bg-primary'} border-r border-white/70" style="width:${ancho}%" title="${seguro}"></div>`;
+                const title = escaparHTML(`${nombre} | ${fecha} | ${formatoLempiras(monto)}`);
+                return `<div class="h-3 ${porcentaje > 100 ? 'bg-error' : 'bg-primary'} border-r border-white/70" style="width:${ancho}%" title="${title}"></div>`;
             }).join('');
-
-            const filas = gastos.length ? `<div class="mt-3 space-y-1.5">${gastos.map(gasto => {
-                const nombre = gasto.titular || gasto.descripcion || 'Gasto sin descripción';
-                const fecha = gasto.fecha ? new Date(gasto.fecha).toLocaleDateString('es-HN') : 'Fecha no disponible';
-                return `<div class="flex justify-between items-start gap-3 text-xs text-on-surface-variant"><span class="min-w-0"><span class="font-medium text-on-surface">${nombre}</span><span class="ml-2">${fecha}</span></span><span class="font-semibold whitespace-nowrap">${formatoLempiras(gasto.monto)}</span></div>`;
-            }).join('')}</div>` : '<p class="mt-2 text-xs text-on-surface-variant">Todavía no hay gastos registrados en esta categoría.</p>';
-
+            const filas = gastos.length ? `
+                <details class="mt-3 group">
+                    <summary class="flex items-center justify-between gap-3 cursor-pointer list-none rounded-lg bg-surface-container-low hover:bg-surface-container-high px-3 py-2 text-xs font-semibold text-primary transition-colors">
+                        <span class="flex items-center gap-2"><span class="material-symbols-outlined text-[17px] group-open:rotate-90 transition-transform">chevron_right</span>Ver ${gastos.length} ${gastos.length === 1 ? 'gasto registrado' : 'gastos registrados'}</span>
+                        <span class="text-on-surface-variant font-medium">Mostrar detalle</span>
+                    </summary>
+                    <div class="mt-2 space-y-1.5">
+                        ${gastos.map(gasto => {
+                            const nombre = escaparHTML(gasto.titular || gasto.descripcion || 'Gasto sin descripción');
+                            const fecha = gasto.fecha ? new Date(gasto.fecha).toLocaleDateString('es-HN') : 'Fecha no disponible';
+                            const idGasto = Number(gasto.id_gasto);
+                            return `<a href="gastos.html?gasto=${encodeURIComponent(idGasto)}" class="flex justify-between items-center gap-3 rounded-lg border border-transparent hover:border-primary/20 hover:bg-primary/5 px-3 py-2 text-xs text-on-surface-variant transition-colors" title="Abrir detalle del gasto en el módulo Gastos">
+                                <span class="min-w-0 flex items-center gap-2"><span class="material-symbols-outlined text-[16px] text-primary">open_in_new</span><span class="min-w-0"><span class="block font-semibold text-on-surface truncate">${nombre}</span><span class="block text-on-surface-variant">${escaparHTML(fecha)}</span></span></span>
+                                <span class="font-semibold whitespace-nowrap text-on-surface">${formatoLempiras(gasto.monto)}</span>
+                            </a>`;
+                        }).join('')}
+                    </div>
+                </details>` : '<p class="mt-3 text-xs text-on-surface-variant">Todavía no hay gastos registrados en esta categoría.</p>';
             listaCategorias.insertAdjacentHTML('beforeend', `
                 <div class="rounded-lg border border-outline-variant/40 p-4">
                     <div class="flex flex-col sm:flex-row sm:justify-between sm:items-end gap-1 mb-3">
-                        <h4 class="font-body-lg text-base sm:text-body-lg text-on-surface font-semibold flex items-center gap-2"><span class="material-symbols-outlined ${estilo.color} text-[22px]">${estilo.icon}</span>${det.categoria}</h4>
+                        <h4 class="font-body-lg text-base sm:text-body-lg text-on-surface font-semibold flex items-center gap-2"><span class="material-symbols-outlined ${estilo.color} text-[22px]">${estilo.icon}</span>${escaparHTML(det.categoria)}</h4>
                         <div class="flex items-center justify-between sm:justify-end gap-3">
                             <div class="text-left sm:text-right"><span class="font-body-md text-body-md font-semibold ${porcentaje > 100 ? 'text-error' : 'text-on-surface'} tabular-nums">${formatoLempiras(gastado)}</span><span class="font-body-sm text-body-sm text-on-surface-variant tabular-nums sm:block">/ ${formatoLempiras(asignado)}</span></div>
                             ${esAdministrador
@@ -205,13 +223,12 @@ document.addEventListener('DOMContentLoaded', async () => {
                                 : `<span class="inline-flex items-center gap-1 text-xs text-on-surface-variant bg-surface-container-high px-2 py-1 rounded-md" title="Permiso de solo lectura"><span class="material-symbols-outlined text-[15px]">lock</span></span>`}
                         </div>
                     </div>
-                    <div class="w-full bg-surface-variant rounded-full h-3 overflow-hidden" role="img" aria-label="Ejecución presupuestaria de ${det.categoria}">
+                    <div class="w-full bg-surface-variant rounded-full h-3 overflow-hidden" role="img" aria-label="Ejecución presupuestaria de ${escaparHTML(det.categoria)}">
                         <div class="h-3 flex overflow-hidden rounded-full" style="width:${Math.min(porcentaje, 100)}%">${segmentos}</div>
                     </div>
                     <div class="flex justify-between items-center mt-2 flex-wrap gap-1"><span>${porcentaje > 100 ? '<span class="font-label-sm text-label-sm text-error bg-error-container px-2 py-0.5 rounded">Presupuesto excedido</span>' : ''}</span><span class="font-label-sm text-label-sm text-on-surface-variant">${porcentaje.toFixed(0)}% Ejecutado</span></div>
                     ${filas}
-                </div>
-            `);
+                </div>`);
         });
     };
 
