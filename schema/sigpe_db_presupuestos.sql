@@ -30,7 +30,8 @@ CREATE TABLE `presupuestos` (
   `descripcion` text,
   `monto_total` decimal(12,2) DEFAULT '0.00',
   `estado` varchar(20) DEFAULT 'Activo',
-  PRIMARY KEY (`id_presupuesto`)
+  PRIMARY KEY (`id_presupuesto`),
+  UNIQUE KEY `uq_presupuestos_anio` (`anio`)
 ) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
