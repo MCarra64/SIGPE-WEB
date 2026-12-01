@@ -54,6 +54,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
 
     const morosos = data.morosos || [];
+    const deudaPendiente = morosos.reduce((total, cuenta) => total + Number(cuenta.deuda_total || 0), 0);
+    document.getElementById('rep-deuda').textContent = formatoLempiras(deudaPendiente);
+    document.getElementById('rep-cuentas-deuda').textContent = `${morosos.length} cuentas con saldo pendiente`;
     document.getElementById('rep-morosos-total').textContent = `${morosos.length} cuentas`;
     document.getElementById('rep-morosos').innerHTML = morosos.length ? morosos.map(x => `
       <tr>
