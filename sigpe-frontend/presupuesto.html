@@ -222,7 +222,7 @@
                         </div>
 
                         <!-- FILA 1: TESORERÍA GLOBAL -->
-                        <h3 class="font-headline-sm text-lg font-bold text-on-surface mt-8">Tesorería Global (Histórico)
+                        <h3 class="font-headline-sm text-lg font-bold text-on-surface mt-8">Tesorería del Año y Saldo Histórico
                         </h3>
                         <div class="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
                                 <div
@@ -298,53 +298,29 @@
                                         </div>
                                 </div>
 
-                                <!-- Rentabilidad del Año -->
-                                <div
-                                        class="bg-surface-container-lowest rounded-xl p-5 border border-outline-variant/30 shadow-sm flex flex-col justify-between">
-                                        <div>
-                                                <p
-                                                        class="font-label-md text-label-md text-on-surface-variant uppercase mb-1">
-                                                        Rentabilidad del Año (Ingresos vs Gastos)</p>
-                                                <div class="flex items-center gap-4 mt-2">
-                                                        <div>
-                                                                <p class="text-xs text-secondary font-medium">Ingresos
-                                                                </p>
-                                                                <h3 id="anio-ingresos"
-                                                                        class="font-headline-sm text-xl font-bold text-secondary">
-                                                                        L 0.00</h3>
-                                                        </div>
-                                                        <span
-                                                                class="material-symbols-outlined text-on-surface-variant">compare_arrows</span>
-                                                        <div>
-                                                                <p class="text-xs text-error font-medium">Gastos</p>
-                                                                <h3 id="anio-gastos"
-                                                                        class="font-headline-sm text-xl font-bold text-error">
-                                                                        L 0.00</h3>
-                                                        </div>
+                                <!-- Resultado financiero anual -->
+                                <div class="bg-surface-container-lowest rounded-xl p-5 border border-outline-variant/30 shadow-sm flex flex-col">
+                                        <div class="flex items-start justify-between gap-3">
+                                                <div>
+                                                        <p class="font-label-md text-label-md text-on-surface-variant uppercase mb-1">Resultado financiero del año</p>
+                                                        <p class="text-sm text-on-surface-variant">Ingresos recibidos frente a gastos registrados</p>
+                                                </div>
+                                                <span class="material-symbols-outlined text-primary bg-primary/10 p-2 rounded-lg">monitoring</span>
+                                        </div>
+                                        <div class="grid grid-cols-2 gap-4 mt-5">
+                                                <div class="rounded-lg bg-secondary/5 border border-secondary/15 p-3">
+                                                        <p class="text-xs text-secondary font-semibold uppercase tracking-wide">Ingresos</p>
+                                                        <h3 id="anio-ingresos" class="font-headline-sm text-xl font-bold text-secondary mt-1">L 0.00</h3>
+                                                </div>
+                                                <div class="rounded-lg bg-error/5 border border-error/15 p-3">
+                                                        <p class="text-xs text-error font-semibold uppercase tracking-wide">Gastos</p>
+                                                        <h3 id="anio-gastos" class="font-headline-sm text-xl font-bold text-error mt-1">L 0.00</h3>
                                                 </div>
                                         </div>
-                                        <div id="mensaje-rentabilidad"
-                                                class="mt-4 p-2 rounded-lg text-center text-sm font-medium bg-surface-container-high text-on-surface">
-                                                Calculando...
+                                        <div class="mt-4 pt-4 border-t border-outline-variant/50">
+                                                <p class="text-xs text-on-surface-variant uppercase font-semibold tracking-wide">Diferencia neta</p>
+                                                <div id="mensaje-rentabilidad" class="mt-2 rounded-lg p-3 text-sm font-semibold bg-surface-container-high text-on-surface">Calculando...</div>
                                         </div>
-                                </div>
-                        </div>
-
-                        <!-- FILA 3: LÍNEA DE TIEMPO DE GASTOS -->
-                        <div
-                                class="bg-surface-container-lowest rounded-xl shadow-[0_4px_12px_rgba(0,119,194,0.05)] p-5 md:p-6 border border-outline-variant/30 w-full mt-8">
-                                <div class="flex justify-between items-center mb-6">
-                                        <div>
-                                                <h3 class="font-headline-sm text-xl font-bold text-on-surface">Línea de
-                                                        Tiempo de Gastos</h3>
-                                                <p class="text-sm text-on-surface-variant">Haz clic en un mes para ver
-                                                        el detalle de los gastos.</p>
-                                        </div>
-                                </div>
-
-                                <div class="relative w-full h-16 bg-surface-container-low rounded-lg flex overflow-hidden"
-                                        id="timeline-container">
-                                        <!-- Se llena con JS (12 bloques) -->
                                 </div>
                         </div>
 
