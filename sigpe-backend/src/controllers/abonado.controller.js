@@ -37,6 +37,9 @@ export const getAbonado = async (req, res) => {
 
 export const postAbonado = async (req, res) => {
   try {
+    if (![1, 3].includes(Number(req.usuario?.id_rol))) {
+      return res.status(403).json({ error: 'Solo el Administrador o el Secretario pueden registrar abonados.' });
+    }
     const { nombres, apellidos, telefono, direccion, mes_inicio, anio_inicio } = req.body;
 
     if (!nombres || !apellidos) {
@@ -107,6 +110,9 @@ export const postAbonado = async (req, res) => {
 
 export const putAbonado = async (req, res) => {
   try {
+    if (![1, 3].includes(Number(req.usuario?.id_rol))) {
+      return res.status(403).json({ error: 'Solo el Administrador o el Secretario pueden modificar abonados.' });
+    }
     const { id } = req.params;
     const { nombres, apellidos, telefono, direccion } = req.body;
 
