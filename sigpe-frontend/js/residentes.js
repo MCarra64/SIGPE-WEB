@@ -1040,16 +1040,41 @@ window.abrirPerfilUsuario = (id_usuario) => {
 
             // Llenar tabla gastos
             const tGastos = document.getElementById('pu-tbody-gastos');
-            tGastos.innerHTML = data.gastos.length === 0 ? '<tr><td colspan="3" class="text-center py-2 text-on-surface-variant">No hay gastos.</td></tr>' : '';
+            const usuarioSesion = JSON.parse(localStorage.getItem('usuario') || '{}');
+            const puedeEliminarMovimientos = Number(usuarioSesion.id_rol) === 1 || Number(usuarioSesion.id_rol) === 2;
+            tGastos.innerHTML = data.gastos.length === 0 ? '<tr><td colspan="4" class="text-center py-2 text-on-surface-variant">No hay gastos.</td></tr>' : '';
             data.gastos.forEach(g => {
-                tGastos.innerHTML += `<tr class="border-b border-outline-variant/30"><td class="py-2 px-3">${new Date(g.fecha).toLocaleDateString()}</td><td class="py-2 px-3 truncate max-w-[200px]">${g.titular}</td><td class="py-2 px-3 text-right text-error">L ${Number(g.monto).toFixed(2)}</td></tr>`;
+                const puedeEliminar = puedeEliminarMovimientos && (Number(usuarioSesion.id_rol) === 1 || Number(g.id_usuario) === Number(usuarioSesion.id_usuario));
+                tGastos.innerHTML += `<tr class="border-b border-outline-variant/30"><td class="py-2 px-3">${new Date(g.fecha).toLocaleDateString()}</td><td class="py-2 px-3 truncate max-w-[200px]">${g.titular || g.descripcion || '—'}</td><td class="py-2 px-3 text-right text-error">L ${Number(g.monto).toFixed(2)}</td><td class="py-2 px-3 text-right">${puedeEliminar ? `<button class="text-error hover:underline" data-user-delete="gasto" data-id="${g.id_gasto}">Eliminar</button>` : '—'}</td></tr>`;
             });
 
             // Llenar tabla pagos
             const tPagos = document.getElementById('pu-tbody-pagos');
-            tPagos.innerHTML = data.pagos.length === 0 ? '<tr><td colspan="3" class="text-center py-2 text-on-surface-variant">No hay pagos.</td></tr>' : '';
+            tPagos.innerHTML = data.pagos.length === 0 ? '<tr><td colspan="4" class="text-center py-2 text-on-surface-variant">No hay pagos.</td></tr>' : '';
             data.pagos.forEach(p => {
-                tPagos.innerHTML += `<tr class="border-b border-outline-variant/30"><td class="py-2 px-3">${new Date(p.fecha_pago).toLocaleDateString()}</td><td class="py-2 px-3">${p.numero_recibo}</td><td class="py-2 px-3 text-right text-secondary">L ${Number(p.monto_pagado).toFixed(2)}</td></tr>`;
+                const puedeEliminar = puedeEliminarMovimientos && (Number(usuarioSesion.id_rol) === 1 || Number(p.id_usuario) === Number(usuarioSesion.id_usuario));
+                tPagos.innerHTML += `<tr class="border-b border-outline-variant/30"><td class="py-2 px-3">${new Date(p.fecha_pago).toLocaleDateString()}</td><td class="py-2 px-3">${p.numero_recibo || '—'}</td><td class="py-2 px-3 text-right text-secondary">L ${Number(p.monto_pagado).toFixed(2)}</td><td class="py-2 px-3 text-right">${puedeEliminar ? `<button class="text-error hover:underline" data-user-delete="pago" data-id="${p.id_pago}">Eliminar</button>` : '—'}</td></tr>`;
+            });
+
+            [tGastos, tPagos].forEach(tabla => {
+                tabla.querySelectorAll('[data-user-delete]').forEach(boton => {
+                    boton.addEventListener('click', async () => {
+                        const tipo = boton.dataset.userDelete;
+                        const id = boton.dataset.id;
+                        if (!confirm(`¿Eliminar este ${tipo}? Esta acción no se puede deshacer.`)) return;
+                        try {
+                            const respuesta = await fetch(`http://localhost:4000/api/${tipo === 'pago' ? 'pagos' : 'gastos'}/${id}`, {
+                                method: 'DELETE',
+                                headers: { 'Authorization': `Bearer ${token}` }
+                            });
+                            const resultado = await respuesta.json();
+                            if (!respuesta.ok) throw new Error(resultado.error || 'No se pudo eliminar el registro');
+                            window.abrirPerfilUsuario(id_usuario);
+                        } catch (error) {
+                            alert(error.message);
+                        }
+                    });
+                });
             });
         })
         .catch(err => {
