@@ -72,7 +72,7 @@ export const getDetallePagosHoy = async () => {
 
 export const getReporteMorosos = async () => {
   const query = `
-    SELECT 
+    SELECT
       a.id_abonado,
       CONCAT(a.nombres, ' ', a.apellidos) AS nombre_abonado,
       a.telefono,
@@ -81,14 +81,23 @@ export const getReporteMorosos = async () => {
       p.id_periodo,
       p.mes AS periodo_mes,
       p.anio AS periodo_anio,
-      c.monto AS monto_debido
+      GREATEST(c.monto - IFNULL(pg.total_pagado, 0), 0) AS monto_debido
     FROM cuentas_servicio cs
     INNER JOIN abonados a ON cs.id_abonado = a.id_abonado
-    CROSS JOIN periodos p
+    INNER JOIN periodos p
+      ON (p.anio > YEAR(cs.fecha_inicio)
+          OR (p.anio = YEAR(cs.fecha_inicio) AND p.mes >= MONTH(cs.fecha_inicio)))
     INNER JOIN cuotas c ON c.id_periodo = p.id_periodo
-    LEFT JOIN pagos pg ON pg.id_cuenta = cs.id_cuenta AND pg.id_periodo = p.id_periodo
-    WHERE pg.id_pago IS NULL 
-      AND cs.estado = 'Activo'
+    LEFT JOIN (
+      SELECT id_cuenta, id_periodo, SUM(monto_pagado) AS total_pagado
+      FROM pagos
+      GROUP BY id_cuenta, id_periodo
+    ) pg ON pg.id_cuenta = cs.id_cuenta AND pg.id_periodo = p.id_periodo
+    WHERE cs.estado = 'Activo'
+      AND a.estado = 'Activo'
+      AND (p.anio < YEAR(CURRENT_DATE())
+           OR (p.anio = YEAR(CURRENT_DATE()) AND p.mes <= MONTH(CURRENT_DATE())))
+      AND c.monto > IFNULL(pg.total_pagado, 0)
     ORDER BY p.anio DESC, p.mes DESC, a.apellidos ASC
   `;
   const [rows] = await pool.execute(query);
@@ -117,15 +126,16 @@ export const getDashboardStats = async () => {
       FROM (
         SELECT 
           cs.id_cuenta,
-          SUM(c.monto - IFNULL((
+          SUM(GREATEST(c.monto - IFNULL((
               SELECT SUM(p.monto_pagado) 
               FROM pagos p 
               WHERE p.id_periodo = pe.id_periodo AND p.id_cuenta = cs.id_cuenta
-          ), 0)) AS total_deuda
+          ), 0), 0)) AS total_deuda
         FROM cuentas_servicio cs
         CROSS JOIN periodos pe
         INNER JOIN cuotas c ON c.id_periodo = pe.id_periodo
         WHERE (pe.anio > YEAR(cs.fecha_inicio) OR (pe.anio = YEAR(cs.fecha_inicio) AND pe.mes >= MONTH(cs.fecha_inicio)))
+          AND (pe.anio < YEAR(CURRENT_DATE()) OR (pe.anio = YEAR(CURRENT_DATE()) AND pe.mes <= MONTH(CURRENT_DATE())))
         GROUP BY cs.id_cuenta
         HAVING total_deuda > 0
       ) t
@@ -241,7 +251,7 @@ export const getReporteCompleto = async () => {
       cs.id_cuenta, cs.numero_cuenta,
       CONCAT(a.nombres, ' ', a.apellidos) AS nombre_abonado,
       a.telefono,
-      COUNT(*) AS periodos_pendientes,
+      COUNT(CASE WHEN c.monto > IFNULL(pg.total_pagado, 0) THEN 1 END) AS periodos_pendientes,
       SUM(GREATEST(c.monto - IFNULL(pg.total_pagado, 0), 0)) AS deuda_total
     FROM cuentas_servicio cs
     INNER JOIN abonados a ON a.id_abonado = cs.id_abonado
@@ -255,6 +265,8 @@ export const getReporteCompleto = async () => {
       GROUP BY id_cuenta, id_periodo
     ) pg ON pg.id_cuenta = cs.id_cuenta AND pg.id_periodo = pe.id_periodo
     WHERE cs.estado = 'Activo' AND a.estado = 'Activo'
+      AND (pe.anio < YEAR(CURRENT_DATE())
+           OR (pe.anio = YEAR(CURRENT_DATE()) AND pe.mes <= MONTH(CURRENT_DATE())))
     GROUP BY cs.id_cuenta, cs.numero_cuenta, a.nombres, a.apellidos, a.telefono
     HAVING deuda_total > 0
     ORDER BY deuda_total DESC, nombre_abonado ASC
