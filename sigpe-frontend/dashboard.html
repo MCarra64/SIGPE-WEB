@@ -583,13 +583,13 @@
                                                 Registrar Pago
                                         </button>
 
-                                        <!-- Botón Nuevo Residente -->
-                                        <button id="btn-open-residente"
+                                        <!-- Registrar gasto: abre el formulario del módulo de Gastos -->
+                                        <a id="btn-open-gasto" href="gastos.html?nuevo=1"
                                                 class="flex-1 sm:flex-none justify-center border border-primary text-primary px-3 sm:px-4 py-2 rounded-lg font-label-md hover:bg-primary/5 transition-colors flex items-center gap-2 text-sm">
                                                 <span class="material-symbols-outlined text-[18px]"
-                                                        data-icon="person_add">person_add</span>
-                                                Nuevo Residente
-                                        </button>
+                                                        data-icon="add_card">add_card</span>
+                                                Registrar Gasto
+                                        </a>
                                 </div>
                         </div>
                         <!-- Summary Cards (Bento style, responsive grid) -->
@@ -678,12 +678,12 @@
                                                 <h3
                                                         class="font-headline-sm text-lg md:text-headline-sm text-on-surface">
                                                         Flujo de Caja (Últimos 6 meses)</h3>
-                                                <button
+                                                <a id="btn-ver-reporte" href="reportes.html"
                                                         class="text-primary font-label-sm flex items-center gap-1 hover:underline text-xs md:text-sm">
                                                         Ver reporte completo <span
                                                                 class="material-symbols-outlined text-[16px]"
                                                                 data-icon="arrow_forward">arrow_forward</span>
-                                                </button>
+                                                </a>
                                         </div>
                                         <!-- CSS-based simple bar chart representation -->
                                         <div class="w-full relative h-[300px] mt-4">
