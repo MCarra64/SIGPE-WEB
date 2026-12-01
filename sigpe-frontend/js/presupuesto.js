@@ -425,7 +425,17 @@ document.addEventListener('DOMContentLoaded', async () => {
                 const data = await response.json();
                 if (!response.ok) throw new Error(data.error || 'No se pudo eliminar el año fiscal.');
                 alert('La planificación presupuestaria fue eliminada. Los movimientos financieros se conservaron.');
-                await cargarDatos();
+                const [resPres, resAnios] = await Promise.all([
+                    fetch('http://localhost:4000/api/presupuestos', { headers: { 'Authorization': `Bearer ${token}` } }),
+                    fetch('http://localhost:4000/api/presupuestos/anios', { headers: { 'Authorization': `Bearer ${token}` } })
+                ]);
+                if (!resPres.ok || !resAnios.ok) throw new Error('No se pudo actualizar la lista de años fiscales.');
+                presupuestosGlobales = await resPres.json();
+                const aniosDisponibles = await resAnios.json();
+                selectAnio.innerHTML = aniosDisponibles.map(anio => `<option value="${anio}">Año Fiscal ${anio}</option>`).join('');
+                const anioDestino = aniosDisponibles.includes(anio) ? anio : aniosDisponibles[0];
+                selectAnio.value = String(anioDestino);
+                await mostrarResumen(Number(anioDestino));
             } catch (error) {
                 alert(error.message);
             }
