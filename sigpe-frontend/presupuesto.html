@@ -266,85 +266,43 @@
 
                         <!-- FILA 2: ANÁLISIS DEL AÑO -->
                         <h3 class="font-headline-sm text-lg font-bold text-on-surface mt-8">Análisis del Año Fiscal</h3>
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
-                                <!-- Presupuesto vs Ejecutado -->
-                                <div
-                                        class="bg-surface-container-lowest rounded-xl p-5 border border-outline-variant/30 shadow-sm">
-                                        <div class="flex justify-between items-end mb-4">
-                                                <div>
-                                                        <p
-                                                                class="font-label-md text-label-md text-on-surface-variant uppercase mb-1">
-                                                                Presupuesto Planificado</p>
-                                                        <h3 id="kpi-total"
-                                                                class="font-headline-lg text-2xl font-bold text-on-surface">
-                                                                L 0.00</h3>
-                                                </div>
-                                                <div class="text-right">
-                                                        <p class="text-xs text-on-surface-variant mb-1">Ejecutado: <span
-                                                                        id="kpi-ejecutado"
-                                                                        class="font-bold text-on-surface">L 0.00</span>
-                                                        </p>
-                                                </div>
+                        <section class="bg-surface-container-lowest rounded-xl p-5 md:p-6 border border-outline-variant/30 shadow-sm">
+                                <div class="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-3 mb-4">
+                                        <div>
+                                                <p class="font-label-md text-label-md text-on-surface-variant uppercase mb-1">Presupuesto Planificado</p>
+                                                <h3 id="kpi-total" class="font-headline-lg text-2xl font-bold text-on-surface">L 0.00</h3>
                                         </div>
-                                        <div class="w-full bg-surface-variant rounded-full h-3">
-                                                <div id="barra-ejecutado"
-                                                        class="bg-tertiary-container h-3 rounded-full transition-all duration-500"
-                                                        style="width: 0%"></div>
-                                        </div>
-                                        <div class="flex justify-between mt-2 text-xs text-on-surface-variant">
-                                                <span>0%</span>
-                                                <span id="texto-ejecutado">0% Ejecutado</span>
-                                        </div>
-                                        <div id="resumen-planificacion" class="mt-5 pt-4 border-t border-outline-variant/50">
-                                                <div class="flex items-center gap-3 rounded-xl bg-primary/5 border border-primary/10 px-4 py-3">
-                                                        <div class="w-10 h-10 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
-                                                                <span class="material-symbols-outlined text-[22px]">trending_up</span>
-                                                        </div>
-                                                        <div class="min-w-0 flex-1">
-                                                                <p class="text-[11px] text-on-surface-variant uppercase font-semibold tracking-wide">Mayor asignación</p>
-                                                                <p id="categoria-mayor-asignacion" class="text-sm font-semibold text-on-surface truncate mt-0.5">Sin categorías asignadas</p>
-                                                        </div>
-                                                        <div class="text-right shrink-0">
-                                                                <p id="monto-mayor-asignacion" class="text-sm font-bold text-primary">L 0.00</p>
-                                                                <p id="porcentaje-mayor-asignacion" class="text-[11px] text-on-surface-variant">0% del total</p>
-                                                        </div>
-                                                </div>
+                                        <div class="sm:text-right">
+                                                <p class="text-xs text-on-surface-variant mb-1">Ejecutado</p>
+                                                <h3 id="kpi-ejecutado" class="font-headline-sm text-lg font-bold text-on-surface">L 0.00</h3>
                                         </div>
                                 </div>
-
-                                <!-- Indicadores de ejecución presupuestaria -->
-                                <div class="bg-surface-container-lowest rounded-xl p-5 border border-outline-variant/30 shadow-sm flex flex-col">
-                                        <div class="flex items-start justify-between gap-3 mb-4">
-                                                <div>
-                                                        <p class="font-label-md text-label-md text-on-surface-variant uppercase mb-1">Indicadores de ejecución</p>
-                                                        <p class="text-sm text-on-surface-variant">Puntos de atención del presupuesto seleccionado</p>
-                                                </div>
-                                                <span class="material-symbols-outlined text-primary bg-primary/10 p-2 rounded-lg">analytics</span>
+                                <div class="w-full bg-surface-variant rounded-full h-3 overflow-hidden">
+                                        <div id="barra-ejecutado" class="bg-tertiary-container h-3 rounded-full transition-all duration-500" style="width: 0%"></div>
+                                </div>
+                                <div class="flex justify-between mt-2 text-xs text-on-surface-variant">
+                                        <span>0%</span>
+                                        <span id="texto-ejecutado">0% Ejecutado</span>
+                                </div>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 mt-5 pt-5 border-t border-outline-variant/50">
+                                        <div class="rounded-lg bg-surface-container-low p-3">
+                                                <p class="text-xs text-on-surface-variant font-semibold uppercase tracking-wide">Saldo presupuestario</p>
+                                                <h3 id="indicador-disponible" class="font-headline-sm text-lg font-bold text-secondary mt-1">L 0.00</h3>
                                         </div>
-                                        <div class="grid grid-cols-2 gap-3 flex-1">
-                                                <div class="rounded-lg bg-surface-container-low p-3">
-                                                        <p class="text-xs text-on-surface-variant font-semibold uppercase tracking-wide">Saldo presupuestario</p>
-                                                        <h3 id="indicador-disponible" class="font-headline-sm text-lg font-bold text-secondary mt-1">L 0.00</h3>
-                                                </div>
-                                                <div class="rounded-lg bg-surface-container-low p-3">
-                                                        <p class="text-xs text-on-surface-variant font-semibold uppercase tracking-wide">Categorías excedidas</p>
-                                                        <h3 id="indicador-excedidas" class="font-headline-sm text-lg font-bold text-on-surface mt-1">0</h3>
-                                                </div>
-                                                <div class="rounded-lg bg-surface-container-low p-3">
-                                                        <p class="text-xs text-on-surface-variant font-semibold uppercase tracking-wide">Gastos vinculados</p>
-                                                        <h3 id="indicador-gastos" class="font-headline-sm text-lg font-bold text-on-surface mt-1">0</h3>
-                                                </div>
-                                                <div class="rounded-lg bg-surface-container-low p-3">
-                                                        <p class="text-xs text-on-surface-variant font-semibold uppercase tracking-wide">Categorías sin gasto</p>
-                                                        <h3 id="indicador-sin-gasto" class="font-headline-sm text-lg font-bold text-on-surface mt-1">0</h3>
-                                                </div>
+                                        <div class="rounded-lg bg-surface-container-low p-3">
+                                                <p class="text-xs text-on-surface-variant font-semibold uppercase tracking-wide">Categorías excedidas</p>
+                                                <h3 id="indicador-excedidas" class="font-headline-sm text-lg font-bold text-on-surface mt-1">0</h3>
                                         </div>
-                                        <div class="mt-3 pt-3 border-t border-outline-variant/50">
-                                                <p class="text-xs text-on-surface-variant uppercase font-semibold tracking-wide">Categoría con mayor ejecución</p>
-                                                <p id="indicador-categoria-mayor" class="text-sm font-semibold text-primary mt-1">Sin datos</p>
+                                        <div class="rounded-lg bg-surface-container-low p-3">
+                                                <p class="text-xs text-on-surface-variant font-semibold uppercase tracking-wide">Gastos vinculados</p>
+                                                <h3 id="indicador-gastos" class="font-headline-sm text-lg font-bold text-on-surface mt-1">0</h3>
+                                        </div>
+                                        <div class="rounded-lg bg-surface-container-low p-3">
+                                                <p class="text-xs text-on-surface-variant font-semibold uppercase tracking-wide">Categoría con mayor ejecución</p>
+                                                <h3 id="indicador-categoria-mayor" class="text-sm font-semibold text-primary mt-1 break-words">Sin datos</h3>
                                         </div>
                                 </div>
-                        </div>
+                        </section>
 
                         <!-- FILA 4: DESGLOSE POR CATEGORÍA -->
                         <div
