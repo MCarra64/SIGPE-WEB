@@ -60,13 +60,26 @@ document.addEventListener('DOMContentLoaded', async () => {
     };
 
     const renderizarResumenPlanificacion = (detalles, hayPresupuesto = true) => {
-        const conteo = document.getElementById('conteo-categorias-planificadas');
-        const barra = document.getElementById('barra-categorias-planificadas');
-        const totalCategorias = categoriasGlobales.length;
-        const asignadas = hayPresupuesto ? detalles.length : 0;
-        const porcentaje = totalCategorias ? Math.min(asignadas / totalCategorias * 100, 100) : 0;
-        conteo.textContent = `${asignadas} de ${totalCategorias} categorías`;
-        barra.style.width = `${porcentaje}%`;
+        const categoriaEl = document.getElementById('categoria-mayor-asignacion');
+        const montoEl = document.getElementById('monto-mayor-asignacion');
+        const porcentajeEl = document.getElementById('porcentaje-mayor-asignacion');
+        const mayor = hayPresupuesto
+            ? [...detalles].sort((a, b) => Number(b.monto_asignado || 0) - Number(a.monto_asignado || 0))[0]
+            : null;
+        const total = hayPresupuesto
+            ? detalles.reduce((sum, detalle) => sum + Number(detalle.monto_asignado || 0), 0)
+            : 0;
+        if (!mayor || total <= 0) {
+            categoriaEl.textContent = 'Sin categorías asignadas';
+            montoEl.textContent = formatoLempiras(0);
+            porcentajeEl.textContent = '0% del total';
+            return;
+        }
+        const monto = Number(mayor.monto_asignado || 0);
+        const porcentaje = monto / total * 100;
+        categoriaEl.textContent = mayor.categoria || 'Categoría sin nombre';
+        montoEl.textContent = formatoLempiras(monto);
+        porcentajeEl.textContent = `${porcentaje.toFixed(1)}% del total`;
     };
 
     const cargarDatos = async () => {
