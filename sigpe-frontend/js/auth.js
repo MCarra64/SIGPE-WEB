@@ -47,6 +47,9 @@ document.addEventListener('DOMContentLoaded', () => {
         if (Number(usuarioLogueado?.id_rol) !== 1) link.remove();
     });
 
+    window.SIGPE_PERMISOS = Array.isArray(usuarioLogueado?.permisos) ? usuarioLogueado.permisos : [];
+    window.tienePermisoLocal = (permiso) => Number(usuarioLogueado?.id_rol) === 1 || window.SIGPE_PERMISOS.includes(permiso);
+
     if (usuarioLogueado) {
         const nombresRoles = { 1: 'Administrador', 2: 'Tesorero', 3: 'Secretario', 4: 'Auditor' };
         const nombreRol = nombresRoles[Number(usuarioLogueado.id_rol)] || 'Usuario';
