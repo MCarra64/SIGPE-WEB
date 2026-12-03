@@ -248,6 +248,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!res.ok) throw new Error('Error al cargar residentes');
 
             todosLosResidentes = await res.json();
+            window.datosResidentesExportacion = todosLosResidentes;
             aplicarFiltros(); // Primera carga
 
             // 👇 LÓGICA PARA ABRIR EL PERFIL AUTOMÁTICAMENTE 👇
@@ -853,6 +854,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!res.ok) throw new Error('Error al cargar pagos');
 
             todosLosPagosGlobales = await res.json();
+            window.datosPagosExportacion = todosLosPagosGlobales;
             aplicarFiltrosPagos();
         } catch (error) {
             console.error(error);
@@ -1193,6 +1195,42 @@ document.addEventListener('DOMContentLoaded', () => {
         const ventana = window.open('', '_blank');
         if (!ventana) return alert('Permite las ventanas emergentes para generar el PDF.');
         ventana.document.write(`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Estado de cuenta - ${esc(residente.nombres)} ${esc(residente.apellidos)}</title><style>body{font-family:Arial,sans-serif;color:#1f2937;padding:28px}h1{margin-bottom:4px}h2{font-size:16px;margin-top:24px;border-bottom:1px solid #cbd5e1;padding-bottom:6px}p{font-size:13px;margin:6px 0}table{width:100%;border-collapse:collapse;margin-top:10px;font-size:11px}th,td{padding:8px;border-bottom:1px solid #e5e7eb;text-align:left}th{background:#f1f5f9}@media print{body{padding:0}}</style></head><body><h1>Estado de cuenta del abonado</h1><p>Sistema Integral de Gestión Puerto Escondido · Generado: ${new Date().toLocaleDateString('es-HN')}</p><p>Rango del informe: ${desde||'Inicio'} — ${hasta||'Actualidad'}</p>${seccionInfo}${seccionPeriodos}${seccionPagos}</body></html>`);
+        ventana.document.close(); cerrar(); ventana.focus(); ventana.print();
+    });
+});
+
+document.addEventListener('DOMContentLoaded', () => {
+    const abrir = document.getElementById('btn-exportar-reporte');
+    const cerrar = () => toggleModal('exportar-residentes-modal', false);
+    abrir?.addEventListener('click', () => {
+        const residentes = window.datosResidentesExportacion || [];
+        document.getElementById('residentes-export-cuentas').innerHTML = residentes.map(r => `<option value="${r.id_cuenta}">${String(r.nombre_completo||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))} · ${String(r.numero_cuenta||'')}</option>`).join('');
+        document.getElementById('residentes-export-desde').value = '';
+        document.getElementById('residentes-export-hasta').value = '';
+        toggleModal('exportar-residentes-modal', true);
+    });
+    document.getElementById('cerrar-exportar-residentes')?.addEventListener('click', cerrar);
+    document.getElementById('cancelar-exportar-residentes')?.addEventListener('click', cerrar);
+    document.getElementById('confirmar-exportar-residentes')?.addEventListener('click', () => {
+        const residentesBase = window.datosResidentesExportacion || [];
+        const pagosBase = window.datosPagosExportacion || [];
+        const desde = document.getElementById('residentes-export-desde').value;
+        const hasta = document.getElementById('residentes-export-hasta').value;
+        const ids = Array.from(document.getElementById('residentes-export-cuentas').selectedOptions).map(o=>Number(o.value));
+        const incluirDirectorio = document.getElementById('residentes-export-directorio').checked;
+        const incluirPagos = document.getElementById('residentes-export-pagos').checked;
+        if (!incluirDirectorio && !incluirPagos) return alert('Selecciona al menos una sección.');
+        const fechaValida = f => {const fecha=String(f||'').slice(0,10);return (!desde||fecha>=desde)&&(!hasta||fecha<=hasta);};
+        const residentes = residentesBase.filter(r => !ids.length || ids.includes(Number(r.id_cuenta)));
+        const pagos = pagosBase.filter(p => (!ids.length || ids.includes(Number(p.id_cuenta))) && fechaValida(p.fecha_pago));
+        const esc = v => String(v ?? '—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+        const money = v => `L ${Number(v||0).toLocaleString('es-HN',{minimumFractionDigits:2,maximumFractionDigits:2})}`;
+        const fmt = v => v ? new Date(`${String(v).slice(0,10)}T12:00:00`).toLocaleDateString('es-HN') : '—';
+        const directorio = incluirDirectorio ? `<section><h2>Directorio y estado de deuda</h2><table><thead><tr><th>Residente</th><th>Cuenta</th><th>Dirección</th><th>Teléfono</th><th>Deuda total</th><th>Deuda vencida</th><th>Último pago</th></tr></thead><tbody>${residentes.map(r=>`<tr><td>${esc(r.nombre_completo)}</td><td>${esc(r.numero_cuenta)}</td><td>${esc(r.direccion)}</td><td>${esc(r.telefono)}</td><td>${money(r.deuda_total)}</td><td>${money(r.deuda_mora)}</td><td>${fmt(r.ultimo_pago)}</td></tr>`).join('')}</tbody></table></section>` : '';
+        const historial = incluirPagos ? `<section><h2>Historial de pagos</h2><table><thead><tr><th>Fecha</th><th>Recibo</th><th>Residente</th><th>Cuenta</th><th>Período</th><th>Cajero</th><th>Monto</th></tr></thead><tbody>${pagos.map(p=>`<tr><td>${fmt(p.fecha_pago)}</td><td>${esc(p.numero_recibo)}</td><td>${esc(p.nombre_abonado)}</td><td>${esc(p.numero_cuenta)}</td><td>${p.periodo_mes}/${p.periodo_anio}</td><td>${esc(p.nombre_cajero)}</td><td>${money(p.monto_pagado)}</td></tr>`).join('')}</tbody></table></section>` : '';
+        const ventana = window.open('', '_blank');
+        if (!ventana) return alert('Permite las ventanas emergentes para generar el PDF.');
+        ventana.document.write(`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Reporte de residentes y pagos</title><style>body{font-family:Arial,sans-serif;color:#1f2937;padding:28px}h1{margin-bottom:4px}h2{font-size:16px;margin-top:24px;border-bottom:1px solid #cbd5e1;padding-bottom:6px}p{font-size:13px}table{width:100%;border-collapse:collapse;margin-top:10px;font-size:10px}th,td{padding:7px;border-bottom:1px solid #e5e7eb;text-align:left}th{background:#f1f5f9}@media print{body{padding:0}}</style></head><body><h1>Reporte de residentes y pagos</h1><p>Sistema Integral de Gestión Puerto Escondido · Generado: ${new Date().toLocaleDateString('es-HN')}</p><p>Rango de pagos: ${desde||'Inicio'} — ${hasta||'Actualidad'}</p>${directorio}${historial}</body></html>`);
         ventana.document.close(); cerrar(); ventana.focus(); ventana.print();
     });
 });
