@@ -1249,30 +1249,55 @@ window.abrirPerfilUsuario = (id_usuario) => {
                 .map(nombre => `<span class="inline-flex items-center rounded-full bg-primary/10 text-primary px-3 py-1 text-xs font-medium">${nombre}</span>`).join('');
             seccionPermisos.classList.toggle('hidden', permisosExtra.length === 0);
 
-            // Llenar totales
-            document.getElementById('pu-total-gastos').textContent = `L ${data.totalGastos.toFixed(2)}`;
-            document.getElementById('pu-total-pagos').textContent = `L ${data.totalPagos.toFixed(2)}`;
-
-            // Llenar tabla gastos
+            // Filtrado por año según los registros disponibles en el perfil.
             const tGastos = document.getElementById('pu-tbody-gastos');
+            const tPagos = document.getElementById('pu-tbody-pagos');
             const usuarioSesion = JSON.parse(localStorage.getItem('usuario') || '{}');
             const puedeEliminarGastosTodos = Number(usuarioSesion.id_rol) === 1 || (usuarioSesion.permisos || []).includes('gastos.eliminar_todos');
             const puedeEliminarPagosTodos = Number(usuarioSesion.id_rol) === 1 || (usuarioSesion.permisos || []).includes('pagos.eliminar_todos');
             const puedeEliminarGastosPropios = (usuarioSesion.permisos || []).includes('gastos.eliminar_propios');
             const puedeEliminarPagosPropios = (usuarioSesion.permisos || []).includes('pagos.eliminar_propios');
-            tGastos.innerHTML = data.gastos.length === 0 ? '<tr><td colspan="4" class="text-center py-2 text-on-surface-variant">No hay gastos.</td></tr>' : '';
-            data.gastos.forEach(g => {
-                const puedeEliminar = puedeEliminarGastosTodos || (puedeEliminarGastosPropios && Number(g.id_usuario) === Number(usuarioSesion.id_usuario));
-                tGastos.innerHTML += `<tr class="border-b border-outline-variant/30"><td class="py-2 px-3">${new Date(g.fecha).toLocaleDateString()}</td><td class="py-2 px-3 truncate max-w-[200px]">${g.titular || g.descripcion || '—'}</td><td class="py-2 px-3 text-right text-error">L ${Number(g.monto).toFixed(2)}</td><td class="py-2 px-3 text-right">${puedeEliminar ? `<button class="text-error hover:underline" data-user-delete="gasto" data-id="${g.id_gasto}">Eliminar</button>` : '—'}</td></tr>`;
-            });
+            const filtroAnio = document.getElementById('pu-anio-filtro');
+            const obtenerAnioRegistro = valor => {
+                const texto = String(valor ?? '');
+                const coincidencia = texto.match(/^(\\d{4})/);
+                if (coincidencia) return Number(coincidencia[1]);
+                const fecha = new Date(valor);
+                return Number.isNaN(fecha.getTime()) ? null : fecha.getFullYear();
+            };
+            const aniosDisponibles = [...new Set([
+                ...data.gastos.map(g => obtenerAnioRegistro(g.fecha)),
+                ...data.pagos.map(p => obtenerAnioRegistro(p.fecha_pago))
+            ].filter(anio => Number.isInteger(anio)))].sort((a, b) => b - a);
+            filtroAnio.innerHTML = '<option value="todos">Todos los años</option>' +
+                aniosDisponibles.map(anio => `<option value="${anio}">${anio}</option>`).join('');
+            filtroAnio.value = 'todos';
 
-            // Llenar tabla pagos
-            const tPagos = document.getElementById('pu-tbody-pagos');
-            tPagos.innerHTML = data.pagos.length === 0 ? '<tr><td colspan="4" class="text-center py-2 text-on-surface-variant">No hay pagos.</td></tr>' : '';
-            data.pagos.forEach(p => {
-                const puedeEliminar = puedeEliminarPagosTodos || (puedeEliminarPagosPropios && Number(p.id_usuario) === Number(usuarioSesion.id_usuario));
-                tPagos.innerHTML += `<tr class="border-b border-outline-variant/30"><td class="py-2 px-3">${new Date(p.fecha_pago).toLocaleDateString()}</td><td class="py-2 px-3">${p.numero_recibo || '—'}</td><td class="py-2 px-3 text-right text-secondary">L ${Number(p.monto_pagado).toFixed(2)}</td><td class="py-2 px-3 text-right">${puedeEliminar ? `<button class="text-error hover:underline" data-user-delete="pago" data-id="${p.id_pago}">Eliminar</button>` : '—'}</td></tr>`;
-            });
+            const renderizarRegistrosUsuario = () => {
+                const anioSeleccionado = filtroAnio.value === 'todos' ? null : Number(filtroAnio.value);
+                const gastosFiltrados = data.gastos.filter(g => anioSeleccionado === null || obtenerAnioRegistro(g.fecha) === anioSeleccionado);
+                const pagosFiltrados = data.pagos.filter(p => anioSeleccionado === null || obtenerAnioRegistro(p.fecha_pago) === anioSeleccionado);
+                const totalGastos = gastosFiltrados.reduce((total, gasto) => total + Number(gasto.monto || 0), 0);
+                const totalPagos = pagosFiltrados.reduce((total, pago) => total + Number(pago.monto_pagado || 0), 0);
+                document.getElementById('pu-total-gastos').textContent = `L ${totalGastos.toFixed(2)}`;
+                document.getElementById('pu-total-pagos').textContent = `L ${totalPagos.toFixed(2)}`;
+
+                tGastos.innerHTML = gastosFiltrados.length === 0
+                    ? '<tr><td colspan="4" class="text-center py-2 text-on-surface-variant">No hay gastos para este año.</td></tr>' : '';
+                gastosFiltrados.forEach(g => {
+                    const puedeEliminar = puedeEliminarGastosTodos || (puedeEliminarGastosPropios && Number(g.id_usuario) === Number(usuarioSesion.id_usuario));
+                    tGastos.innerHTML += `<tr class="border-b border-outline-variant/30"><td class="py-2 px-3">${new Date(g.fecha).toLocaleDateString()}</td><td class="py-2 px-3 truncate max-w-[200px]">${g.titular || g.descripcion || '—'}</td><td class="py-2 px-3 text-right text-error">L ${Number(g.monto).toFixed(2)}</td><td class="py-2 px-3 text-right">${puedeEliminar ? `<button class="text-error hover:underline" data-user-delete="gasto" data-id="${g.id_gasto}">Eliminar</button>` : '—'}</td></tr>`;
+                });
+
+                tPagos.innerHTML = pagosFiltrados.length === 0
+                    ? '<tr><td colspan="4" class="text-center py-2 text-on-surface-variant">No hay pagos para este año.</td></tr>' : '';
+                pagosFiltrados.forEach(p => {
+                    const puedeEliminar = puedeEliminarPagosTodos || (puedeEliminarPagosPropios && Number(p.id_usuario) === Number(usuarioSesion.id_usuario));
+                    tPagos.innerHTML += `<tr class="border-b border-outline-variant/30"><td class="py-2 px-3">${new Date(p.fecha_pago).toLocaleDateString()}</td><td class="py-2 px-3">${p.numero_recibo || '—'}</td><td class="py-2 px-3 text-right text-secondary">L ${Number(p.monto_pagado).toFixed(2)}</td><td class="py-2 px-3 text-right">${puedeEliminar ? `<button class="text-error hover:underline" data-user-delete="pago" data-id="${p.id_pago}">Eliminar</button>` : '—'}</td></tr>`;
+                });
+            };
+            filtroAnio.onchange = renderizarRegistrosUsuario;
+            renderizarRegistrosUsuario();
 
             [tGastos, tPagos].forEach(tabla => {
                 tabla.querySelectorAll('[data-user-delete]').forEach(boton => {
