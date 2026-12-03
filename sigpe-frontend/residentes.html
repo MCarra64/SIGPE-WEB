@@ -6,6 +6,7 @@
     <meta content="width=device-width, initial-scale=1.0" name="viewport">
     <title>SIGPE - Junta de Agua | Residentes y Pagos</title>
     <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <script src="js/pagos.js"></script>
     <link
         href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap"
@@ -614,7 +615,7 @@
                     <label class="flex items-center gap-2"><input id="perfil-export-periodos" type="checkbox" checked> Estado de todos los períodos</label>
                     <label class="flex items-center gap-2"><input id="perfil-export-pagos" type="checkbox" checked> Historial de pagos</label>
                 </div>
-                <div class="flex justify-end gap-2"><button id="cancelar-exportar-perfil" type="button" class="px-4 py-2 rounded-lg border border-outline-variant text-sm">Cancelar</button><button id="confirmar-exportar-perfil" type="button" class="px-4 py-2 rounded-lg bg-primary text-white text-sm font-semibold">Imprimir / PDF</button></div>
+                <div class="flex justify-end gap-2"><button id="cancelar-exportar-perfil" type="button" class="px-4 py-2 rounded-lg border border-outline-variant text-sm">Cancelar</button><button id="confirmar-exportar-perfil-excel" type="button" class="px-4 py-2 rounded-lg border border-secondary text-secondary text-sm font-semibold">Exportar Excel</button><button id="confirmar-exportar-perfil" type="button" class="px-4 py-2 rounded-lg bg-primary text-white text-sm font-semibold">Guardar PDF</button></div>
             </div>
         </div>
     </div>
