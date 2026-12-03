@@ -307,6 +307,20 @@ export const getActividadCompleta = async () => {
 };
 
 export const getReporteCompleto = async () => {
+  const [aniosDisponibles] = await pool.execute(`
+    SELECT DISTINCT anio FROM (
+      SELECT YEAR(fecha_pago) AS anio FROM pagos
+      UNION ALL SELECT YEAR(fecha) AS anio FROM gastos
+      UNION ALL SELECT anio FROM presupuestos
+      UNION ALL SELECT YEAR(fecha_registro) AS anio FROM abonados
+      UNION ALL SELECT anio FROM periodos WHERE EXISTS (
+        SELECT 1 FROM cuotas c WHERE c.id_periodo = periodos.id_periodo
+      )
+    ) registros
+    WHERE anio IS NOT NULL
+    ORDER BY anio DESC
+  `);
+
   const [resumen] = await pool.execute(`
     SELECT
       (SELECT IFNULL(SUM(monto_pagado), 0) FROM pagos) AS total_recaudado,
@@ -424,6 +438,7 @@ export const getReporteCompleto = async () => {
 
   return {
     resumen: resumen[0],
+    anios_disponibles: aniosDisponibles.map(row => Number(row.anio)),
     presupuesto_categorias: presupuestoCategorias,
     abonados,
     usuarios,
