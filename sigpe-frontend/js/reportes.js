@@ -15,6 +15,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (!response.ok) throw new Error(data.error || 'No se pudo cargar el reporte');
     reporteData = data;
     cargarOpciones();
+    const anioPreseleccionado = new URLSearchParams(window.location.search).get('anio');
+    if (anioPreseleccionado && /^\\d{4}$/.test(anioPreseleccionado)) {
+      document.getElementById('filtro-desde').value = `${anioPreseleccionado}-01-01`;
+      document.getElementById('filtro-hasta').value = `${anioPreseleccionado}-12-31`;
+    }
     renderizarReporte();
     estado.textContent = 'Información cargada. Ajusta los filtros para personalizar el informe.';
   } catch (error) {
@@ -59,9 +64,11 @@ function renderizarReporte() {
   const fechaValida = f => (!desde || String(f || '').slice(0,10) >= desde) && (!hasta || String(f || '').slice(0,10) <= hasta);
   let pagos = (reporteData.pagos_recientes || []).filter(p => fechaValida(p.fecha_pago));
   let gastos = (reporteData.gastos_recientes || []).filter(g => fechaValida(g.fecha));
-  let residentes = (reporteData.abonados || []).filter(a => fechaValida(a.fecha_registro));
-  if (tipo === 'pagos') { gastos = []; residentes = []; }
-  if (tipo === 'gastos') { pagos = []; residentes = []; }
+  let residentes = (reporteData.abonados || []).filter(a => cuentas.length
+    ? cuentas.includes(Number(a.id_cuenta))
+    : fechaValida(a.fecha_registro));
+  if (tipo === 'pagos') { gastos = []; if (!cuentas.length) residentes = []; }
+  if (tipo === 'gastos') { pagos = []; if (!cuentas.length) residentes = []; }
   if (tipo === 'residentes') gastos = [];
   if (cuentas.length) {
     pagos = pagos.filter(p => cuentas.includes(Number(p.id_cuenta)));
