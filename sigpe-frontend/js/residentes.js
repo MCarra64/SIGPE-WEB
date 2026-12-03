@@ -736,6 +736,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // --- MODAL: NUEVO RESIDENTE ---
     const btnResidente = document.getElementById('btn-open-residente');
+    const rolActual = Number(JSON.parse(localStorage.getItem('usuario') || '{}').id_rol);
+    if (btnResidente) btnResidente.classList.toggle('hidden', ![1, 3].includes(rolActual));
     const inputTelefono = document.getElementById('res-telefono');
     if (inputTelefono) {
         inputTelefono.addEventListener('input', (e) => formatearTelefono(e.target));
