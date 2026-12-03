@@ -11,7 +11,12 @@ import {
 import bcrypt from 'bcryptjs';
 import { obtenerPermisosUsuario, PERMISOS_DISPONIBLES } from '../middlewares/permisos.middleware.js';
 
-export const getPermisosPropios = async (req, res) => {\n  try { res.json({ permisos: await obtenerPermisosUsuario(req.usuario.id_usuario) }); }\n  catch (error) { console.error(error); res.status(500).json({ error: 'No se pudieron cargar los permisos.' }); }\n};\n\nexport const getUsuarios = async (req, res) => {
+export const getPermisosPropios = async (req, res) => {
+  try { res.json({ permisos: await obtenerPermisosUsuario(req.usuario.id_usuario) }); }
+  catch (error) { console.error(error); res.status(500).json({ error: 'No se pudieron cargar los permisos.' }); }
+};
+
+export const getUsuarios = async (req, res) => {
   try {
     const usuarios = await getAllUsuarios();
     res.json(usuarios);
@@ -23,7 +28,8 @@ export const getPermisosPropios = async (req, res) => {\n  try { res.json({ perm
 
 export const postUsuario = async (req, res) => {
   try {
-    const { id_rol, nombre, apellido, username, password } = req.body;\n    const permisos_extra = Array.isArray(req.body.permisos_extra) ? [...new Set(req.body.permisos_extra)].filter(p => PERMISOS_DISPONIBLES.includes(p)) : [];
+    const { id_rol, nombre, apellido, username, password } = req.body;
+    const permisos_extra = Array.isArray(req.body.permisos_extra) ? [...new Set(req.body.permisos_extra)].filter(p => PERMISOS_DISPONIBLES.includes(p)) : [];
 
     if (!username || !password || !id_rol || !nombre || !apellido) {
       return res.status(400).json({ error: 'Faltan campos obligatorios (username, password, id_rol)' });
@@ -55,7 +61,8 @@ export const postUsuario = async (req, res) => {
 export const putUsuario = async (req, res) => {
   try {
     const { id } = req.params; // id va en la URL
-    const { id_rol, nombre, apellido, username } = req.body;\n    const permisos_extra = Array.isArray(req.body.permisos_extra) ? [...new Set(req.body.permisos_extra)].filter(p => PERMISOS_DISPONIBLES.includes(p)) : [];
+    const { id_rol, nombre, apellido, username } = req.body;
+    const permisos_extra = Array.isArray(req.body.permisos_extra) ? [...new Set(req.body.permisos_extra)].filter(p => PERMISOS_DISPONIBLES.includes(p)) : [];
 
     if (!id_rol || !username || !nombre || !apellido || ![1,2,3,4].includes(Number(id_rol))) {
       return res.status(400).json({ error: 'Faltan campos obligatorios (id_rol, username)' });
