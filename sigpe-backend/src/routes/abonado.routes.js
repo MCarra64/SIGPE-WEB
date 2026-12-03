@@ -8,12 +8,13 @@ import {
   getTablaResidentes
 } from '../controllers/abonado.controller.js';
 import { verificarToken } from '../middlewares/auth.middleware.js';
+import { requierePermiso } from '../middlewares/permisos.middleware.js';
 
 const router = Router();
 
-router.get('/tabla', verificarToken, getTablaResidentes);
-router.get('/', getAbonados);
-router.get('/:id', getAbonado);
+router.get('/tabla', verificarToken, requierePermiso('abonados.consultar'), getTablaResidentes);
+router.get('/', verificarToken, requierePermiso('abonados.consultar'), getAbonados);
+router.get('/:id', verificarToken, requierePermiso('abonados.consultar'), getAbonado);
 router.post('/', verificarToken, postAbonado);
 router.put('/:id', verificarToken, putAbonado);
 router.delete('/:id', verificarToken, removeAbonado);
