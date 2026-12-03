@@ -15,7 +15,7 @@ export const createUsuario = async (usuarioData) => {
   const { id_rol, nombre, apellido, username, password_hash, permisos_extra = [] } = usuarioData;
   const query = `
     INSERT INTO usuarios (id_rol, permisos_extra, nombre, apellido, username, password_hash) 
-    VALUES (?, ?, ?, ?, ?)
+    VALUES (?, ?, ?, ?, ?, ?)
   `;
   const [result] = await pool.execute(query, [id_rol, JSON.stringify(permisos_extra), nombre, apellido, username, password_hash]);
   return result.insertId;
