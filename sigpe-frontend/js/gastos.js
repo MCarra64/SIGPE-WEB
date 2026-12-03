@@ -375,7 +375,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         btnExportar.addEventListener('click', () => {
             const categorias = categoriasDisponibles;
             const lista = document.getElementById('export-gasto-categoria-checks');
-            lista.innerHTML = categorias.map(cat => `<label class="flex items-center gap-2 p-1.5 hover:bg-surface-container-low rounded cursor-pointer"><input type="checkbox" value="${cat.id}" class="exp-chk-categoria w-4 h-4 text-primary rounded border-outline-variant"><span class="text-sm text-on-surface">${String(cat.nombre).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))}</span></label>`).join('');
+            lista.innerHTML = categorias.map(cat => `<label class="flex items-center gap-2 p-1.5 hover:bg-surface-container-low rounded cursor-pointer"><input type="checkbox" value="${cat.id_categoria_gasto}" class="exp-chk-categoria w-4 h-4 text-primary rounded border-outline-variant"><span class="text-sm text-on-surface">${String(cat.nombre).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))}</span></label>`).join('');
             lista.querySelectorAll('.exp-chk-categoria').forEach(chk => chk.addEventListener('change', () => { actualizarTextoCategoriasExportacion(); actualizarResumenExportacion(); }));
             actualizarTextoCategoriasExportacion();
             const anioActual = new Date().getFullYear();
@@ -398,7 +398,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         document.getElementById('export-gasto-resumen').textContent = `${datos.length} gastos seleccionados · Total: L ${datos.reduce((s,g)=>s+Number(g.monto||0),0).toLocaleString('es-HN',{minimumFractionDigits:2,maximumFractionDigits:2})}`;
     };
     ['export-gasto-desde','export-gasto-hasta'].forEach(id => document.getElementById(id).addEventListener('change', () => { document.getElementById('export-gasto-anio').value = 'personalizado'; actualizarResumenExportacion(); }));
-    document.getElementById('export-gasto-anio').addEventListener('change', e => { const a=e.target.value; if(a==='todos'){document.getElementById('export-gasto-desde').value='';document.getElementById('export-gasto-hasta').value='';} else {document.getElementById('export-gasto-desde').value=`${a}-01-01`;document.getElementById('export-gasto-hasta').value=`${a}-12-31`;} actualizarResumenExportacion(); });
+    document.getElementById('export-gasto-anio').addEventListener('change', e => { const a=e.target.value; if(a==='todos'){document.getElementById('export-gasto-desde').value='';document.getElementById('export-gasto-hasta').value='';} else if(a!=='personalizado'){document.getElementById('export-gasto-desde').value=`${a}-01-01`;document.getElementById('export-gasto-hasta').value=`${a}-12-31`;} actualizarResumenExportacion(); });
     const btnCategoriasExport = document.getElementById('export-gasto-categoria-btn');
     const menuCategoriasExport = document.getElementById('export-gasto-categoria-menu');
     btnCategoriasExport.addEventListener('click', e => { e.stopPropagation(); menuCategoriasExport.classList.toggle('hidden'); });
