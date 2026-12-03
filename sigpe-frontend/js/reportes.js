@@ -97,7 +97,7 @@ function renderizarReporte(){
  else if(tipo==='presupuesto_caja'){setKpis([['Presupuesto anual',formatoLempiras(totalPlanificado)],['Gasto ejecutado',formatoLempiras(totalEjecutado)],['Ejecución presupuestaria',`${porcentajeEjecucion.toFixed(1)}%`],['Saldo presupuestario',formatoLempiras(saldoPresupuestario)]]);}
  else if(tipo==='residentes')setKpis([['Residentes activos',totalActivos.toLocaleString('es-HN')],['Residentes con deuda',morosos.length.toLocaleString('es-HN')],['Deuda pendiente total',formatoLempiras(deudaTotal)],['Porcentaje con deuda',`${totalActivos?((morosos.length/totalActivos)*100).toFixed(1):'0.0'}%`]]);
  else if(tipo==='todos')setKpis([['Ingresos del período',formatoLempiras(ingresos)],['Gastos del período',formatoLempiras(egresos)],['Balance operativo',formatoLempiras(ingresos-egresos)],['Residentes activos',Number(reporteData.resumen?.abonados_activos||0).toLocaleString('es-HN')]]);
- datosActuales={tipo,desde,hasta,pagos:pagosVista,pagosFiltrados:pagos,gastos:gastosVista,morosos:morososVista,residentes,ingresos,egresos,deudaTotal};
+ datosActuales={tipo,desde,hasta,anioReporte,pagos:pagosVista,pagosFiltrados:pagos,gastos:gastosVista,morosos:morososVista,residentes,ingresos,egresos,deudaTotal};
  document.getElementById('rep-pagos-total').textContent=`${pagosVista.length} pagos · ${formatoLempiras(pagosVista.reduce((s,p)=>s+money(p.monto_pagado),0))}`;
  document.getElementById('rep-pagos').innerHTML=pagosVista.length?pagosVista.map(p=>`<tr><td class="p-3 whitespace-nowrap">${fechaReporte(p.fecha_pago)}</td><td class="p-3">${escaparReporte(p.nombre_abonado)}</td><td class="p-3">${p.mes}/${p.anio}</td><td class="p-3">${escaparReporte(p.numero_recibo||'—')}</td><td class="p-3">${escaparReporte(p.nombre_cajero)}</td><td class="p-3 text-right font-semibold text-emerald-700">${formatoLempiras(p.monto_pagado)}</td></tr>`).join(''):'<tr><td colspan="6" class="p-4 text-center text-slate-500">No hay pagos para los filtros seleccionados.</td></tr>';
  document.getElementById('rep-gastos-total').textContent=`${gastosVista.length} gastos · ${formatoLempiras(gastosVista.reduce((s,g)=>s+money(g.monto),0))}`;
@@ -177,7 +177,7 @@ function exportarExcel(){
   XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(d.residentes.map(a=>{const mora=deudaCuenta.get(Number(a.id_cuenta))||{};return {'Residente':`${a.nombres} ${a.apellidos}`,'Cuenta':a.numero_cuenta||'','Dirección':a.direccion||'','Teléfono':a.telefono||'','Pagado en período (L)':pagosCuenta.get(Number(a.id_cuenta))||0,'Períodos pendientes':Number(mora.periodos_pendientes||0),'Saldo pendiente (L)':Number(mora.deuda_total||0)};})),'Directorio y morosidad');
  }
  if(incluir('seccion-presupuesto')){
-  const anio=Number((d.desde||d.hasta||new Date().toISOString().slice(0,10)).slice(0,4));
+  const anio=Number(d.anioReporte||((d.desde||d.hasta||new Date().toISOString().slice(0,10)).slice(0,4)));
   const presupuesto=(reporteData.presupuesto_categorias||[]).filter(x=>Number(x.anio)===anio&&(!categoriasSeleccionadasReporte.length||categoriasSeleccionadasReporte.includes(Number(x.id_categoria_gasto))));
   if(presupuesto.length)XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(presupuesto.map(x=>({'Año':anio,'Categoría':x.categoria,'Planificado (L)':Number(x.planificado||0),'Ejecutado (L)':Number(x.gasto_real||0),'Diferencia (L)':Number(x.planificado||0)-Number(x.gasto_real||0)}))),'Presupuesto');
  }
