@@ -379,11 +379,13 @@ document.addEventListener('DOMContentLoaded', async () => {
             lista.querySelectorAll('.exp-chk-categoria').forEach(chk => chk.addEventListener('change', () => { actualizarTextoCategoriasExportacion(); actualizarResumenExportacion(); }));
             actualizarTextoCategoriasExportacion();
             const anioActual = new Date().getFullYear();
+            const aniosDisponibles = [...new Set(todosLosGastos.map(g => Number(String(g.fecha || '').slice(0,4))).filter(a => Number.isInteger(a) && a > 1900))].sort((a,b) => b-a);
             const selectorAnio = document.getElementById('export-gasto-anio');
-            selectorAnio.innerHTML = Array.from({length: 8}, (_, i) => anioActual + 1 - i).map(a => `<option value="${a}">${a}</option>`).join('') + '<option value="todos">Todos los años</option><option value="personalizado">Personalizado</option>';
-            selectorAnio.value = String(anioActual);
-            document.getElementById('export-gasto-desde').value = `${anioActual}-01-01`;
-            document.getElementById('export-gasto-hasta').value = `${anioActual}-12-31`;
+            selectorAnio.innerHTML = aniosDisponibles.map(a => `<option value="${a}">${a}</option>`).join('') + '<option value="todos">Todos los registros disponibles</option><option value="personalizado">Período personalizado</option>';
+            const anioInicial = aniosDisponibles.includes(anioActual) ? anioActual : (aniosDisponibles[0] || 'todos');
+            selectorAnio.value = String(anioInicial);
+            document.getElementById('export-gasto-desde').value = anioInicial === 'todos' ? '' : `${anioInicial}-01-01`;
+            document.getElementById('export-gasto-hasta').value = anioInicial === 'todos' ? '' : `${anioInicial}-12-31`;
             toggleModalGasto('exportar-gastos-modal', true);
             actualizarResumenExportacion();
         });
