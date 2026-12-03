@@ -1279,7 +1279,7 @@ window.abrirPerfilUsuario = (id_usuario) => {
             }
             if (!Array.isArray(permisosExtra)) permisosExtra = [];
             const etiquetasPermisos = {
-                'abonados.consultar':'Consultar abonados','abonados.crear':'Registrar abonados','abonados.editar':'Editar abonados','abonados.eliminar':'Desactivar abonados',
+                'abonados.consultar':'Consultar abonados','abonados.crear':'Registrar abonados','abonados.editar':'Editar abonados','abonados.eliminar':'Desactivar abonados','abonados.reactivar':'Reactivar abonados',
                 'cuentas.consultar':'Consultar cuentas','cuentas.crear':'Crear cuentas de servicio','cuentas.editar':'Editar cuentas de servicio','cuentas.desactivar':'Desactivar cuentas de servicio',
                 'pagos.consultar':'Consultar pagos','pagos.registrar':'Registrar pagos','pagos.editar_propios':'Editar sus propios pagos','pagos.eliminar_propios':'Eliminar sus propios pagos','pagos.editar_todos':'Editar pagos de cualquier usuario','pagos.eliminar_todos':'Eliminar pagos de cualquier usuario',
                 'gastos.consultar':'Consultar gastos','gastos.registrar':'Registrar gastos','gastos.editar_propios':'Editar sus propios gastos','gastos.eliminar_propios':'Eliminar sus propios gastos','gastos.editar_todos':'Editar gastos de cualquier usuario','gastos.eliminar_todos':'Eliminar gastos de cualquier usuario',
