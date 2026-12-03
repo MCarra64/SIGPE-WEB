@@ -513,25 +513,8 @@ document.addEventListener('DOMContentLoaded', () => {
             btnEliminarAbonado.onclick = async () => {
                 if (esAbonadoInactivo) {
                     if (!puedeReactivarAbonado) return;
-                    try {
-                        formResidente.reset();
-                        modoCrearResidente(false);
-                        document.getElementById('residente-error').classList.add('hidden');
-                        const hoy = new Date();
-                        document.getElementById('reactivar-mes-inicio').value = String(hoy.getMonth()+1);
-                        document.getElementById('reactivar-anio-inicio').value = String(hoy.getFullYear());
-                        await cargarAbonadosInactivos();
-                        const selectorAbonado = document.getElementById('seleccionar-abonado-inactivo');
-                        selectorAbonado.value = String(res.id_abonado);
-                        const abonadoSeleccionado = abonadosInactivos.find(a => String(a.id_abonado) === String(res.id_abonado));
-                        document.getElementById('detalle-abonado-inactivo').textContent = abonadoSeleccionado ? 'Cuenta: ' + (abonadoSeleccionado.numero_cuenta || 'No disponible') + ' · Dirección: ' + (abonadoSeleccionado.direccion || 'No registrada') : '';
-                        toggleModal('perfil-modal', false);
-                        toggleModal('residente-modal', true);
-                    } catch(error) {
-                        const errorDiv = document.getElementById('residente-error');
-                        errorDiv.textContent = error.message;
-                        errorDiv.classList.remove('hidden');
-                        toggleModal('residente-modal', true);
+                    if (typeof window.abrirModalReactivarAbonado === 'function') {
+                        await window.abrirModalReactivarAbonado(res);
                     }
                     return;
                 }
@@ -859,6 +842,21 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!response.ok) throw new Error('No se pudieron cargar los abonados inactivos.');
         abonadosInactivos = await response.json();
         filtrarAbonadosInactivos();
+    };
+    window.abrirModalReactivarAbonado = async (residente) => {
+        formResidente.reset();
+        modoCrearResidente(false);
+        document.getElementById('residente-error').classList.add('hidden');
+        const hoy = new Date();
+        document.getElementById('reactivar-mes-inicio').value = String(hoy.getMonth()+1);
+        document.getElementById('reactivar-anio-inicio').value = String(hoy.getFullYear());
+        await cargarAbonadosInactivos();
+        const selectorAbonado = document.getElementById('seleccionar-abonado-inactivo');
+        selectorAbonado.value = String(residente.id_abonado);
+        const abonadoSeleccionado = abonadosInactivos.find(a => String(a.id_abonado) === String(residente.id_abonado));
+        document.getElementById('detalle-abonado-inactivo').textContent = abonadoSeleccionado ? 'Cuenta: ' + (abonadoSeleccionado.numero_cuenta || 'No disponible') + ' · Dirección: ' + (abonadoSeleccionado.direccion || 'No registrada') : '';
+        toggleModal('perfil-modal', false);
+        toggleModal('residente-modal', true);
     };
     document.getElementById('btn-modo-reactivar').addEventListener('click', async () => {
         try {
