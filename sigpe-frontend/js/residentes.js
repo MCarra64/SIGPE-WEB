@@ -1199,6 +1199,28 @@ document.addEventListener('DOMContentLoaded', () => {
         ventana.document.write(`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Estado de cuenta - ${esc(residente.nombres)} ${esc(residente.apellidos)}</title><style>body{font-family:Arial,sans-serif;color:#1f2937;padding:28px}h1{margin-bottom:4px}h2{font-size:16px;margin-top:24px;border-bottom:1px solid #cbd5e1;padding-bottom:6px}p{font-size:13px;margin:6px 0}table{width:100%;border-collapse:collapse;margin-top:10px;font-size:11px}th,td{padding:8px;border-bottom:1px solid #e5e7eb;text-align:left}th{background:#f1f5f9}@media print{body{padding:0}}</style></head><body><h1>Estado de cuenta del abonado</h1><p>Sistema Integral de Gestión Puerto Escondido · Generado: ${new Date().toLocaleDateString('es-HN')}</p><p>Rango del informe: ${desde||'Inicio'} — ${hasta||'Actualidad'}</p>${seccionInfo}${seccionPeriodos}${seccionPagos}</body></html>`);
         ventana.document.close(); cerrar(); ventana.focus(); ventana.print();
     });
+    document.getElementById('confirmar-exportar-perfil-excel')?.addEventListener('click', () => {
+        const datos = window.datosPerfilAbonadoExportacion;
+        if (!datos) return alert('Primero abre el perfil de un abonado.');
+        if (!window.XLSX) return alert('No se pudo cargar el módulo de Excel.');
+        const desde = document.getElementById('perfil-export-desde').value, hasta = document.getElementById('perfil-export-hasta').value;
+        const incluirInfo = document.getElementById('perfil-export-info').checked, incluirPeriodos = document.getElementById('perfil-export-periodos').checked, incluirPagos = document.getElementById('perfil-export-pagos').checked;
+        if (!incluirInfo && !incluirPeriodos && !incluirPagos) return alert('Selecciona al menos una sección.');
+        const residente = datos.residente, libro = XLSX.utils.book_new();
+        const periodoEnRango = p => { const key = `${p.anio}-${String(p.mes).padStart(2,'0')}`; return (!desde||key>=desde.slice(0,7))&&(!hasta||key<=hasta.slice(0,7)); };
+        const pagoEnRango = p => { const key=String(p.fecha_pago||'').slice(0,10); return (!desde||key>=desde)&&(!hasta||key<=hasta); };
+        if (incluirInfo) XLSX.utils.book_append_sheet(libro, XLSX.utils.json_to_sheet([{
+            'Nombre': `${residente.nombres} ${residente.apellidos}`, 'Cuenta': residente.numero_cuenta, 'Dirección': residente.direccion,
+            'Teléfono': residente.telefono, 'Estado': datos.estado.resumen.estado, 'Saldo pendiente (L)': Number(datos.estado.resumen.total_pendiente||0)
+        }]), 'Abonado');
+        if (incluirPeriodos) XLSX.utils.book_append_sheet(libro, XLSX.utils.json_to_sheet((datos.estado.historial||[]).filter(periodoEnRango).map(p => {
+            const cuota=Number(p.monto_esperado||0), pagado=Number(p.monto_pagado||0);
+            return {'Mes':p.mes,'Año':p.anio,'Cuota (L)':cuota,'Pagado (L)':pagado,'Saldo (L)':Math.max(0,cuota-pagado),'Estado':pagado>=cuota?'Pagado':pagado>0?'Parcial':'Pendiente'};
+        })), 'Periodos');
+        if (incluirPagos) XLSX.utils.book_append_sheet(libro, XLSX.utils.json_to_sheet((datos.pagos||[]).filter(pagoEnRango).map(p=>({'Fecha':String(p.fecha_pago||'').slice(0,10),'Recibo':p.numero_recibo||'','Mes':p.mes,'Año':p.anio,'Monto (L)':Number(p.monto_pagado||0)}))), 'Pagos');
+        XLSX.writeFile(libro, `SIGPE_Estado_Cuenta_${residente.apellidos||'Abonado'}_${new Date().toISOString().slice(0,10)}.xlsx`);
+        cerrar();
+    });
 });
 
 document.addEventListener('DOMContentLoaded', () => {
