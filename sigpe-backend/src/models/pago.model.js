@@ -12,6 +12,7 @@ export const getAllPagos = async () => {
       cs.id_cuenta,
       cs.numero_cuenta,
       CONCAT(a.nombres, ' ', a.apellidos) AS nombre_abonado,
+      a.estado AS estado_abonado,
       pe.mes AS periodo_mes,
       pe.anio AS periodo_anio,
       CONCAT(u.nombre, ' ', u.apellido) AS nombre_cajero
