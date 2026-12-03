@@ -179,7 +179,7 @@ export const getInactivos = async (req, res) => {
 
 export const postReactivarAbonado = async (req, res) => {
   try {
-    if (!(await usuarioTienePermiso(req, 'abonados.editar'))) return res.status(403).json({ error: 'No tienes permiso para reactivar abonados.' });
+    if (!(await usuarioTienePermiso(req, 'abonados.reactivar'))) return res.status(403).json({ error: 'No tienes permiso para reactivar abonados.' });
     const id = Number(req.params.id);
     const mes = Number(req.body.mes_inicio);
     const anio = Number(req.body.anio_inicio);
