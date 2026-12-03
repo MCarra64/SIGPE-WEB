@@ -619,6 +619,7 @@ document.addEventListener('DOMContentLoaded', () => {
             });
             const dataPagos = await respPagos.json();
 
+            window.datosPerfilAbonadoExportacion = { residente: res, estado: dataEstado, pagos: dataPagos };
             tbodyTransacciones.innerHTML = '';
             if (dataPagos.length === 0) {
                 tbodyTransacciones.innerHTML = '<tr><td colspan="6" class="text-center py-4 text-on-surface-variant">No hay pagos registrados.</td></tr>';
@@ -1158,3 +1159,40 @@ window.abrirPerfilUsuario = (id_usuario) => {
             alert('Error al cargar el historial del usuario');
         });
 };
+document.addEventListener('DOMContentLoaded', () => {
+    const btnExportarPerfil = document.getElementById('btn-exportar-perfil');
+    const modalExportarPerfil = document.getElementById('exportar-perfil-modal');
+    const cerrar = () => toggleModal('exportar-perfil-modal', false);
+    btnExportarPerfil?.addEventListener('click', () => toggleModal('exportar-perfil-modal', true));
+    document.getElementById('cerrar-exportar-perfil')?.addEventListener('click', cerrar);
+    document.getElementById('cancelar-exportar-perfil')?.addEventListener('click', cerrar);
+    document.getElementById('confirmar-exportar-perfil')?.addEventListener('click', () => {
+        const datos = window.datosPerfilAbonadoExportacion;
+        if (!datos) return alert('Primero abre el perfil de un abonado.');
+        const desde = document.getElementById('perfil-export-desde').value;
+        const hasta = document.getElementById('perfil-export-hasta').value;
+        const incluirInfo = document.getElementById('perfil-export-info').checked;
+        const incluirPeriodos = document.getElementById('perfil-export-periodos').checked;
+        const incluirPagos = document.getElementById('perfil-export-pagos').checked;
+        if (!incluirInfo && !incluirPeriodos && !incluirPagos) return alert('Selecciona al menos una sección.');
+        const residente = datos.residente;
+        const historial = (datos.estado.historial || []).filter(p => {
+            const fecha = `${p.anio}-${String(p.mes).padStart(2,'0')}-01`;
+            return (!desde || fecha >= desde) && (!hasta || fecha <= hasta);
+        });
+        const pagos = (datos.pagos || []).filter(p => {
+            const fecha = String(p.fecha_pago || '').slice(0,10);
+            return (!desde || fecha >= desde) && (!hasta || fecha <= hasta);
+        });
+        const esc = v => String(v ?? '—').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+        const money = v => `L ${Number(v||0).toLocaleString('es-HN',{minimumFractionDigits:2,maximumFractionDigits:2})}`;
+        const fmt = v => v ? new Date(`${String(v).slice(0,10)}T12:00:00`).toLocaleDateString('es-HN') : '—';
+        const seccionInfo = incluirInfo ? `<section><h2>Datos del abonado</h2><p><b>Nombre:</b> ${esc(residente.nombres)} ${esc(residente.apellidos)}</p><p><b>Cuenta:</b> ${esc(residente.numero_cuenta)}</p><p><b>Dirección:</b> ${esc(residente.direccion)}</p><p><b>Teléfono:</b> ${esc(residente.telefono)}</p><p><b>Estado actual:</b> ${esc(datos.estado.resumen.estado)}</p><p><b>Saldo pendiente actual:</b> ${money(datos.estado.resumen.total_pendiente)}</p></section>` : '';
+        const seccionPeriodos = incluirPeriodos ? `<section><h2>Estado de períodos</h2><table><thead><tr><th>Período</th><th>Cuota</th><th>Pagado</th><th>Saldo</th><th>Estado</th></tr></thead><tbody>${historial.map(p=>{const esperado=Number(p.monto_esperado||0),pagado=Number(p.monto_pagado||0);return `<tr><td>${p.mes}/${p.anio}</td><td>${money(esperado)}</td><td>${money(pagado)}</td><td>${money(Math.max(0,esperado-pagado))}</td><td>${pagado>=esperado?'Pagado':pagado>0?'Parcial':'Pendiente'}</td></tr>`}).join('')}</tbody></table></section>` : '';
+        const seccionPagos = incluirPagos ? `<section><h2>Historial de pagos</h2><table><thead><tr><th>Fecha</th><th>Recibo</th><th>Período</th><th>Monto</th></tr></thead><tbody>${pagos.map(p=>`<tr><td>${fmt(p.fecha_pago)}</td><td>${esc(p.numero_recibo)}</td><td>${p.mes}/${p.anio}</td><td>${money(p.monto_pagado)}</td></tr>`).join('')}</tbody></table></section>` : '';
+        const ventana = window.open('', '_blank');
+        if (!ventana) return alert('Permite las ventanas emergentes para generar el PDF.');
+        ventana.document.write(`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Estado de cuenta - ${esc(residente.nombres)} ${esc(residente.apellidos)}</title><style>body{font-family:Arial,sans-serif;color:#1f2937;padding:28px}h1{margin-bottom:4px}h2{font-size:16px;margin-top:24px;border-bottom:1px solid #cbd5e1;padding-bottom:6px}p{font-size:13px;margin:6px 0}table{width:100%;border-collapse:collapse;margin-top:10px;font-size:11px}th,td{padding:8px;border-bottom:1px solid #e5e7eb;text-align:left}th{background:#f1f5f9}@media print{body{padding:0}}</style></head><body><h1>Estado de cuenta del abonado</h1><p>Sistema Integral de Gestión Puerto Escondido · Generado: ${new Date().toLocaleDateString('es-HN')}</p><p>Rango del informe: ${desde||'Inicio'} — ${hasta||'Actualidad'}</p>${seccionInfo}${seccionPeriodos}${seccionPagos}</body></html>`);
+        ventana.document.close(); cerrar(); ventana.focus(); ventana.print();
+    });
+});
