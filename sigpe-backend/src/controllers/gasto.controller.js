@@ -1,4 +1,5 @@
 import { pool } from '../config/db.js';
+import { usuarioTienePermiso } from '../middlewares/permisos.middleware.js';
 import { getAllGastos, createGasto, getCategorias, updateGasto, deleteGasto } from '../models/gasto.model.js';
 
 export const getGastos = async (req, res) => {
