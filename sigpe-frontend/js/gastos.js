@@ -18,6 +18,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     const filtroFin = document.getElementById('filtro-gasto-fin');
     const btnLimpiarFiltros = document.getElementById('btn-limpiar-filtros');
     const btnExportar = document.getElementById('btn-exportar-gastos');
+    const puedeExportarGastos = Number(usuarioLogueado?.id_rol) === 1 || (usuarioLogueado?.permisos || []).includes('reportes.exportar');
+    btnExportar?.classList.toggle('hidden', !puedeExportarGastos);
 
     // Filtro de Cajero
     const btnDropdownCajero = document.getElementById('dropdown-cajero-btn');
@@ -767,6 +769,7 @@ window.abrirPerfilUsuario = (id_usuario) => {
 };
 document.addEventListener('DOMContentLoaded', () => {
     const abrir = document.getElementById('btn-exportar-perfil-usuario');
+    abrir?.classList.toggle('hidden', !puedeExportarGastos);
     const cerrar = () => toggleModalGasto('exportar-perfil-usuario-modal', false);
     abrir?.addEventListener('click', () => toggleModalGasto('exportar-perfil-usuario-modal', true));
     document.getElementById('cerrar-exportar-perfil-usuario')?.addEventListener('click', cerrar);
