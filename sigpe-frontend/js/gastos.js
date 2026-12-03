@@ -40,6 +40,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const paginationText = document.getElementById('pagination-text-gastos');
 
     let todosLosGastos = [];
+    let categoriasDisponibles = [];
     let gastosFiltrados = [];
     let currentPage = 1;
     let rowsPerPage = 15;
@@ -372,13 +373,17 @@ document.addEventListener('DOMContentLoaded', async () => {
     };
     if (btnExportar) {
         btnExportar.addEventListener('click', () => {
-            const categorias = [...new Map(todosLosGastos.map(g => [g.id_categoria_gasto, {id:g.id_categoria_gasto,nombre:g.nombre_categoria}])).values()];
+            const categorias = categoriasDisponibles;
             const lista = document.getElementById('export-gasto-categoria-checks');
             lista.innerHTML = categorias.map(cat => `<label class="flex items-center gap-2 p-1.5 hover:bg-surface-container-low rounded cursor-pointer"><input type="checkbox" value="${cat.id}" class="exp-chk-categoria w-4 h-4 text-primary rounded border-outline-variant"><span class="text-sm text-on-surface">${String(cat.nombre).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))}</span></label>`).join('');
             lista.querySelectorAll('.exp-chk-categoria').forEach(chk => chk.addEventListener('change', () => { actualizarTextoCategoriasExportacion(); actualizarResumenExportacion(); }));
             actualizarTextoCategoriasExportacion();
-            document.getElementById('export-gasto-desde').value = filtroInicio?.value || '';
-            document.getElementById('export-gasto-hasta').value = filtroFin?.value || '';
+            const anioActual = new Date().getFullYear();
+            const selectorAnio = document.getElementById('export-gasto-anio');
+            selectorAnio.innerHTML = Array.from({length: 8}, (_, i) => anioActual + 1 - i).map(a => `<option value="${a}">${a}</option>`).join('') + '<option value="todos">Todos los años</option>';
+            selectorAnio.value = String(anioActual);
+            document.getElementById('export-gasto-desde').value = `${anioActual}-01-01`;
+            document.getElementById('export-gasto-hasta').value = `${anioActual}-12-31`;
             toggleModalGasto('exportar-gastos-modal', true);
             actualizarResumenExportacion();
         });
@@ -392,7 +397,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         const datos = obtenerGastosExportados();
         document.getElementById('export-gasto-resumen').textContent = `${datos.length} gastos seleccionados · Total: L ${datos.reduce((s,g)=>s+Number(g.monto||0),0).toLocaleString('es-HN',{minimumFractionDigits:2,maximumFractionDigits:2})}`;
     };
-    ['export-gasto-desde','export-gasto-hasta'].forEach(id => document.getElementById(id).addEventListener('change', actualizarResumenExportacion));
+    ['export-gasto-desde','export-gasto-hasta'].forEach(id => document.getElementById(id).addEventListener('change', () => { document.getElementById('export-gasto-anio').value = 'personalizado'; actualizarResumenExportacion(); }));
+    document.getElementById('export-gasto-anio').addEventListener('change', e => { const a=e.target.value; if(a==='todos'){document.getElementById('export-gasto-desde').value='';document.getElementById('export-gasto-hasta').value='';} else {document.getElementById('export-gasto-desde').value=`${a}-01-01`;document.getElementById('export-gasto-hasta').value=`${a}-12-31`;} actualizarResumenExportacion(); });
     const btnCategoriasExport = document.getElementById('export-gasto-categoria-btn');
     const menuCategoriasExport = document.getElementById('export-gasto-categoria-menu');
     btnCategoriasExport.addEventListener('click', e => { e.stopPropagation(); menuCategoriasExport.classList.toggle('hidden'); });
@@ -423,20 +429,15 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('exportar-gastos-pdf').addEventListener('click', () => {
         try {
             const {datos,columnas} = generarTablaExportacion();
-            if (!window.jspdf?.jsPDF) throw new Error('No se pudo cargar el generador de PDF. Recarga la página.');
-            const doc = new window.jspdf.jsPDF({orientation:'landscape',unit:'mm',format:'a4'});
-            doc.setFont('helvetica','bold');doc.setFontSize(17);doc.text('SIGPE · Reporte de gastos',14,16);
-            doc.setFont('helvetica','normal');doc.setFontSize(9);
-            const desde=document.getElementById('export-gasto-desde').value||'Inicio',hasta=document.getElementById('export-gasto-hasta').value||'Actualidad';
-            doc.text(`Sistema Integral de Gestión Puerto Escondido · ${new Date().toLocaleDateString('es-HN')}`,14,22);
-            doc.text(`Período: ${desde} al ${hasta} · Registros: ${datos.length}`,14,28);
-            const body=datos.map(g=>columnas.map(col=>celdasGasto(g,col[0])));
-            doc.autoTable({startY:34,head:[columnas.map(col=>col[1])],body,theme:'striped',styles:{fontSize:8,cellPadding:2,overflow:'linebreak'},headStyles:{fillColor:[35,83,71]},margin:{left:14,right:14}});
+            const desde=document.getElementById('export-gasto-desde').value||'Inicio';
+            const hasta=document.getElementById('export-gasto-hasta').value||'Actualidad';
+            const esc = value => String(value ?? '').replace(/[&<>\"]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;'}[ch]));
+            const tabla = '<table><thead><tr>'+columnas.map(col=>'<th>'+esc(col[1])+'</th>').join('')+'</tr></thead><tbody>'+datos.map(g=>'<tr>'+columnas.map(col=>'<td>'+esc(celdasGasto(g,col[0]))+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
             const total=datos.reduce((s,g)=>s+Number(g.monto||0),0);
-            const y=doc.lastAutoTable.finalY+8;
-            if(y>190){doc.addPage();doc.text(`Total de gastos: L ${total.toLocaleString('es-HN',{minimumFractionDigits:2,maximumFractionDigits:2})}`,14,18);}
-            else{doc.setFont('helvetica','bold');doc.setFontSize(11);doc.text(`Total de gastos: L ${total.toLocaleString('es-HN',{minimumFractionDigits:2,maximumFractionDigits:2})}`,14,y);}
-            doc.save(`SIGPE_Reporte_Gastos_${new Date().toISOString().slice(0,10)}.pdf`);
+            const ventana=window.open('', '_blank');
+            if(!ventana) throw new Error('Permite las ventanas emergentes para imprimir el reporte.');
+            ventana.document.write('<!doctype html><html lang="es"><head><meta charset="utf-8"><title>SIGPE · Reporte de gastos</title><style>body{font-family:Arial,sans-serif;padding:24px;color:#1f2937}h1{color:#235347}p{font-size:12px;color:#4b5563}table{width:100%;border-collapse:collapse;font-size:11px}th,td{border:1px solid #d1d5db;padding:7px;text-align:left}th{background:#e8f0ed}@page{size:A4 landscape;margin:12mm}@media print{body{padding:0}}</style></head><body><h1>SIGPE · Reporte de gastos</h1><p>Sistema Integral de Gestión Puerto Escondido<br>Período: '+esc(desde)+' al '+esc(hasta)+' · Registros: '+datos.length+'</p>'+tabla+'<p><strong>Total de gastos: L '+total.toLocaleString("es-HN",{minimumFractionDigits:2,maximumFractionDigits:2})+'</strong></p><script>window.onload=()=>window.print();</script></body></html>');
+            ventana.document.close();
             cerrarExportacionGastos();
         } catch(error) { alert(error.message); }
     });;
@@ -453,6 +454,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             const res = await fetch('http://localhost:4000/api/gastos/categorias', { headers: { 'Authorization': `Bearer ${token}` } });
             if (res.ok) {
                 const categorias = await res.json();
+                categoriasDisponibles = categorias;
                 const options = categorias.map(c => `<option value="${c.id_categoria_gasto}">${c.nombre}</option>`).join('');
                 if (selectCategoria) selectCategoria.innerHTML = options;
                 document.getElementById('edit-gasto-categoria').innerHTML = options;
