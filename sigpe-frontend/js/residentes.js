@@ -26,6 +26,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const token = localStorage.getItem('token');
     const tablaBody = document.getElementById('tabla-residentes-body');
     const searchInput = document.getElementById('search-input');
+    const btnMostrarInactivos = document.getElementById('btn-mostrar-inactivos');
+    let mostrarInactivos = false;
 
     const nombresMeses = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
 
@@ -298,7 +300,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 res.direccion
             ].some(valor => String(valor || '').toLowerCase().includes(textoBusqueda));
 
-            return cumpleFiltro && cumpleBusqueda && cumplePeriodo;
+            const esInactivo = String(res.estado_abonado || res.estado || '').toLowerCase() === 'inactivo';
+            const cumpleEstado = mostrarInactivos || !esInactivo;
+            return cumpleFiltro && cumpleBusqueda && cumplePeriodo && cumpleEstado;
         });
 
         datosFiltrados.sort((a, b) => {
@@ -327,6 +331,19 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     if (searchInput) searchInput.addEventListener('input', aplicarFiltros);
+    const actualizarBotonInactivos = () => {
+        if (!btnMostrarInactivos) return;
+        btnMostrarInactivos.innerHTML = `<span class="material-symbols-outlined text-[20px]">${mostrarInactivos ? 'visibility' : 'visibility_off'}</span>`;
+        btnMostrarInactivos.title = mostrarInactivos ? 'Ocultar residentes inactivos' : 'Mostrar residentes inactivos';
+        btnMostrarInactivos.setAttribute('aria-label', btnMostrarInactivos.title);
+        btnMostrarInactivos.setAttribute('aria-pressed', String(mostrarInactivos));
+    };
+    btnMostrarInactivos?.addEventListener('click', () => {
+        mostrarInactivos = !mostrarInactivos;
+        actualizarBotonInactivos();
+        aplicarFiltros();
+    });
+    actualizarBotonInactivos();
 
     // --- PAGINACIÓN ---
     if (rowsPerPageSelect) {
@@ -423,7 +440,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     <td class="py-4 px-4 sm:px-6">
                         <div class="flex items-center gap-3">
                             <div class="w-8 h-8 rounded-full bg-primary-container/20 flex items-center justify-center text-primary font-label-md shrink-0">${iniciales}</div>
-                            <span class="font-medium whitespace-nowrap">${res.nombre_completo}</span>
+                            <span class="font-medium whitespace-nowrap">${res.nombre_completo}${String(res.estado_abonado || res.estado || '').toLowerCase() === 'inactivo' ? ' <span class="text-xs font-semibold text-error">(Inactivo)</span>' : ''}</span>
                         </div>
                     </td>
                     <td class="py-4 px-4 sm:px-6 tabular-nums text-on-surface-variant whitespace-nowrap">${res.numero_cuenta}</td>
@@ -914,6 +931,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const tablaPagosBody = document.getElementById('tabla-pagos-body');
     const searchPagos = document.getElementById('search-input-pagos');
+    const btnMostrarInactivosPagos = document.getElementById('btn-mostrar-inactivos-pagos');
+    let mostrarInactivosPagos = false;
     const pagosRowsPerPageSelect = document.getElementById('rows-per-page-pagos');
     const btnPrevPagos = document.getElementById('btn-prev-page-pagos');
     const btnNextPagos = document.getElementById('btn-next-page-pagos');
@@ -965,7 +984,9 @@ document.addEventListener('DOMContentLoaded', () => {
             if (fInicio && fechaPagoString < fInicio) cumpleFecha = false;
             if (fFin && fechaPagoString > fFin) cumpleFecha = false;
 
-            return cumpleTexto && cumpleFecha;
+            const esInactivo = String(pago.estado_abonado || '').toLowerCase() === 'inactivo';
+            const cumpleEstado = mostrarInactivosPagos || !esInactivo;
+            return cumpleTexto && cumpleFecha && cumpleEstado;
         });
 
         pagosFiltrados.sort((a, b) => {
@@ -994,6 +1015,20 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         });
     });
+
+    const actualizarBotonInactivosPagos = () => {
+        if (!btnMostrarInactivosPagos) return;
+        btnMostrarInactivosPagos.innerHTML = `<span class="material-symbols-outlined text-[20px]">${mostrarInactivosPagos ? 'visibility' : 'visibility_off'}</span>`;
+        btnMostrarInactivosPagos.title = mostrarInactivosPagos ? 'Ocultar pagos de residentes inactivos' : 'Mostrar pagos de residentes inactivos';
+        btnMostrarInactivosPagos.setAttribute('aria-label', btnMostrarInactivosPagos.title);
+        btnMostrarInactivosPagos.setAttribute('aria-pressed', String(mostrarInactivosPagos));
+    };
+    btnMostrarInactivosPagos?.addEventListener('click', () => {
+        mostrarInactivosPagos = !mostrarInactivosPagos;
+        actualizarBotonInactivosPagos();
+        aplicarFiltrosPagos();
+    });
+    actualizarBotonInactivosPagos();
 
     const paginarPagos = () => {
         const totalRegistros = pagosFiltrados.length;
@@ -1039,7 +1074,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     <td class="py-4 px-4 sm:px-6 font-medium text-on-surface whitespace-nowrap">${pago.numero_recibo}</td>
                     <td class="py-4 px-4 sm:px-6 whitespace-nowrap">
                         <button onclick="abrirPerfil(${pago.id_cuenta})" class="font-medium text-primary hover:underline hover:text-primary-container transition-colors text-left block" title="Ver perfil de ${pago.nombre_abonado}">
-                            ${pago.nombre_abonado}
+                            ${pago.nombre_abonado}${String(pago.estado_abonado || '').toLowerCase() === 'inactivo' ? ' <span class="text-xs font-semibold text-error">(Inactivo)</span>' : ''}
                         </button>
                         <span class="text-xs text-on-surface-variant">${pago.numero_cuenta}</span>
                     </td>
