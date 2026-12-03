@@ -629,8 +629,9 @@ window.verDetallesGasto = (id) => {
     })
         .then(res => res.json())
         .then(gastos => {
-            const gasto = gastos.find(g => g.id_gasto === id);
-            if (!gasto) return;
+            if (!Array.isArray(gastos)) throw new Error('La respuesta de gastos no es válida.');
+            const gasto = gastos.find(g => Number(g.id_gasto) === Number(id));
+            if (!gasto) throw new Error('No se encontró el gasto solicitado.');
 
             // 1. Llenar los datos del modal
             document.getElementById('det-titular').textContent = gasto.titular;
@@ -644,9 +645,10 @@ window.verDetallesGasto = (id) => {
             document.getElementById('det-categoria').textContent = gasto.nombre_categoria;
             document.getElementById('det-cajero').textContent = gasto.nombre_cajero;
 
-            const esPropietarioGasto = Number(gasto.id_usuario) === Number(usuarioLogueado.id_usuario);
-            const puedeModificar = puedePermiso('gastos.editar_todos') || (puedePermiso('gastos.editar_propios') && esPropietarioGasto);
-            const puedeEliminar = puedePermiso('gastos.eliminar_todos') || (puedePermiso('gastos.eliminar_propios') && esPropietarioGasto);
+            const tienePermiso = permiso => Number(usuarioLogueado?.id_rol) === 1 || (Array.isArray(usuarioLogueado?.permisos) && usuarioLogueado.permisos.includes(permiso));
+            const esPropietarioGasto = Number(gasto.id_usuario) === Number(usuarioLogueado?.id_usuario);
+            const puedeModificar = tienePermiso('gastos.editar_todos') || (tienePermiso('gastos.editar_propios') && esPropietarioGasto);
+            const puedeEliminar = tienePermiso('gastos.eliminar_todos') || (tienePermiso('gastos.eliminar_propios') && esPropietarioGasto);
             const btnEditar = document.getElementById('btn-editar-detalle');
             const btnEliminar = document.getElementById('btn-eliminar-detalle');
             btnEditar.classList.toggle('hidden', !puedeModificar);
@@ -662,6 +664,10 @@ window.verDetallesGasto = (id) => {
 
             // 3. Abrir el modal
             toggleModalGasto('detalle-gasto-modal', true);
+        })
+        .catch(error => {
+            console.error('Error al abrir los detalles del gasto:', error);
+            alert(error.message || 'No se pudieron cargar los detalles del gasto.');
         });
 };
 
