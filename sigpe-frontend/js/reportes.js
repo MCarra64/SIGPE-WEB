@@ -136,18 +136,20 @@ function renderizarReporte(){
   sets1=[{label:'Flujo neto mensual (L)',data:netos,borderColor:'#16856b',backgroundColor:'rgba(22,133,107,.12)',tension:.3,fill:true},{label:'Flujo neto acumulado (L)',data:acumulados,borderColor:'#286b9b',backgroundColor:'transparent',tension:.3}];
   labels2=['Ejecutado','Disponible'];sets2=[{label:'Presupuesto anual (L)',data:[Math.max(0,totalEjecutado),Math.max(0,saldoPresupuestario)],backgroundColor:['#c65b4b','#16856b']}];type1='line';type2='doughnut';
  }else{
-  titulo1='Tendencia mensual del balance operativo';titulo2='Estado actual del padrón de residentes';
+  titulo1='Tendencia mensual del balance operativo';titulo2='Gastos por categoría';
   labels1=meses.map(nombreMes);
   sets1=[{label:'Balance mensual (L)',data:meses.map(m=>(mesesMap.get(m)||0)-(gastosMesMap.get(m)||0)),borderColor:'#286b9b',backgroundColor:'rgba(40,107,155,.12)',tension:.3,fill:true}];
-  const activos=(reporteData.abonados||[]).filter(a=>a.estado==='Activo').length;
-  const inactivos=(reporteData.abonados||[]).filter(a=>a.estado!=='Activo').length;
-  labels2=['Activos','Inactivos'];sets2=[{label:'Residentes',data:[activos,inactivos],backgroundColor:['#16856b','#94a3b8']}];type1='line';type2='doughnut';
+  const categorias=(reporteData.gastos_por_categoria||[]).filter(x=>money(x.total)>0).sort((a,b)=>money(b.total)-money(a.total)).slice(0,8);
+  labels2=categorias.length?categorias.map(x=>x.categoria):['Sin gastos registrados'];
+  sets2=[{label:'Gasto acumulado (L)',data:categorias.length?categorias.map(x=>money(x.total)):[0],backgroundColor:'#16856b',borderRadius:5}];
+  type1='line';type2='bar';
  }
  document.getElementById('titulo-grafico-1').textContent=titulo1;document.getElementById('titulo-grafico-2').textContent=titulo2;
  const graficoUno=document.getElementById('rep-grafico-1').parentElement;
  graficoUno.style.height=tipo==='residentes'?`${Math.max(340,labels1.length*42)}px`:'260px';
+ document.getElementById('rep-grafico-2').parentElement.style.height=type2==='bar'?`${Math.max(260,labels2.length*42)}px`:'260px';
  crearGrafico('uno','rep-grafico-1',type1,labels1,sets1,tipo==='residentes'?{indexAxis:'y',scales:{x:{beginAtZero:true},y:{ticks:{autoSkip:false,font:{size:10}}}}}:{});
- crearGrafico('dos','rep-grafico-2',type2,labels2,sets2,type2==='bar'&&tipo==='residentes'?{indexAxis:'y',scales:{x:{beginAtZero:true},y:{ticks:{autoSkip:false}}}}:{});
+ crearGrafico('dos','rep-grafico-2',type2,labels2,sets2,type2==='bar'?{indexAxis:'y',scales:{x:{beginAtZero:true},y:{ticks:{autoSkip:false}}}}:{});
  const anio=anioReporte;
  document.getElementById('rep-presupuesto-anio').textContent=`Año fiscal ${anio}`;
  document.getElementById('rep-presupuesto-tabla').innerHTML=presupuesto.length?presupuesto.map(x=>{
