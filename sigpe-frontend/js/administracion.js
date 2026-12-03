@@ -3,6 +3,16 @@ const tokenAdmin=localStorage.getItem('token');
 const usuarioAdmin=JSON.parse(localStorage.getItem('usuario')||'null');
 let usuariosAdmin=[];
 const rolesAdmin={1:'Administrador',2:'Tesorero',3:'Secretario',4:'Auditor'};
+const gruposPermisosAdmin=[
+ {titulo:'Abonados y cuentas',items:[['abonados.consultar','Consultar abonados'],['abonados.crear','Registrar abonados'],['abonados.editar','Editar abonados'],['abonados.eliminar','Desactivar abonados'],['cuentas.consultar','Consultar cuentas'],['cuentas.crear','Crear cuentas de servicio'],['cuentas.editar','Editar cuentas de servicio'],['cuentas.desactivar','Desactivar cuentas de servicio']]},
+ {titulo:'Pagos',items:[['pagos.consultar','Consultar pagos'],['pagos.registrar','Registrar pagos'],['pagos.editar_todos','Editar pagos de cualquier usuario'],['pagos.eliminar_todos','Eliminar pagos de cualquier usuario']]},
+ {titulo:'Gastos',items:[['gastos.consultar','Consultar gastos'],['gastos.registrar','Registrar gastos'],['gastos.editar_todos','Editar gastos de cualquier usuario'],['gastos.eliminar_todos','Eliminar gastos de cualquier usuario']]},
+ {titulo:'Presupuesto y reportes',items:[['presupuesto.consultar','Consultar presupuesto'],['presupuesto.modificar','Modificar presupuesto'],['reportes.consultar','Consultar reportes'],['reportes.exportar','Exportar reportes']]}
+];
+const extrasUsuarioAdmin=u=>{try{const v=Array.isArray(u)?u:JSON.parse(u||'[]');return Array.isArray(v)?v:[];}catch{return[];}};
+function renderPermisosExtraAdmin(){const host=el('permisos-extra-container');if(!host)return;host.innerHTML=gruposPermisosAdmin.map(g=>'<div class="sm:col-span-2"><h4 class="text-xs font-bold uppercase tracking-wide text-slate-500 mb-2">'+g.titulo+'</h4><div class="grid grid-cols-1 sm:grid-cols-2 gap-2">'+g.items.map(item=>'<label class="flex items-start gap-2 text-sm text-slate-700"><input type="checkbox" class="permiso-extra-check mt-0.5 rounded border-slate-300" value="'+item[0]+'"><span>'+item[1]+'</span></label>').join('')+'</div></div>').join('');}
+function seleccionarPermisosExtraAdmin(permisos=[]){const set=new Set(permisos);document.querySelectorAll('.permiso-extra-check').forEach(chk=>chk.checked=set.has(chk.value));}
+function obtenerPermisosExtraAdmin(){return [...document.querySelectorAll('.permiso-extra-check:checked')].map(chk=>chk.value);}
 const el=id=>document.getElementById(id);
 const escAdmin=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function avisoAdmin(message,type='success'){
@@ -36,16 +46,17 @@ async function cargarConfiguracionAdmin(){
  el('cuota-actual').textContent='L '+Number(config.cuota_mensual||500).toLocaleString('es-HN',{minimumFractionDigits:2,maximumFractionDigits:2});
 }
 function abrirNuevoUsuario(){
- el('form-usuario').reset();el('usuario-id').value='';el('usuario-modal-title').textContent='Nuevo usuario';el('usuario-password-wrap').classList.remove('hidden');el('usuario-password').required=true;modalAdmin('usuario-modal',true);
+ el('form-usuario').reset();el('usuario-id').value='';el('usuario-modal-title').textContent='Nuevo usuario';el('usuario-password-wrap').classList.remove('hidden');el('usuario-password').required=true;seleccionarPermisosExtraAdmin([]);modalAdmin('usuario-modal',true);
 }
 function abrirEditarUsuario(id){
  const u=usuariosAdmin.find(x=>Number(x.id_usuario)===Number(id));if(!u)return;
- el('usuario-id').value=u.id_usuario;el('usuario-nombre').value=u.nombre;el('usuario-apellido').value=u.apellido;el('usuario-username').value=u.username;el('usuario-rol').value=String(u.id_rol);
+ el('usuario-id').value=u.id_usuario;el('usuario-nombre').value=u.nombre;el('usuario-apellido').value=u.apellido;el('usuario-username').value=u.username;el('usuario-rol').value=String(u.id_rol);seleccionarPermisosExtraAdmin(extrasUsuarioAdmin(u.permisos_extra));
  el('usuario-modal-title').textContent='Editar usuario';el('usuario-password-wrap').classList.add('hidden');el('usuario-password').required=false;el('usuario-password').value='';modalAdmin('usuario-modal',true);
 }
 document.addEventListener('DOMContentLoaded',async()=>{
  if(!tokenAdmin){location.href='login.html';return;}
  if(Number(usuarioAdmin?.id_rol)!==1){location.href='dashboard.html';return;}
+ renderPermisosExtraAdmin();
  try{await Promise.all([cargarUsuariosAdmin(),cargarConfiguracionAdmin()]);}
  catch(error){avisoAdmin(error.message,'error');}
  el('btn-nuevo-usuario').addEventListener('click',abrirNuevoUsuario);
@@ -63,7 +74,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
  });
  el('form-usuario').addEventListener('submit',async e=>{
   e.preventDefault();const id=el('usuario-id').value;
-  const body={nombre:el('usuario-nombre').value.trim(),apellido:el('usuario-apellido').value.trim(),username:el('usuario-username').value.trim(),id_rol:Number(el('usuario-rol').value)};
+  const body={nombre:el('usuario-nombre').value.trim(),apellido:el('usuario-apellido').value.trim(),username:el('usuario-username').value.trim(),id_rol:Number(el('usuario-rol').value),permisos_extra:obtenerPermisosExtraAdmin()};
   if(!id)body.password=el('usuario-password').value;
   try{await apiAdmin(id?`/usuarios/${id}`:'/usuarios',{method:id?'PUT':'POST',body:JSON.stringify(body)});modalAdmin('usuario-modal',false);avisoAdmin(id?'Datos del usuario actualizados.':'Usuario creado correctamente.');await cargarUsuariosAdmin();}
   catch(error){avisoAdmin(error.message,'error');}
