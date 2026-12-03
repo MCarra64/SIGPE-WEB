@@ -769,4 +769,23 @@ document.addEventListener('DOMContentLoaded', () => {
         ventana.document.write(`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Actividad del usuario</title><style>body{font-family:Arial,sans-serif;color:#1f2937;padding:28px}h1{margin-bottom:4px}h2{font-size:16px;margin-top:24px;border-bottom:1px solid #cbd5e1;padding-bottom:6px}p{font-size:13px;margin:6px 0}table{width:100%;border-collapse:collapse;margin-top:10px;font-size:11px}th,td{padding:8px;border-bottom:1px solid #e5e7eb;text-align:left}th{background:#f1f5f9}@media print{body{padding:0}}</style></head><body><h1>Actividad del usuario</h1><p>Sistema Integral de Gestión Puerto Escondido · Generado: ${new Date().toLocaleDateString('es-HN')}</p><p>Rango: ${desde||'Inicio'} — ${hasta||'Actualidad'}</p>${info}${gastosHtml}${pagosHtml}</body></html>`);
         ventana.document.close(); cerrar(); ventana.focus(); ventana.print();
     });
+    document.getElementById('confirmar-exportar-perfil-usuario-excel')?.addEventListener('click', () => {
+        const data = window.datosPerfilUsuarioExportacion;
+        if (!data?.usuario) return alert('Primero abre el perfil de un usuario.');
+        if (!window.XLSX) return alert('No se pudo cargar el módulo de Excel.');
+        const desde=document.getElementById('usuario-export-desde').value, hasta=document.getElementById('usuario-export-hasta').value;
+        const incluirInfo=document.getElementById('usuario-export-info').checked, incluirGastos=document.getElementById('usuario-export-gastos').checked, incluirPagos=document.getElementById('usuario-export-pagos').checked;
+        if(!incluirInfo&&!incluirGastos&&!incluirPagos)return alert('Selecciona al menos una sección.');
+        const dentro=f=>{const fecha=String(f||'').slice(0,10);return (!desde||fecha>=desde)&&(!hasta||fecha<=hasta);};
+        const gastos=(data.gastos||[]).filter(g=>dentro(g.fecha)), pagos=(data.pagos||[]).filter(p=>dentro(p.fecha_pago));
+        const libro=XLSX.utils.book_new();
+        if(incluirInfo)XLSX.utils.book_append_sheet(libro,XLSX.utils.json_to_sheet([{
+            'Usuario':`${data.usuario.nombre} ${data.usuario.apellido}`,'Nombre de usuario':data.usuario.username,
+            'Total gastos (L)':gastos.reduce((s,g)=>s+Number(g.monto||0),0),'Total pagos cobrados (L)':pagos.reduce((s,p)=>s+Number(p.monto_pagado||0),0)
+        }]),'Resumen');
+        if(incluirGastos)XLSX.utils.book_append_sheet(libro,XLSX.utils.json_to_sheet(gastos.map(g=>({'Fecha':String(g.fecha||'').slice(0,10),'Concepto':g.titular||'','Descripción':g.descripcion||'','Categoría':g.nombre_categoria||'','Monto (L)':Number(g.monto||0)}))),'Gastos');
+        if(incluirPagos)XLSX.utils.book_append_sheet(libro,XLSX.utils.json_to_sheet(pagos.map(p=>({'Fecha':String(p.fecha_pago||'').slice(0,10),'Recibo':p.numero_recibo||'','Residente':p.nombre_abonado||'','Cuenta':p.numero_cuenta||'','Período':`${p.periodo_mes}/${p.periodo_anio}`,'Monto (L)':Number(p.monto_pagado||0)}))),'Pagos');
+        XLSX.writeFile(libro,`SIGPE_Actividad_Usuario_${data.usuario.username||'usuario'}_${new Date().toISOString().slice(0,10)}.xlsx`);
+        cerrar();
+    });
 });
