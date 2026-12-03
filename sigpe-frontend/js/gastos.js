@@ -16,6 +16,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const searchInput = document.getElementById('search-gastos');
     const filtroInicio = document.getElementById('filtro-gasto-inicio');
     const filtroFin = document.getElementById('filtro-gasto-fin');
+    const filtroAnioGastos = document.getElementById('filtro-gasto-anio');
     const btnLimpiarFiltros = document.getElementById('btn-limpiar-filtros');
     const btnExportar = document.getElementById('btn-exportar-gastos');
     const puedeExportarGastos = Number(usuarioLogueado?.id_rol) === 1 || (usuarioLogueado?.permisos || []).includes('reportes.exportar');
@@ -60,6 +61,12 @@ document.addEventListener('DOMContentLoaded', async () => {
             todosLosGastos = await res.json();
 
             poblarFiltros(todosLosGastos);
+            if (filtroAnioGastos) {
+                const anios=[...new Set(todosLosGastos.map(g=>Number(String(g.fecha||'').slice(0,4))).filter(Number.isInteger))].sort((a,b)=>b-a);
+                const actual=new Date().getFullYear();
+                filtroAnioGastos.innerHTML=[actual,...anios.filter(a=>a!==actual)].map(a=>`<option value="${a}">${a}</option>`).join('')+'<option value="personalizado">Período personalizado</option>';
+                filtroAnioGastos.value=String(actual); filtroInicio.value=`${actual}-01-01`; filtroFin.value=`${actual}-12-31`;
+            }
             aplicarFiltros();
         } catch (error) {
             console.error(error);
@@ -238,14 +245,18 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     if (searchInput) searchInput.addEventListener('input', aplicarFiltros);
     if (filtroInicio) filtroInicio.addEventListener('change', aplicarFiltros);
-    if (filtroFin) filtroFin.addEventListener('change', aplicarFiltros);
+    if (filtroFin) filtroFin.addEventListener('change', () => { if(filtroAnioGastos) filtroAnioGastos.value='personalizado'; aplicarFiltros(); });
+    if (filtroInicio) filtroInicio.addEventListener('change', () => { if(filtroAnioGastos) filtroAnioGastos.value='personalizado'; aplicarFiltros(); });
+    filtroAnioGastos?.addEventListener('change',()=>{if(filtroAnioGastos.value!=='personalizado'){const a=filtroAnioGastos.value;filtroInicio.value=`${a}-01-01`;filtroFin.value=`${a}-12-31`;}aplicarFiltros();});
 
     // Botón de Limpiar Todo
     if (btnLimpiarFiltros) {
         btnLimpiarFiltros.addEventListener('click', () => {
             // Limpiar fechas
-            filtroInicio.value = '';
-            filtroFin.value = '';
+            const anioActual=new Date().getFullYear();
+            if(filtroAnioGastos) filtroAnioGastos.value=String(anioActual);
+            filtroInicio.value = `${anioActual}-01-01`;
+            filtroFin.value = `${anioActual}-12-31`;
 
             // Limpiar buscador
             searchInput.value = '';
