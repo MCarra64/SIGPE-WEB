@@ -121,7 +121,7 @@ async function exportarPDF(){
  doc.setFont('helvetica','normal');doc.setFontSize(9);doc.text(`Período: ${d.desde||'Inicio'} al ${d.hasta||'Actualidad'} · Generado: ${new Date().toLocaleString('es-HN')}`,margin,37);
  let y=44;
  const addTitle=t=>{if(y>180){doc.addPage();y=16;}doc.setFont('helvetica','bold');doc.setFontSize(12);doc.text(t,margin,y);y+=5;};
- const addChart=(canvasId,title)=>{const canvas=document.getElementById(canvasId);if(!canvas||!canvas.width)return;const img=canvas.toDataURL('image/png',1);const maxW=pageW-2*margin,maxH=105,scale=Math.min(maxW/canvas.width,maxH/canvas.height),w=canvas.width*scale,h=canvas.height*scale;if(y+h+12>190){doc.addPage();y=16;}addTitle(title);doc.addImage(img,'PNG',margin,y,w,h);y+=h+8;};
+ const addChart=(canvasId,title)=>{const canvas=document.getElementById(canvasId);if(!canvas||!canvas.width)return;const img=canvas.toDataURL('image/png',1);const maxW=pageW-2*margin,maxH=145,scale=Math.min(maxW/canvas.width,maxH/canvas.height),w=canvas.width*scale,h=canvas.height*scale;if(y+h+12>190){doc.addPage();y=16;}addTitle(title);doc.addImage(img,'PNG',margin,y,w,h);y+=h+8;};
  if(incluir('seccion-resumen')){
   addTitle('Indicadores principales');
   const rows=[['Indicador','Valor']];
