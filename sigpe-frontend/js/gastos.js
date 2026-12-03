@@ -350,7 +350,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const obtenerGastosExportados = () => {
         const desde = document.getElementById('export-gasto-desde').value;
         const hasta = document.getElementById('export-gasto-hasta').value;
-        const categorias = Array.from(document.getElementById('export-gasto-categoria').selectedOptions).map(o => Number(o.value)).filter(Boolean);
+        const categorias = Array.from(document.querySelectorAll('.exp-chk-categoria:checked')).map(o => Number(o.value)).filter(Boolean);
         return gastosFiltrados.filter(g => {
             const fecha = String(g.fecha || '').slice(0, 10);
             return (!desde || fecha >= desde) && (!hasta || fecha <= hasta) &&
@@ -372,21 +372,32 @@ document.addEventListener('DOMContentLoaded', async () => {
     };
     if (btnExportar) {
         btnExportar.addEventListener('click', () => {
-            const select = document.getElementById('export-gasto-categoria');
             const categorias = [...new Map(todosLosGastos.map(g => [g.id_categoria_gasto, {id:g.id_categoria_gasto,nombre:g.nombre_categoria}])).values()];
-            select.innerHTML = categorias.map(c => `<option value="${c.id}">${String(c.nombre).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))}</option>`).join('');
-            select.selectedIndex = -1;
+            const lista = document.getElementById('export-gasto-categoria-checks');
+            lista.innerHTML = categorias.map(cat => `<label class="flex items-center gap-2 p-1.5 hover:bg-surface-container-low rounded cursor-pointer"><input type="checkbox" value="${cat.id}" class="exp-chk-categoria w-4 h-4 text-primary rounded border-outline-variant"><span class="text-sm text-on-surface">${String(cat.nombre).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))}</span></label>`).join('');
+            lista.querySelectorAll('.exp-chk-categoria').forEach(chk => chk.addEventListener('change', () => { actualizarTextoCategoriasExportacion(); actualizarResumenExportacion(); }));
+            actualizarTextoCategoriasExportacion();
             document.getElementById('export-gasto-desde').value = filtroInicio?.value || '';
             document.getElementById('export-gasto-hasta').value = filtroFin?.value || '';
             toggleModalGasto('exportar-gastos-modal', true);
             actualizarResumenExportacion();
         });
     }
+    const actualizarTextoCategoriasExportacion = () => {
+        const seleccionadas = Array.from(document.querySelectorAll('.exp-chk-categoria:checked'));
+        const texto = seleccionadas.length === 0 ? 'Todas las categorías' : seleccionadas.length === 1 ? seleccionadas[0].parentElement.textContent.trim() : `${seleccionadas.length} categorías seleccionadas`;
+        document.getElementById('export-gasto-categoria-text').textContent = texto;
+    };
     const actualizarResumenExportacion = () => {
         const datos = obtenerGastosExportados();
         document.getElementById('export-gasto-resumen').textContent = `${datos.length} gastos seleccionados · Total: L ${datos.reduce((s,g)=>s+Number(g.monto||0),0).toLocaleString('es-HN',{minimumFractionDigits:2,maximumFractionDigits:2})}`;
     };
-    ['export-gasto-desde','export-gasto-hasta','export-gasto-categoria'].forEach(id => document.getElementById(id).addEventListener('change', actualizarResumenExportacion));
+    ['export-gasto-desde','export-gasto-hasta'].forEach(id => document.getElementById(id).addEventListener('change', actualizarResumenExportacion));
+    const btnCategoriasExport = document.getElementById('export-gasto-categoria-btn');
+    const menuCategoriasExport = document.getElementById('export-gasto-categoria-menu');
+    btnCategoriasExport.addEventListener('click', e => { e.stopPropagation(); menuCategoriasExport.classList.toggle('hidden'); });
+    document.getElementById('export-gasto-categoria-limpiar').addEventListener('click', () => { document.querySelectorAll('.exp-chk-categoria').forEach(chk => chk.checked = false); actualizarTextoCategoriasExportacion(); actualizarResumenExportacion(); });
+    document.addEventListener('click', e => { if (!document.getElementById('export-gasto-categoria-wrap').contains(e.target)) menuCategoriasExport.classList.add('hidden'); });
     document.getElementById('close-exportar-gastos').addEventListener('click', cerrarExportacionGastos);
     document.getElementById('cancel-exportar-gastos').addEventListener('click', cerrarExportacionGastos);
 
@@ -412,19 +423,23 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('exportar-gastos-pdf').addEventListener('click', () => {
         try {
             const {datos,columnas} = generarTablaExportacion();
-            const escapar = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
-            const total = datos.reduce((s,g)=>s+Number(g.monto||0),0);
-            const titulo = 'Reporte de gastos · SIGPE';
-            const filas = datos.map(g=>'<tr>'+columnas.map(c=>'<td>'+escapar(celdasGasto(g,c[0]))+'</td>').join('')+'</tr>').join('');
-            const ventana = window.open('', '_blank');
-            if (!ventana) throw new Error('Permite las ventanas emergentes para generar el PDF.');
-            ventana.document.write(`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>${titulo}</title><style>body{font-family:Arial,sans-serif;color:#1f2937;padding:28px}h1{margin-bottom:4px}p{color:#64748b;font-size:12px}table{width:100%;border-collapse:collapse;margin-top:22px;font-size:11px}th,td{padding:9px;border-bottom:1px solid #e5e7eb;text-align:left}th{background:#f1f5f9}.total{font-weight:bold;text-align:right;margin-top:16px}@media print{body{padding:0}}</style></head><body><h1>${titulo}</h1><p>Sistema Integral de Gestión Puerto Escondido · ${new Date().toLocaleDateString('es-HN')}</p><p>Registros: ${datos.length}</p><table><thead><tr>${columnas.map(c=>'<th>'+escapar(c[1])+'</th>').join('')}</tr></thead><tbody>${filas}</tbody></table><div class="total">Total de gastos: L ${total.toLocaleString('es-HN',{minimumFractionDigits:2,maximumFractionDigits:2})}</div></body></html>`);
-            ventana.document.close();
+            if (!window.jspdf?.jsPDF) throw new Error('No se pudo cargar el generador de PDF. Recarga la página.');
+            const doc = new window.jspdf.jsPDF({orientation:'landscape',unit:'mm',format:'a4'});
+            doc.setFont('helvetica','bold');doc.setFontSize(17);doc.text('SIGPE · Reporte de gastos',14,16);
+            doc.setFont('helvetica','normal');doc.setFontSize(9);
+            const desde=document.getElementById('export-gasto-desde').value||'Inicio',hasta=document.getElementById('export-gasto-hasta').value||'Actualidad';
+            doc.text(`Sistema Integral de Gestión Puerto Escondido · ${new Date().toLocaleDateString('es-HN')}`,14,22);
+            doc.text(`Período: ${desde} al ${hasta} · Registros: ${datos.length}`,14,28);
+            const body=datos.map(g=>columnas.map(col=>celdasGasto(g,col[0])));
+            doc.autoTable({startY:34,head:[columnas.map(col=>col[1])],body,theme:'striped',styles:{fontSize:8,cellPadding:2,overflow:'linebreak'},headStyles:{fillColor:[35,83,71]},margin:{left:14,right:14}});
+            const total=datos.reduce((s,g)=>s+Number(g.monto||0),0);
+            const y=doc.lastAutoTable.finalY+8;
+            if(y>190){doc.addPage();doc.text(`Total de gastos: L ${total.toLocaleString('es-HN',{minimumFractionDigits:2,maximumFractionDigits:2})}`,14,18);}
+            else{doc.setFont('helvetica','bold');doc.setFontSize(11);doc.text(`Total de gastos: L ${total.toLocaleString('es-HN',{minimumFractionDigits:2,maximumFractionDigits:2})}`,14,y);}
+            doc.save(`SIGPE_Reporte_Gastos_${new Date().toISOString().slice(0,10)}.pdf`);
             cerrarExportacionGastos();
-            ventana.focus();
-            ventana.print();
         } catch(error) { alert(error.message); }
-    });
+    });;
 
     // --- 8. MODALES ---
     const btnOpenGasto = document.getElementById('btn-open-gasto');
