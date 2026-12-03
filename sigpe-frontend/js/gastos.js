@@ -446,8 +446,8 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     // --- 8. MODALES ---
     const btnOpenGasto = document.getElementById('btn-open-gasto');
-    const rolActual = Number(JSON.parse(localStorage.getItem('usuario') || '{}').id_rol);
-    if (btnOpenGasto) btnOpenGasto.classList.toggle('hidden', ![1, 2].includes(rolActual));
+    const puedePermiso = permiso => Number(usuarioLogueado?.id_rol) === 1 || (Array.isArray(usuarioLogueado?.permisos) && usuarioLogueado.permisos.includes(permiso));
+    if (btnOpenGasto) btnOpenGasto.classList.toggle('hidden', !puedePermiso('gastos.registrar'));
     const formGasto = document.getElementById('gasto-form');
     const selectCategoria = document.getElementById('gasto-categoria');
 
@@ -600,7 +600,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const gastoSolicitado = Number(parametrosURL.get('gasto'));
     await cargarGastos();
     if (parametrosURL.get('nuevo') === '1') {
-        if ([1, 2].includes(rolActual)) {
+        if (puedePermiso('gastos.registrar')) {
             toggleModalGasto('gasto-modal', true);
         }
         parametrosURL.delete('nuevo');
@@ -641,8 +641,8 @@ window.verDetallesGasto = (id) => {
             document.getElementById('det-cajero').textContent = gasto.nombre_cajero;
 
             // 2. Verificar permisos (Admin o Creador)
-            const puedeModificar = Number(usuarioLogueado.id_rol) === 1 ||
-                (Number(usuarioLogueado.id_rol) === 2 && Number(gasto.id_usuario) === Number(usuarioLogueado.id_usuario));
+            const puedeModificar = puedePermiso('gastos.editar_todos') ||
+                (puedePermiso('gastos.editar_propios') && Number(gasto.id_usuario) === Number(usuarioLogueado.id_usuario));
 
             const btnEditar = document.getElementById('btn-editar-detalle');
             const btnEliminar = document.getElementById('btn-eliminar-detalle');
@@ -724,10 +724,12 @@ window.abrirPerfilUsuario = (id_usuario) => {
             // Llenar tabla gastos
             const tGastos = document.getElementById('pu-tbody-gastos');
             const usuarioSesion = JSON.parse(localStorage.getItem('usuario') || '{}');
-            const puedeEliminarMovimientos = Number(usuarioSesion.id_rol) === 1 || Number(usuarioSesion.id_rol) === 2;
+            const puedeEliminarTodos = Number(usuarioSesion.id_rol) === 1 || (usuarioSesion.permisos || []).includes('gastos.eliminar_todos') || (usuarioSesion.permisos || []).includes('pagos.eliminar_todos');
+            const puedeEliminarGastosPropios = (usuarioSesion.permisos || []).includes('gastos.eliminar_propios');
+            const puedeEliminarPagosPropios = (usuarioSesion.permisos || []).includes('pagos.eliminar_propios');
             tGastos.innerHTML = data.gastos.length === 0 ? '<tr><td colspan="4" class="text-center py-2 text-on-surface-variant">No hay gastos.</td></tr>' : '';
             data.gastos.forEach(g => {
-                const puedeEliminar = puedeEliminarMovimientos && (Number(usuarioSesion.id_rol) === 1 || Number(g.id_usuario) === Number(usuarioSesion.id_usuario));
+                const puedeEliminar = puedeEliminarTodos || (puedeEliminarGastosPropios && Number(g.id_usuario) === Number(usuarioSesion.id_usuario));
                 tGastos.innerHTML += `<tr class="border-b border-outline-variant/30"><td class="py-2 px-3">${new Date(g.fecha).toLocaleDateString()}</td><td class="py-2 px-3 truncate max-w-[200px]">${g.titular || g.descripcion || '—'}</td><td class="py-2 px-3 text-right text-error">L ${Number(g.monto).toFixed(2)}</td><td class="py-2 px-3 text-right">${puedeEliminar ? `<button class="text-error hover:underline" data-user-delete="gasto" data-id="${g.id_gasto}">Eliminar</button>` : '—'}</td></tr>`;
             });
 
@@ -735,7 +737,7 @@ window.abrirPerfilUsuario = (id_usuario) => {
             const tPagos = document.getElementById('pu-tbody-pagos');
             tPagos.innerHTML = data.pagos.length === 0 ? '<tr><td colspan="4" class="text-center py-2 text-on-surface-variant">No hay pagos.</td></tr>' : '';
             data.pagos.forEach(p => {
-                const puedeEliminar = puedeEliminarMovimientos && (Number(usuarioSesion.id_rol) === 1 || Number(p.id_usuario) === Number(usuarioSesion.id_usuario));
+                const puedeEliminar = puedeEliminarTodos || (puedeEliminarPagosPropios && Number(p.id_usuario) === Number(usuarioSesion.id_usuario));
                 tPagos.innerHTML += `<tr class="border-b border-outline-variant/30"><td class="py-2 px-3">${new Date(p.fecha_pago).toLocaleDateString()}</td><td class="py-2 px-3">${p.numero_recibo || '—'}</td><td class="py-2 px-3 text-right text-secondary">L ${Number(p.monto_pagado).toFixed(2)}</td><td class="py-2 px-3 text-right">${puedeEliminar ? `<button class="text-error hover:underline" data-user-delete="pago" data-id="${p.id_pago}">Eliminar</button>` : '—'}</td></tr>`;
             });
 
