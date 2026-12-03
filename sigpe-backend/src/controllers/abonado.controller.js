@@ -8,6 +8,7 @@ import {
 } from '../models/abonado.model.js';
 import { createCuenta } from '../models/cuentaServicio.model.js';
 import { pool } from '../config/db.js';
+import { usuarioTienePermiso } from '../middlewares/permisos.middleware.js';
 
 export const getAbonados = async (req, res) => {
   try {
