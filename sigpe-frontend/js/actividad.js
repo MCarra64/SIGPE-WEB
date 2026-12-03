@@ -14,7 +14,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || 'No se pudo cargar la actividad');
     actividades = Array.isArray(data.actividades) ? data.actividades : [];
-    const anios=[...new Set(actividades.map(item=>{const s=String(item.fecha||'');const m=s.match(/^(\\d{4})/);if(m)return Number(m[1]);const d=new Date(item.fecha);return Number.isNaN(d.getTime())?null:d.getFullYear();}).filter(Number.isInteger))].sort((a,b)=>b-a);
+    const anios=[...new Set(actividades.map(item=>{const s=String(item.fecha||'');const m=s.match(/^(\d{4})/);if(m)return Number(m[1]);const d=new Date(item.fecha);return Number.isNaN(d.getTime())?null:d.getFullYear();}).filter(Number.isInteger))].sort((a,b)=>b-a);
     const actual=new Date().getFullYear();
     filtroAnio.innerHTML=[actual,...anios.filter(a=>a!==actual)].map(a=>`<option value="${a}">${a}</option>`).join('')+'<option value="personalizado">Período personalizado</option>';
     filtroAnio.value=String(actual); document.getElementById('filtro-desde').value=`${actual}-01-01`; document.getElementById('filtro-hasta').value=`${actual}-12-31`;
