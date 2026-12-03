@@ -90,14 +90,20 @@ export const getResidentesConEstado = async () => {
       (
         (SELECT IFNULL(SUM(c.monto), 0) FROM cuotas c INNER JOIN periodos p ON c.id_periodo = p.id_periodo WHERE (p.anio > YEAR(cs.fecha_inicio) OR (p.anio = YEAR(cs.fecha_inicio) AND p.mes >= MONTH(cs.fecha_inicio))))
         - 
-        (SELECT IFNULL(SUM(monto_pagado), 0) FROM pagos pg WHERE pg.id_cuenta = cs.id_cuenta)
+        (SELECT IFNULL(SUM(pg.monto_pagado), 0)
+         FROM pagos pg
+         INNER JOIN periodos pp ON pp.id_periodo = pg.id_periodo
+         WHERE pg.id_cuenta = cs.id_cuenta
+           AND (pp.anio > YEAR(cs.fecha_inicio) OR (pp.anio = YEAR(cs.fecha_inicio) AND pp.mes >= MONTH(cs.fecha_inicio))))
       ) as deuda_total,
       
       -- Deuda de mora (meses anteriores)
       (
         (SELECT IFNULL(SUM(c.monto), 0) FROM cuotas c INNER JOIN periodos p ON c.id_periodo = p.id_periodo WHERE (p.anio < YEAR(CURRENT_DATE()) OR (p.anio = YEAR(CURRENT_DATE()) AND p.mes < MONTH(CURRENT_DATE()))) AND (p.anio > YEAR(cs.fecha_inicio) OR (p.anio = YEAR(cs.fecha_inicio) AND p.mes >= MONTH(cs.fecha_inicio))))
         - 
-        (SELECT IFNULL(SUM(monto_pagado), 0) FROM pagos pg INNER JOIN periodos p ON pg.id_periodo = p.id_periodo WHERE pg.id_cuenta = cs.id_cuenta AND (p.anio < YEAR(CURRENT_DATE()) OR (p.anio = YEAR(CURRENT_DATE()) AND p.mes < MONTH(CURRENT_DATE()))))
+        (SELECT IFNULL(SUM(monto_pagado), 0) FROM pagos pg INNER JOIN periodos p ON pg.id_periodo = p.id_periodo WHERE pg.id_cuenta = cs.id_cuenta
+             AND (p.anio > YEAR(cs.fecha_inicio) OR (p.anio = YEAR(cs.fecha_inicio) AND p.mes >= MONTH(cs.fecha_inicio)))
+             AND (p.anio < YEAR(CURRENT_DATE()) OR (p.anio = YEAR(CURRENT_DATE()) AND p.mes < MONTH(CURRENT_DATE()))))
       ) as deuda_mora,
 
       (
