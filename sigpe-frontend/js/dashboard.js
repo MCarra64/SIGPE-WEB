@@ -125,6 +125,21 @@ document.addEventListener('DOMContentLoaded', async () => {
             });
         }
 
+        // Renderizar los cinco abonados con mayor saldo pendiente.
+        const listaDeudores = document.getElementById('lista-mayores-deudores');
+        if (listaDeudores) {
+            const deudores = Array.isArray(data.top_deudores) ? data.top_deudores : [];
+            listaDeudores.innerHTML = deudores.length
+                ? deudores.map(deudor => `
+                    <a href="residentes.html?perfil=${encodeURIComponent(deudor.id_cuenta)}"
+                       class="border border-outline-variant/50 rounded-lg p-3 hover:border-primary hover:bg-primary/5 transition-colors">
+                        <p class="font-semibold text-sm text-on-surface truncate">${escapeHtmlDash(deudor.nombre_abonado)}</p>
+                        <p class="text-xs text-on-surface-variant mt-1">${escapeHtmlDash(deudor.numero_cuenta || 'Cuenta')}</p>
+                        <p class="font-bold text-error mt-2">L ${Number(deudor.total_deuda || 0).toLocaleString('es-HN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</p>
+                    </a>`).join('')
+                : '<p class="text-sm text-on-surface-variant">No hay saldos pendientes registrados.</p>';
+        }
+
         // Renderizar pagos y gastos en una línea de tiempo unificada.
         const listaActividades = document.getElementById('lista-actividades');
         if (listaActividades) {
