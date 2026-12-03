@@ -47,6 +47,9 @@ export const getCuentasDeAbonado = async (req, res) => {
 
 export const postCuenta = async (req, res) => {
   try {
+    if (![1, 3].includes(Number(req.usuario?.id_rol))) {
+      return res.status(403).json({ error: 'Solo el Administrador o el Secretario pueden crear cuentas de servicio.' });
+    }
     const { id_abonado, numero_cuenta, fecha_inicio } = req.body;
 
     if (!id_abonado || !numero_cuenta) {
@@ -76,6 +79,9 @@ export const postCuenta = async (req, res) => {
 
 export const putCuenta = async (req, res) => {
   try {
+    if (![1, 3].includes(Number(req.usuario?.id_rol))) {
+      return res.status(403).json({ error: 'Solo el Administrador o el Secretario pueden modificar cuentas de servicio.' });
+    }
     const { id } = req.params;
     const { numero_cuenta, estado } = req.body;
 
@@ -101,6 +107,9 @@ export const putCuenta = async (req, res) => {
 
 export const removeCuenta = async (req, res) => {
   try {
+    if (Number(req.usuario?.id_rol) !== 1) {
+      return res.status(403).json({ error: 'Solo el Administrador puede desactivar cuentas de servicio.' });
+    }
     const { id } = req.params;
     const filasAfectadas = await deleteCuenta(id);
 
