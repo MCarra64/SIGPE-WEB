@@ -14,7 +14,7 @@ export const getAllUsuarios = async () => {
 export const createUsuario = async (usuarioData) => {
   const { id_rol, nombre, apellido, username, password_hash, permisos_extra = [] } = usuarioData;
   const query = `
-    INSERT INTO usuarios (id_rol, nombre, apellido, username, password_hash) 
+    INSERT INTO usuarios (id_rol, permisos_extra, nombre, apellido, username, password_hash) 
     VALUES (?, ?, ?, ?, ?)
   `;
   const [result] = await pool.execute(query, [id_rol, JSON.stringify(permisos_extra), nombre, apellido, username, password_hash]);
@@ -25,7 +25,7 @@ export const updateUsuario = async (id, usuarioData) => {
   const { id_rol, nombre, apellido, username, permisos_extra = [] } = usuarioData;
   const query = `
     UPDATE usuarios 
-    SET id_rol = ?, nombre = ?, apellido = ?, username = ? 
+    SET id_rol = ?, permisos_extra = ?, nombre = ?, apellido = ?, username = ? 
     WHERE id_usuario = ?
   `;
   const [result] = await pool.execute(query, [id_rol, JSON.stringify(permisos_extra), nombre, apellido, username, id]);
