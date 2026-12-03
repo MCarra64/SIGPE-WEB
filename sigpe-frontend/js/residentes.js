@@ -605,7 +605,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const hoy = new Date();
             const anioActualPerfil = hoy.getFullYear();
             const selectorAnioPerfil = document.getElementById('perfil-anio-filtro');
-            const anioFechaPerfil = valor => { const coincidencia=String(valor || '').match(/^(\\d{4})/); if(coincidencia)return Number(coincidencia[1]); const fecha=new Date(valor); return Number.isNaN(fecha.getTime())?null:fecha.getFullYear(); };
+            const anioFechaPerfil = valor => { const coincidencia=String(valor || '').match(/^(\d{4})/); if(coincidencia)return Number(coincidencia[1]); const fecha=new Date(valor); return Number.isNaN(fecha.getTime())?null:fecha.getFullYear(); };
             const aniosPerfil = [...new Set([...dataEstado.historial.map(h=>Number(h.anio)), ...dataPagos.map(p=>Number(p.anio || p.periodo_anio || anioFechaPerfil(p.fecha_pago)))].filter(Number.isInteger))].sort((a,b)=>b-a);
             if (selectorAnioPerfil) {
                 const anioPrevio = selectorAnioPerfil.dataset.cuentaId === String(idCuenta) ? selectorAnioPerfil.value : String(anioActualPerfil);
@@ -997,7 +997,7 @@ document.addEventListener('DOMContentLoaded', () => {
             todosLosPagosGlobales = await res.json();
             window.datosPagosExportacion = todosLosPagosGlobales;
             if (filtroPagosAnio) {
-                const anios = [...new Set(todosLosPagosGlobales.map(p => { const valor=p.fecha_pago; const match=String(valor || '').match(/^(\\d{4})/); if(match)return Number(match[1]); const fecha=new Date(valor); return Number.isNaN(fecha.getTime())?null:fecha.getFullYear(); }).filter(Number.isInteger))].sort((a,b)=>b-a);
+                const anios = [...new Set(todosLosPagosGlobales.map(p => { const valor=p.fecha_pago; const match=String(valor || '').match(/^(\d{4})/); if(match)return Number(match[1]); const fecha=new Date(valor); return Number.isNaN(fecha.getTime())?null:fecha.getFullYear(); }).filter(Number.isInteger))].sort((a,b)=>b-a);
                 const actual = new Date().getFullYear();
                 filtroPagosAnio.innerHTML = [actual, ...anios.filter(a=>a!==actual)].map(a=>`<option value="${a}">${a}</option>`).join('') + '<option value="personalizado">Período personalizado</option>';
                 filtroPagosAnio.value = String(actual);
@@ -1315,7 +1315,7 @@ window.abrirPerfilUsuario = (id_usuario) => {
             const filtroAnio = document.getElementById('pu-anio-filtro');
             const obtenerAnioRegistro = valor => {
                 const texto = String(valor ?? '');
-                const coincidencia = texto.match(/^(\\d{4})/);
+                const coincidencia = texto.match(/^(\d{4})/);
                 if (coincidencia) return Number(coincidencia[1]);
                 const fecha = new Date(valor);
                 return Number.isNaN(fecha.getTime()) ? null : fecha.getFullYear();
