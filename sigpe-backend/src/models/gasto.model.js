@@ -37,7 +37,7 @@ export const updateGasto = async (id, gastoData) => {
 };
 
 export const getCategorias = async () => {
-  const query = `SELECT id_categoria_gasto, nombre FROM categorias_gasto ORDER BY nombre ASC`;
+  const query = `SELECT id_categoria_gasto, nombre, icono FROM categorias_gasto ORDER BY nombre ASC`;
   const [rows] = await pool.execute(query);
   return rows;
 };
