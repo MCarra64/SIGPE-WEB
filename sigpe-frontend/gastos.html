@@ -608,7 +608,9 @@
                         <p class="text-xs text-on-surface-variant" id="pu-username">@username</p>
                     </div>
                 </div>
-                <button onclick="toggleModalGasto('perfil-usuario-modal', false)"
+                <div class="flex items-center gap-2">
+                    <button id="btn-exportar-perfil-usuario" type="button" class="px-3 py-2 rounded-lg border border-primary text-primary text-sm font-semibold hover:bg-primary hover:text-white transition-colors">Exportar</button>
+                    <button onclick="toggleModalGasto('perfil-usuario-modal', false)"
                     class="text-on-surface-variant hover:text-error p-1 rounded-full transition-colors"><span
                         class="material-symbols-outlined">close</span></button>
             </div>
@@ -664,6 +666,24 @@
                         <tbody id="pu-tbody-pagos" class="text-sm"></tbody>
                     </table>
                 </div>
+            </div>
+        </div>
+    </div>
+    <div id="exportar-perfil-usuario-modal" class="fixed inset-0 bg-on-surface/50 backdrop-blur-sm z-[130] hidden items-center justify-center p-4">
+        <div class="bg-surface-container-lowest rounded-xl shadow-2xl w-full max-w-md border border-outline-variant overflow-hidden">
+            <div class="flex justify-between items-center p-4 border-b border-outline-variant/50 bg-surface-container-low"><h3 class="font-headline-sm text-lg font-bold">Exportar actividad del usuario</h3><button id="cerrar-exportar-perfil-usuario" type="button" class="text-on-surface-variant hover:text-error"><span class="material-symbols-outlined">close</span></button></div>
+            <div class="p-5 space-y-4">
+                <p class="text-sm text-on-surface-variant">Elige el rango y los registros que deseas incluir.</p>
+                <div class="grid grid-cols-2 gap-3">
+                    <label class="text-sm font-medium">Desde<input id="usuario-export-desde" type="date" class="mt-1 w-full rounded-lg border-outline-variant bg-surface"></label>
+                    <label class="text-sm font-medium">Hasta<input id="usuario-export-hasta" type="date" class="mt-1 w-full rounded-lg border-outline-variant bg-surface"></label>
+                </div>
+                <div class="space-y-2 text-sm">
+                    <label class="flex items-center gap-2"><input id="usuario-export-info" type="checkbox" checked> Datos del usuario y resumen</label>
+                    <label class="flex items-center gap-2"><input id="usuario-export-gastos" type="checkbox" checked> Gastos registrados</label>
+                    <label class="flex items-center gap-2"><input id="usuario-export-pagos" type="checkbox" checked> Pagos recibidos</label>
+                </div>
+                <div class="flex justify-end gap-2"><button id="cancelar-exportar-perfil-usuario" type="button" class="px-4 py-2 rounded-lg border border-outline-variant text-sm">Cancelar</button><button id="confirmar-exportar-perfil-usuario" type="button" class="px-4 py-2 rounded-lg bg-primary text-white text-sm font-semibold">Imprimir / PDF</button></div>
             </div>
         </div>
     </div>
