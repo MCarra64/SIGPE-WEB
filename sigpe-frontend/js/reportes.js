@@ -65,7 +65,7 @@ function setKpis(items){
 function renderizarReporte(){
  if(!reporteData)return;
  const tipo=document.getElementById('filtro-tipo').value,desde=document.getElementById('filtro-desde').value,hasta=document.getElementById('filtro-hasta').value;
- const categorias=Array.from(document.getElementById('filtro-categoria').selectedOptions).map(o=>Number(o.value)).filter(Boolean),usuario=document.getElementById('filtro-usuario').value;
+ const categorias=categoriasSeleccionadasReporte,usuario=document.getElementById('filtro-usuario').value;
  const pagos=(reporteData.pagos_recientes||[]).filter(p=>fechaEnRango(p.fecha_pago,desde,hasta)&&(!usuario||Number(p.id_usuario)===Number(usuario)));
  const gastos=(reporteData.gastos_recientes||[]).filter(g=>fechaEnRango(g.fecha,desde,hasta)&&(!usuario||Number(g.id_usuario)===Number(usuario))&&(!categorias.length||categorias.includes(Number(g.id_categoria_gasto))));
  const morosos=(reporteData.morosos||[]).filter(m=>money(m.deuda_total)>0);
