@@ -1232,8 +1232,10 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 document.addEventListener('DOMContentLoaded', () => {
+    const usuarioExportResidentes = JSON.parse(localStorage.getItem('usuario') || '{}');
+    const puedeExportarReporteResidentes = Number(usuarioExportResidentes.id_rol) === 1 || (usuarioExportResidentes.permisos || []).includes('reportes.exportar');
     const abrir = document.getElementById('btn-exportar-reporte');
-    abrir?.classList.toggle('hidden', !puedeExportarPerfil);
+    abrir?.classList.toggle('hidden', !puedeExportarReporteResidentes);
     const cerrar = () => toggleModal('exportar-residentes-modal', false);
     abrir?.addEventListener('click', () => {
         document.getElementById('residentes-export-desde').value = '';
