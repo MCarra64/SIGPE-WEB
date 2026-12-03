@@ -4,7 +4,8 @@ import {
     getCajaDelDia, 
     getMorosos,
     getDashboardData,
-    getReporteCompletoData
+    getReporteCompletoData,
+    getActividadCompletaData
 } from '../controllers/reporte.controller.js';
 import { verificarToken } from '../middlewares/auth.middleware.js';
 
@@ -15,5 +16,6 @@ router.get('/caja-hoy', verificarToken, getCajaDelDia);
 router.get('/morosos', verificarToken, getMorosos);
 router.get('/dashboard', verificarToken, getDashboardData);
 router.get('/completo', verificarToken, getReporteCompletoData);
+router.get('/actividad', verificarToken, getActividadCompletaData);
 
 export default router;
