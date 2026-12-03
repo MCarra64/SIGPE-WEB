@@ -141,6 +141,34 @@ export const getDashboardStats = async () => {
       ) t
     `);
 
+    // Cinco cuentas con mayor deuda pendiente, considerando pagos parciales.
+    const [topDeudores] = await pool.execute(`
+      SELECT
+        cs.id_cuenta,
+        cs.numero_cuenta,
+        CONCAT(a.nombres, ' ', a.apellidos) AS nombre_abonado,
+        SUM(GREATEST(c.monto - IFNULL(pg.total_pagado, 0), 0)) AS total_deuda
+      FROM cuentas_servicio cs
+      INNER JOIN abonados a ON a.id_abonado = cs.id_abonado
+      INNER JOIN periodos pe
+        ON (pe.anio > YEAR(cs.fecha_inicio)
+            OR (pe.anio = YEAR(cs.fecha_inicio) AND pe.mes >= MONTH(cs.fecha_inicio)))
+      INNER JOIN cuotas c ON c.id_periodo = pe.id_periodo
+      LEFT JOIN (
+        SELECT id_cuenta, id_periodo, SUM(monto_pagado) AS total_pagado
+        FROM pagos
+        GROUP BY id_cuenta, id_periodo
+      ) pg ON pg.id_cuenta = cs.id_cuenta AND pg.id_periodo = pe.id_periodo
+      WHERE cs.estado = 'Activo'
+        AND a.estado = 'Activo'
+        AND (pe.anio < YEAR(CURRENT_DATE())
+             OR (pe.anio = YEAR(CURRENT_DATE()) AND pe.mes <= MONTH(CURRENT_DATE())))
+      GROUP BY cs.id_cuenta, cs.numero_cuenta, a.nombres, a.apellidos
+      HAVING total_deuda > 0
+      ORDER BY total_deuda DESC
+      LIMIT 5
+    `);
+
     // Calcular Al Día
     const totalActivos = totalCuentas[0].total;
     const totalDeudores = deudores[0].cantidad_deudores;
@@ -199,13 +227,13 @@ export const getDashboardStats = async () => {
     // 5. Gráfica (Últimos 6 meses)
     const [ingresosMeses] = await pool.execute(`
       SELECT DATE_FORMAT(fecha_pago, '%Y-%m') AS mes_anio, SUM(monto_pagado) AS total
-      FROM pagos WHERE fecha_pago >= DATE_SUB(CURRENT_DATE(), INTERVAL 6 MONTH)
+      FROM pagos WHERE fecha_pago >= DATE_FORMAT(DATE_SUB(CURRENT_DATE(), INTERVAL 5 MONTH), '%Y-%m-01')
       GROUP BY mes_anio ORDER BY mes_anio ASC
     `);
 
     const [gastosMeses] = await pool.execute(`
       SELECT DATE_FORMAT(fecha, '%Y-%m') AS mes_anio, SUM(monto) AS total
-      FROM gastos WHERE fecha >= DATE_SUB(CURRENT_DATE(), INTERVAL 6 MONTH)
+      FROM gastos WHERE fecha >= DATE_FORMAT(DATE_SUB(CURRENT_DATE(), INTERVAL 5 MONTH), '%Y-%m-01')
       GROUP BY mes_anio ORDER BY mes_anio ASC
     `);
 
@@ -214,6 +242,7 @@ export const getDashboardStats = async () => {
       total_abonados: totalActivos,
       al_dia: alDia,
       deudores: deudores[0],
+      top_deudores: topDeudores,
       actividades: actividades,
       ingresos_meses: ingresosMeses,
       gastos_meses: gastosMeses
