@@ -70,6 +70,8 @@ function setKpis(items){
 function renderizarReporte(){
  if(!reporteData)return;
  const tipo=document.getElementById('filtro-tipo').value,desde=document.getElementById('filtro-desde').value,hasta=document.getElementById('filtro-hasta').value;
+ const titulosReporte={todos:'Reporte general de gestión',ingresos_egresos:'Reporte de ingresos y egresos',presupuesto_caja:'Reporte de presupuesto',residentes:'Reporte de residentes y morosidad'};
+ document.getElementById('reporte-titulo').textContent=titulosReporte[tipo]||'Reporte de gestión';
  const categorias=categoriasSeleccionadasReporte,usuario=document.getElementById('filtro-usuario').value;
  const pagos=(reporteData.pagos_recientes||[]).filter(p=>fechaEnRango(p.fecha_pago,desde,hasta)&&(!usuario||Number(p.id_usuario)===Number(usuario)));
  const gastos=(reporteData.gastos_recientes||[]).filter(g=>fechaEnRango(g.fecha,desde,hasta)&&(!usuario||Number(g.id_usuario)===Number(usuario))&&(!categorias.length||categorias.includes(Number(g.id_categoria_gasto))));
@@ -168,7 +170,8 @@ function exportarExcel(){
  if(!window.XLSX){alert('No se pudo cargar el módulo de Excel. Recarga la página e inténtalo nuevamente.');return;}
  const d=datosActuales,wb=XLSX.utils.book_new();
  const incluir=id=>!!document.querySelector(`.seccion-check[data-section="${id}"]`)?.checked;
- const resumen=[['Sistema Integral de Gestión Puerto Escondido'],['Reporte de gestión',d.tipo],['Desde',d.desde||'Inicio'],['Hasta',d.hasta||'Actualidad'],[],['Indicador','Valor']];
+ const titulos={todos:'Reporte general de gestión',ingresos_egresos:'Reporte de ingresos y egresos',presupuesto_caja:'Reporte de presupuesto',residentes:'Reporte de residentes y morosidad'};
+ const resumen=[['Sistema Integral de Gestión Puerto Escondido'],[titulos[d.tipo]||'Reporte de gestión'],['Desde',d.desde||'Inicio'],['Hasta',d.hasta||'Actualidad'],[],['Indicador','Valor']];
  if(d.tipo==='pagos')resumen.push(['Total recaudado',Number(d.ingresos||0)],['Cantidad de pagos',d.pagos.length],['Promedio por pago',d.pagos.length?d.ingresos/d.pagos.length:0]);
  else if(d.tipo==='gastos')resumen.push(['Total gastado',Number(d.egresos||0)],['Cantidad de gastos',d.gastos.length],['Promedio por gasto',d.gastos.length?d.egresos/d.gastos.length:0]);
  else if(d.tipo==='residentes')resumen.push(['Residentes con deuda',d.morosos.length],['Deuda pendiente total',Number(d.deudaTotal||0)]);
