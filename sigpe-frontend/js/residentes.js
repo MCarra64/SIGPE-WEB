@@ -1236,3 +1236,10 @@ document.addEventListener('DOMContentLoaded', () => {
         ventana.document.close(); cerrar(); ventana.focus(); ventana.print();
     });
 });
+
+document.addEventListener('DOMContentLoaded', () => {
+    const parametros = new URLSearchParams(window.location.search);
+    if (parametros.get('tab') === 'pagos') {
+        document.getElementById('main-tab-pagos')?.click();
+    }
+});
