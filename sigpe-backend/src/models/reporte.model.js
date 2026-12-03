@@ -96,7 +96,7 @@ export const getReporteMorosos = async () => {
     WHERE cs.estado = 'Activo'
       AND a.estado = 'Activo'
       AND (p.anio < YEAR(CURRENT_DATE())
-           OR (p.anio = YEAR(CURRENT_DATE()) AND p.mes <= MONTH(CURRENT_DATE())))
+           OR (p.anio = YEAR(CURRENT_DATE()) AND p.mes < MONTH(CURRENT_DATE())))
       AND c.monto > IFNULL(pg.total_pagado, 0)
     ORDER BY p.anio DESC, p.mes DESC, a.apellidos ASC
   `;
@@ -137,7 +137,7 @@ export const getDashboardStats = async () => {
         WHERE (pe.anio > YEAR(cs.fecha_inicio) OR (pe.anio = YEAR(cs.fecha_inicio) AND pe.mes >= MONTH(cs.fecha_inicio)))
           AND (pe.anio < YEAR(CURRENT_DATE()) OR (pe.anio = YEAR(CURRENT_DATE()) AND pe.mes <= MONTH(CURRENT_DATE())))
         GROUP BY cs.id_cuenta
-        HAVING total_deuda > 0
+        HAVING SUM(CASE WHEN pe.anio < YEAR(CURRENT_DATE()) OR (pe.anio = YEAR(CURRENT_DATE()) AND pe.mes < MONTH(CURRENT_DATE())) THEN GREATEST(c.monto - IFNULL((SELECT SUM(p2.monto_pagado) FROM pagos p2 WHERE p2.id_periodo = pe.id_periodo AND p2.id_cuenta = cs.id_cuenta), 0), 0) ELSE 0 END) > 0
       ) t
     `);
 
@@ -162,7 +162,7 @@ export const getDashboardStats = async () => {
       WHERE cs.estado = 'Activo'
         AND a.estado = 'Activo'
         AND (pe.anio < YEAR(CURRENT_DATE())
-             OR (pe.anio = YEAR(CURRENT_DATE()) AND pe.mes <= MONTH(CURRENT_DATE())))
+             OR (pe.anio = YEAR(CURRENT_DATE()) AND pe.mes < MONTH(CURRENT_DATE())))
       GROUP BY cs.id_cuenta, cs.numero_cuenta, a.nombres, a.apellidos
       HAVING total_deuda > 0
       ORDER BY total_deuda DESC
