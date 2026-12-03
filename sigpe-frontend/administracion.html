@@ -42,11 +42,11 @@
   <div class="mb-4"><h2 class="heading text-lg font-bold">Perfiles de acceso</h2><p class="text-sm text-slate-500">Los permisos se asignan mediante el perfil del usuario. Los perfiles conservan las reglas de seguridad del backend.</p></div>
   <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
    <article class="rounded-lg border border-blue-200 bg-blue-50/50 p-4"><h3 class="font-bold text-blue-900">Administrador</h3><p class="text-xs text-slate-600 mt-1">Control total, configuración, usuarios y operaciones del sistema.</p></article>
-   <article class="rounded-lg border border-slate-200 p-4"><h3 class="font-bold">Tesorero</h3><p class="text-xs text-slate-600 mt-1">Registra ingresos y gastos; gestiona sus propios movimientos financieros.</p></article>
-   <article class="rounded-lg border border-slate-200 p-4"><h3 class="font-bold">Secretario</h3><p class="text-xs text-slate-600 mt-1">Gestiona residentes y consulta reportes, sin acceso a operaciones financieras.</p></article>
-   <article class="rounded-lg border border-slate-200 p-4"><h3 class="font-bold">Auditor</h3><p class="text-xs text-slate-600 mt-1">Consulta información para fiscalización, sin modificar registros.</p></article>
+   <article class="rounded-lg border border-slate-200 p-4"><h3 class="font-bold">Tesorero</h3><p class="text-xs text-slate-600 mt-1">Registra pagos y gastos. Puede modificar o eliminar únicamente sus propios movimientos.</p></article>
+   <article class="rounded-lg border border-slate-200 p-4"><h3 class="font-bold">Secretario</h3><p class="text-xs text-slate-600 mt-1">Registra y modifica residentes, consulta reportes y no puede eliminar residentes ni operar caja.</p></article>
+   <article class="rounded-lg border border-slate-200 p-4"><h3 class="font-bold">Auditor</h3><p class="text-xs text-slate-600 mt-1">Acceso de consulta para fiscalización, sin registrar ni modificar operaciones.</p></article>
   </div>
-  <p class="text-xs text-slate-500 mt-4">La selección del perfil determina el conjunto de permisos. La personalización de permisos individuales requeriría ampliar el modelo de autorización actual, no solo cambiar esta pantalla.</p>
+  <p class="text-xs text-slate-500 mt-4">El perfil asignado aplica las restricciones existentes en el backend; los controles de esta pantalla no sustituyen la validación de permisos del servidor.</p>
  </section>
 </main>
 <div id="usuario-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/50 backdrop-blur-sm p-4">
