@@ -344,28 +344,89 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
     };
 
-    // --- 7. EXPORTAR ---
+    // --- 7. EXPORTAR REPORTE PERSONALIZADO ---
+    const modalExportarGastos = document.getElementById('exportar-gastos-modal');
+    const cerrarExportacionGastos = () => toggleModalGasto('exportar-gastos-modal', false);
+    const obtenerGastosExportados = () => {
+        const desde = document.getElementById('export-gasto-desde').value;
+        const hasta = document.getElementById('export-gasto-hasta').value;
+        const categoria = document.getElementById('export-gasto-categoria').value;
+        return gastosFiltrados.filter(g => {
+            const fecha = String(g.fecha || '').slice(0, 10);
+            return (!desde || fecha >= desde) && (!hasta || fecha <= hasta) &&
+                (!categoria || Number(g.id_categoria_gasto) === Number(categoria));
+        });
+    };
+    const columnasGasto = [
+        ['fecha', 'Fecha', 'exp-gasto-fecha'],
+        ['titular', 'Concepto', 'exp-gasto-concepto'],
+        ['descripcion', 'Descripción', 'exp-gasto-descripcion'],
+        ['nombre_categoria', 'Categoría', 'exp-gasto-categoria'],
+        ['nombre_cajero', 'Registrado por', 'exp-gasto-usuario'],
+        ['monto', 'Monto (L)', 'exp-gasto-monto']
+    ];
+    const celdasGasto = (g, key) => {
+        if (key === 'fecha') return new Date(String(g.fecha).slice(0,10) + 'T12:00:00').toLocaleDateString('es-HN');
+        if (key === 'monto') return Number(g.monto || 0).toFixed(2);
+        return String(g[key] ?? '');
+    };
     if (btnExportar) {
         btnExportar.addEventListener('click', () => {
-            if (gastosFiltrados.length === 0) return alert('No hay datos para exportar.');
-
-            let csvContent = "data:text/csv;charset=utf-8,";
-            csvContent += "Descripción,Categoría,Fecha,Cajero,Monto\n";
-
-            gastosFiltrados.forEach(g => {
-                const fecha = new Date(g.fecha).toLocaleDateString('es-ES');
-                csvContent += `"${g.descripcion}","${g.nombre_categoria}","${fecha}","${g.nombre_cajero}",${g.monto}\n`;
-            });
-
-            const encodedUri = encodeURI(csvContent);
-            const link = document.createElement("a");
-            link.setAttribute("href", encodedUri);
-            link.setAttribute("download", `Reporte_Gastos_${new Date().toISOString().split('T')[0]}.csv`);
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
+            const select = document.getElementById('export-gasto-categoria');
+            const categorias = [...new Map(todosLosGastos.map(g => [g.id_categoria_gasto, {id:g.id_categoria_gasto,nombre:g.nombre_categoria}])).values()];
+            select.innerHTML = '<option value="">Todas</option>' + categorias.map(c => `<option value="${c.id}">${String(c.nombre).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))}</option>`).join('');
+            document.getElementById('export-gasto-desde').value = filtroInicio?.value || '';
+            document.getElementById('export-gasto-hasta').value = filtroFin?.value || '';
+            toggleModalGasto('exportar-gastos-modal', true);
+            actualizarResumenExportacion();
         });
     }
+    const actualizarResumenExportacion = () => {
+        const datos = obtenerGastosExportados();
+        document.getElementById('export-gasto-resumen').textContent = `${datos.length} gastos seleccionados · Total: L ${datos.reduce((s,g)=>s+Number(g.monto||0),0).toLocaleString('es-HN',{minimumFractionDigits:2,maximumFractionDigits:2})}`;
+    };
+    ['export-gasto-desde','export-gasto-hasta','export-gasto-categoria'].forEach(id => document.getElementById(id).addEventListener('change', actualizarResumenExportacion));
+    document.getElementById('close-exportar-gastos').addEventListener('click', cerrarExportacionGastos);
+    document.getElementById('cancel-exportar-gastos').addEventListener('click', cerrarExportacionGastos);
+
+    const generarTablaExportacion = () => {
+        const datos = obtenerGastosExportados();
+        if (!datos.length) throw new Error('No hay gastos que coincidan con los filtros.');
+        const columnas = columnasGasto.filter(([key,label,id]) => document.getElementById(id).checked);
+        if (!columnas.length) throw new Error('Selecciona al menos una columna para el reporte.');
+        return { datos, columnas };
+    };
+    document.getElementById('exportar-gastos-csv').addEventListener('click', () => {
+        try {
+            const {datos,columnas} = generarTablaExportacion();
+            const csv = [columnas.map(c=>c[1]), ...datos.map(g=>columnas.map(c=>celdasGasto(g,c[0])))];
+            const contenido = '\uFEFF' + csv.map(row=>row.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');
+            const blob = new Blob([contenido], {type:'text/csv;charset=utf-8;'});
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `Reporte_Gastos_${new Date().toISOString().slice(0,10)}.csv`;
+            link.click();
+            URL.revokeObjectURL(url);
+            cerrarExportacionGastos();
+        } catch(error) { alert(error.message); }
+    });
+    document.getElementById('exportar-gastos-pdf').addEventListener('click', () => {
+        try {
+            const {datos,columnas} = generarTablaExportacion();
+            const escapar = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+            const total = datos.reduce((s,g)=>s+Number(g.monto||0),0);
+            const titulo = 'Reporte de gastos · SIGPE';
+            const filas = datos.map(g=>'<tr>'+columnas.map(c=>'<td>'+escapar(celdasGasto(g,c[0]))+'</td>').join('')+'</tr>').join('');
+            const ventana = window.open('', '_blank');
+            if (!ventana) throw new Error('Permite las ventanas emergentes para generar el PDF.');
+            ventana.document.write(`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>${titulo}</title><style>body{font-family:Arial,sans-serif;color:#1f2937;padding:28px}h1{margin-bottom:4px}p{color:#64748b;font-size:12px}table{width:100%;border-collapse:collapse;margin-top:22px;font-size:11px}th,td{padding:9px;border-bottom:1px solid #e5e7eb;text-align:left}th{background:#f1f5f9}.total{font-weight:bold;text-align:right;margin-top:16px}@media print{body{padding:0}}</style></head><body><h1>${titulo}</h1><p>Sistema Integral de Gestión Puerto Escondido · ${new Date().toLocaleDateString('es-HN')}</p><p>Registros: ${datos.length}</p><table><thead><tr>${columnas.map(c=>'<th>'+escapar(c[1])+'</th>').join('')}</tr></thead><tbody>${filas}</tbody></table><div class="total">Total de gastos: L ${total.toLocaleString('es-HN',{minimumFractionDigits:2,maximumFractionDigits:2})}</div></body></html>`);
+            ventana.document.close();
+            cerrarExportacionGastos();
+            ventana.focus();
+            ventana.print();
+        } catch(error) { alert(error.message); }
+    });
 
     // --- 8. MODALES ---
     const btnOpenGasto = document.getElementById('btn-open-gasto');
