@@ -380,7 +380,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             actualizarTextoCategoriasExportacion();
             const anioActual = new Date().getFullYear();
             const selectorAnio = document.getElementById('export-gasto-anio');
-            selectorAnio.innerHTML = Array.from({length: 8}, (_, i) => anioActual + 1 - i).map(a => `<option value="${a}">${a}</option>`).join('') + '<option value="todos">Todos los años</option>';
+            selectorAnio.innerHTML = Array.from({length: 8}, (_, i) => anioActual + 1 - i).map(a => `<option value="${a}">${a}</option>`).join('') + '<option value="todos">Todos los años</option><option value="personalizado">Personalizado</option>';
             selectorAnio.value = String(anioActual);
             document.getElementById('export-gasto-desde').value = `${anioActual}-01-01`;
             document.getElementById('export-gasto-hasta').value = `${anioActual}-12-31`;
@@ -461,6 +461,8 @@ document.addEventListener('DOMContentLoaded', async () => {
             }
         } catch (error) { console.error("Error cargando categorías", error); }
     };
+    // Cargar el catálogo completo, incluso si no se abre el formulario de registro.
+    cargarCategoriasSelects();
 
     if (btnOpenGasto) {
         btnOpenGasto.addEventListener('click', () => {
