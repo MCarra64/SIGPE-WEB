@@ -29,7 +29,7 @@ export const obtenerPermisosUsuario = async idUsuario => {
   if (rol === 1) return [...PERMISOS_DISPONIBLES];
   const permisos = new Set([...(PERMISOS_BASE[rol] || []), ...normalizarExtras(rows[0].permisos_extra)]);
   // Los permisos de operación incluyen las consultas auxiliares necesarias para completar el flujo.
-  if (['abonados.crear','abonados.editar','abonados.eliminar'].some(p => permisos.has(p))) permisos.add('abonados.consultar');
+  if (['abonados.crear','abonados.editar','abonados.eliminar','abonados.reactivar'].some(p => permisos.has(p))) permisos.add('abonados.consultar');
   if (['cuentas.crear','cuentas.editar','cuentas.desactivar'].some(p => permisos.has(p))) { permisos.add('cuentas.consultar'); permisos.add('abonados.consultar'); }
   if (['pagos.registrar','pagos.editar_propios','pagos.eliminar_propios','pagos.editar_todos','pagos.eliminar_todos'].some(p => permisos.has(p))) { permisos.add('pagos.consultar'); permisos.add('cuentas.consultar'); permisos.add('abonados.consultar'); }
   if (['gastos.registrar','gastos.editar_propios','gastos.eliminar_propios','gastos.editar_todos','gastos.eliminar_todos'].some(p => permisos.has(p))) permisos.add('gastos.consultar');
