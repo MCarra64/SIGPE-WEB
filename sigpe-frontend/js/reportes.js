@@ -59,7 +59,7 @@ function renderizarReporte(){
  const totalActivos=tipo==='residentes'?residentes.length:(reporteData.resumen?.abonados_activos||0);
  let pagosVista=tipo==='residentes'?[]:pagos;
  let gastosVista=tipo==='residentes'?[]:gastos;
- let morososVista=tipo==='residentes'?morosos:[];
+ let morososVista=['residentes','todos'].includes(tipo)?morosos:[];
  const secciones=seccionesPorTipo[tipo].map(x=>x[0]);
  ['seccion-resumen','seccion-graficos','seccion-presupuesto','seccion-pagos','seccion-gastos','seccion-residentes'].forEach(id=>document.getElementById(id).classList.toggle('hidden-print',!secciones.includes(id)));
  document.getElementById('filtro-categoria-wrap').classList.toggle('hidden',!['todos','ingresos_egresos','presupuesto_caja'].includes(tipo));
@@ -126,7 +126,7 @@ async function exportarPDF(){
   addTitle('Indicadores principales');
   const rows=[['Indicador','Valor']];
   if(d.tipo==='residentes')rows.push(['Residentes activos',String(d.residentes.length)],['Residentes con deuda',String(d.morosos.length)],['Deuda pendiente',formatoLempiras(d.deudaTotal)]);
-  else rows.push(['Ingresos',formatoLempiras(d.ingresos)],['Egresos',formatoLempiras(d.egresos)],['Balance',formatoLempiras(d.ingresos-d.egresos)],['Movimientos',String(d.pagos.length+d.gastos.length)]);
+  else rows.push(['Ingresos',formatoLempiras(d.ingresos)],['Egresos',formatoLempiras(d.egresos)],['Balance',formatoLempiras(d.ingresos-d.egresos)],['Movimientos',String(d.pagos.length+d.gastos.length)],['Residentes con deuda',String(d.morosos.length)],['Deuda pendiente',formatoLempiras(d.deudaTotal)]);
   doc.autoTable({startY:y,head:[rows[0]],body:rows.slice(1),theme:'grid',styles:{fontSize:9,cellPadding:2},margin:{left:margin,right:margin}});y=doc.lastAutoTable.finalY+8;
  }
  if(incluir('seccion-graficos')){addChart('rep-grafico-1',document.getElementById('titulo-grafico-1').textContent);addChart('rep-grafico-2',document.getElementById('titulo-grafico-2').textContent);}
