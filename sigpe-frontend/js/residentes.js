@@ -56,6 +56,8 @@ document.addEventListener('DOMContentLoaded', () => {
     let filtroActual = 'todos';
     let currentPage = 1;
     let rowsPerPage = 15; // Por defecto
+    let ordenResidentes = { campo: 'nombre', direccion: 1 };
+    let ordenPagos = { campo: 'fecha', direccion: -1 };
 
     // --- LÓGICA DE PESTAÑAS DEL PERFIL ---
     const tabBtnPeriodos = document.getElementById('tab-btn-periodos');
@@ -298,9 +300,30 @@ document.addEventListener('DOMContentLoaded', () => {
             return cumpleFiltro && cumpleBusqueda && cumplePeriodo;
         });
 
+        datosFiltrados.sort((a, b) => {
+            const campo = ordenResidentes.campo;
+            let comparacion = 0;
+            if (campo === 'nombre') comparacion = String(a.nombre_completo || '').localeCompare(String(b.nombre_completo || ''), 'es', { sensitivity: 'base' });
+            if (campo === 'cuenta') comparacion = String(a.numero_cuenta || '').localeCompare(String(b.numero_cuenta || ''), 'es', { numeric: true, sensitivity: 'base' });
+            if (campo === 'deuda') comparacion = Number(a.deuda_total || 0) - Number(b.deuda_total || 0);
+            if (campo === 'ultimo_pago') comparacion = new Date(a.ultimo_pago || 0).getTime() - new Date(b.ultimo_pago || 0).getTime();
+            return comparacion * ordenResidentes.direccion;
+        });
         currentPage = 1;
         paginarYRenderizar();
     };
+
+    document.querySelectorAll('[data-sort-residentes]').forEach(boton => {
+        boton.addEventListener('click', () => {
+            const campo = boton.dataset.sortResidentes;
+            ordenResidentes = { campo, direccion: ordenResidentes.campo === campo ? -ordenResidentes.direccion : (campo === 'ultimo_pago' || campo === 'deuda' ? -1 : 1) };
+            aplicarFiltros();
+            document.querySelectorAll('[data-sort-residentes]').forEach(b => {
+                const indicador = b.querySelector('.sort-indicator');
+                if (indicador) indicador.textContent = b.dataset.sortResidentes === campo ? (ordenResidentes.direccion === 1 ? '↑' : '↓') : '↕';
+            });
+        });
+    });
 
     if (searchInput) searchInput.addEventListener('input', aplicarFiltros);
 
@@ -803,6 +826,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let pagosFiltrados = [];
     let pagosCurrentPage = 1;
     let pagosRowsPerPage = 15;
+    let ordenPagosActual = { campo: 'fecha', direccion: -1 };
 
     const tablaPagosBody = document.getElementById('tabla-pagos-body');
     const searchPagos = document.getElementById('search-input-pagos');
@@ -859,9 +883,32 @@ document.addEventListener('DOMContentLoaded', () => {
             return cumpleTexto && cumpleFecha;
         });
 
+        pagosFiltrados.sort((a, b) => {
+            const campo = ordenPagosActual.campo;
+            let comparacion = 0;
+            if (campo === 'fecha') comparacion = new Date(a.fecha_pago || 0).getTime() - new Date(b.fecha_pago || 0).getTime();
+            if (campo === 'recibo') comparacion = String(a.numero_recibo || '').localeCompare(String(b.numero_recibo || ''), 'es', { numeric: true, sensitivity: 'base' });
+            if (campo === 'residente') comparacion = String(a.nombre_abonado || '').localeCompare(String(b.nombre_abonado || ''), 'es', { sensitivity: 'base' });
+            if (campo === 'periodo') comparacion = (Number(a.periodo_anio || 0) * 100 + Number(a.periodo_mes || 0)) - (Number(b.periodo_anio || 0) * 100 + Number(b.periodo_mes || 0));
+            if (campo === 'monto') comparacion = Number(a.monto_pagado || 0) - Number(b.monto_pagado || 0);
+            if (campo === 'cajero') comparacion = String(a.nombre_cajero || '').localeCompare(String(b.nombre_cajero || ''), 'es', { sensitivity: 'base' });
+            return comparacion * ordenPagosActual.direccion;
+        });
         pagosCurrentPage = 1;
         paginarPagos();
     };
+
+    document.querySelectorAll('[data-sort-pagos]').forEach(boton => {
+        boton.addEventListener('click', () => {
+            const campo = boton.dataset.sortPagos;
+            ordenPagosActual = { campo, direccion: ordenPagosActual.campo === campo ? -ordenPagosActual.direccion : (campo === 'fecha' || campo === 'periodo' || campo === 'monto' ? -1 : 1) };
+            aplicarFiltrosPagos();
+            document.querySelectorAll('[data-sort-pagos]').forEach(b => {
+                const indicador = b.querySelector('.sort-indicator-pagos');
+                if (indicador) indicador.textContent = b.dataset.sortPagos === campo ? (ordenPagosActual.direccion === 1 ? '↑' : '↓') : '↕';
+            });
+        });
+    });
 
     const paginarPagos = () => {
         const totalRegistros = pagosFiltrados.length;
