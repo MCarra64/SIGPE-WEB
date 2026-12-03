@@ -17,6 +17,9 @@ const crearGrafico=(key,canvas,type,labels,datasets,extra={})=>{
 document.addEventListener('DOMContentLoaded',async()=>{
  const estado=document.getElementById('reporte-estado'),token=localStorage.getItem('token');
  if(!token){estado.textContent='Tu sesión no está activa. Inicia sesión para consultar el reporte.';return;}
+ const usuarioReporte=JSON.parse(localStorage.getItem('usuario')||'{}');
+ const puedeExportarReporte=Number(usuarioReporte.id_rol)===1||(usuarioReporte.permisos||[]).includes('reportes.exportar');
+ ['btn-generar-excel','btn-generar-pdf'].forEach(id=>document.getElementById(id)?.classList.toggle('hidden',!puedeExportarReporte));
  try{
   const response=await fetch('http://localhost:4000/api/reportes/completo',{headers:{Authorization:`Bearer ${token}`}});
   const data=await response.json();if(!response.ok)throw new Error(data.error||'No se pudo cargar el reporte');
