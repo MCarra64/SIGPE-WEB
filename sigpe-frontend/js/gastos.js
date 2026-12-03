@@ -747,51 +747,48 @@ window.abrirPerfilUsuario = (id_usuario) => {
                 : '';
             seccionPermisos.classList.toggle('hidden', permisosExtra.length === 0);
 
-            // Llenar totales
-            document.getElementById('pu-total-gastos').textContent = `L ${data.totalGastos.toFixed(2)}`;
-            document.getElementById('pu-total-pagos').textContent = `L ${data.totalPagos.toFixed(2)}`;
-
-            // Llenar tabla gastos
             const tGastos = document.getElementById('pu-tbody-gastos');
+            const tPagos = document.getElementById('pu-tbody-pagos');
             const usuarioSesion = JSON.parse(localStorage.getItem('usuario') || '{}');
             const puedeEliminarGastosTodos = Number(usuarioSesion.id_rol) === 1 || (usuarioSesion.permisos || []).includes('gastos.eliminar_todos');
             const puedeEliminarPagosTodos = Number(usuarioSesion.id_rol) === 1 || (usuarioSesion.permisos || []).includes('pagos.eliminar_todos');
             const puedeEliminarGastosPropios = (usuarioSesion.permisos || []).includes('gastos.eliminar_propios');
             const puedeEliminarPagosPropios = (usuarioSesion.permisos || []).includes('pagos.eliminar_propios');
-            tGastos.innerHTML = data.gastos.length === 0 ? '<tr><td colspan="4" class="text-center py-2 text-on-surface-variant">No hay gastos.</td></tr>' : '';
-            data.gastos.forEach(g => {
-                const puedeEliminar = puedeEliminarGastosTodos || (puedeEliminarGastosPropios && Number(g.id_usuario) === Number(usuarioSesion.id_usuario));
-                tGastos.innerHTML += `<tr class="border-b border-outline-variant/30"><td class="py-2 px-3">${new Date(g.fecha).toLocaleDateString()}</td><td class="py-2 px-3 truncate max-w-[200px]">${g.titular || g.descripcion || '—'}</td><td class="py-2 px-3 text-right text-error">L ${Number(g.monto).toFixed(2)}</td><td class="py-2 px-3 text-right">${puedeEliminar ? `<button class="text-error hover:underline" data-user-delete="gasto" data-id="${g.id_gasto}">Eliminar</button>` : '—'}</td></tr>`;
-            });
-
-            // Llenar tabla pagos
-            const tPagos = document.getElementById('pu-tbody-pagos');
-            tPagos.innerHTML = data.pagos.length === 0 ? '<tr><td colspan="4" class="text-center py-2 text-on-surface-variant">No hay pagos.</td></tr>' : '';
-            data.pagos.forEach(p => {
-                const puedeEliminar = puedeEliminarPagosTodos || (puedeEliminarPagosPropios && Number(p.id_usuario) === Number(usuarioSesion.id_usuario));
-                tPagos.innerHTML += `<tr class="border-b border-outline-variant/30"><td class="py-2 px-3">${new Date(p.fecha_pago).toLocaleDateString()}</td><td class="py-2 px-3">${p.numero_recibo || '—'}</td><td class="py-2 px-3 text-right text-secondary">L ${Number(p.monto_pagado).toFixed(2)}</td><td class="py-2 px-3 text-right">${puedeEliminar ? `<button class="text-error hover:underline" data-user-delete="pago" data-id="${p.id_pago}">Eliminar</button>` : '—'}</td></tr>`;
-            });
-
-            [tGastos, tPagos].forEach(tabla => {
-                tabla.querySelectorAll('[data-user-delete]').forEach(boton => {
-                    boton.addEventListener('click', async () => {
-                        const tipo = boton.dataset.userDelete;
-                        const id = boton.dataset.id;
-                        if (!confirm(`¿Eliminar este ${tipo}? Esta acción no se puede deshacer.`)) return;
-                        try {
-                            const respuesta = await fetch(`http://localhost:4000/api/${tipo === 'pago' ? 'pagos' : 'gastos'}/${id}`, {
-                                method: 'DELETE',
-                                headers: { 'Authorization': `Bearer ${token}` }
-                            });
-                            const resultado = await respuesta.json();
-                            if (!respuesta.ok) throw new Error(resultado.error || 'No se pudo eliminar el registro');
-                            window.abrirPerfilUsuario(id_usuario);
-                        } catch (error) {
-                            alert(error.message);
-                        }
-                    });
+            const filtroAnioPerfilUsuario = document.getElementById('pu-anio-filtro');
+            const anioDe = fecha => { const s=String(fecha||'').slice(0,10); const n=Number(s.slice(0,4)); return Number.isInteger(n)?n:null; };
+            const anios = [...new Set([...data.gastos.map(g=>anioDe(g.fecha)),...data.pagos.map(p=>anioDe(p.fecha_pago))].filter(Number.isInteger))].sort((a,b)=>b-a);
+            const anioActual = new Date().getFullYear();
+            filtroAnioPerfilUsuario.innerHTML = [anioActual,...anios.filter(a=>a!==anioActual)].map(a=>`<option value="${a}">${a}</option>`).join('');
+            filtroAnioPerfilUsuario.value = String(anioActual);
+            const renderizarHistorialUsuario = () => {
+                const anio = Number(filtroAnioPerfilUsuario.value);
+                const gastos = data.gastos.filter(g=>anioDe(g.fecha)===anio);
+                const pagos = data.pagos.filter(p=>anioDe(p.fecha_pago)===anio);
+                document.getElementById('pu-total-gastos').textContent = `L ${gastos.reduce((s,g)=>s+Number(g.monto||0),0).toFixed(2)}`;
+                document.getElementById('pu-total-pagos').textContent = `L ${pagos.reduce((s,p)=>s+Number(p.monto_pagado||0),0).toFixed(2)}`;
+                tGastos.innerHTML = gastos.length ? '' : '<tr><td colspan="4" class="text-center py-2 text-on-surface-variant">No hay gastos para este año.</td></tr>';
+                gastos.forEach(g => {
+                    const puedeEliminar = puedeEliminarGastosTodos || (puedeEliminarGastosPropios && Number(g.id_usuario)===Number(usuarioSesion.id_usuario));
+                    tGastos.insertAdjacentHTML('beforeend',`<tr class="border-b border-outline-variant/30"><td class="py-2 px-3">${new Date(g.fecha).toLocaleDateString()}</td><td class="py-2 px-3 truncate max-w-[200px]">${g.titular||g.descripcion||'—'}</td><td class="py-2 px-3 text-right text-error">L ${Number(g.monto).toFixed(2)}</td><td class="py-2 px-3 text-right">${puedeEliminar?`<button class="text-error hover:underline" data-user-delete="gasto" data-id="${g.id_gasto}">Eliminar</button>`:'—'}</td></tr>`);
                 });
-            });
+                tPagos.innerHTML = pagos.length ? '' : '<tr><td colspan="4" class="text-center py-2 text-on-surface-variant">No hay pagos para este año.</td></tr>';
+                pagos.forEach(p => {
+                    const puedeEliminar = puedeEliminarPagosTodos || (puedeEliminarPagosPropios && Number(p.id_usuario)===Number(usuarioSesion.id_usuario));
+                    tPagos.insertAdjacentHTML('beforeend',`<tr class="border-b border-outline-variant/30"><td class="py-2 px-3">${new Date(p.fecha_pago).toLocaleDateString()}</td><td class="py-2 px-3">${p.numero_recibo||'—'}</td><td class="py-2 px-3 text-right text-secondary">L ${Number(p.monto_pagado).toFixed(2)}</td><td class="py-2 px-3 text-right">${puedeEliminar?`<button class="text-error hover:underline" data-user-delete="pago" data-id="${p.id_pago}">Eliminar</button>`:'—'}</td></tr>`);
+                });
+            };
+            filtroAnioPerfilUsuario.addEventListener('change',renderizarHistorialUsuario);
+            renderizarHistorialUsuario();
+            [tGastos,tPagos].forEach(tabla=>tabla.addEventListener('click',async e=>{
+                const boton=e.target.closest('[data-user-delete]'); if(!boton)return;
+                const tipo=boton.dataset.userDelete,id=boton.dataset.id;
+                if(!confirm(`¿Eliminar este ${tipo}? Esta acción no se puede deshacer.`))return;
+                try{
+                    const respuesta=await fetch(`http://localhost:4000/api/${tipo==='pago'?'pagos':'gastos'}/${id}`,{method:'DELETE',headers:{'Authorization':`Bearer ${token}`}});
+                    const resultado=await respuesta.json(); if(!respuesta.ok)throw new Error(resultado.error||'No se pudo eliminar el registro');
+                    window.abrirPerfilUsuario(id_usuario);
+                }catch(error){alert(error.message);}
+            }));
         })
         .catch(err => console.error(err));
 };
