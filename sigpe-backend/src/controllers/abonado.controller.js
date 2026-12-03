@@ -38,9 +38,7 @@ export const getAbonado = async (req, res) => {
 
 export const postAbonado = async (req, res) => {
   try {
-    if (![1, 3].includes(Number(req.usuario?.id_rol))) {
-      return res.status(403).json({ error: 'Solo el Administrador o el Secretario pueden registrar abonados.' });
-    }
+    if (!(await usuarioTienePermiso(req, 'abonados.crear'))) return res.status(403).json({ error: 'No tienes permiso para registrar abonados.' });
     const { nombres, apellidos, telefono, direccion, mes_inicio, anio_inicio } = req.body;
 
     if (!nombres || !apellidos) {
@@ -120,9 +118,7 @@ export const postAbonado = async (req, res) => {
 
 export const putAbonado = async (req, res) => {
   try {
-    if (![1, 3].includes(Number(req.usuario?.id_rol))) {
-      return res.status(403).json({ error: 'Solo el Administrador o el Secretario pueden modificar abonados.' });
-    }
+    if (!(await usuarioTienePermiso(req, 'abonados.editar'))) return res.status(403).json({ error: 'No tienes permiso para modificar abonados.' });
     const { id } = req.params;
     const { nombres, apellidos, telefono, direccion } = req.body;
 
@@ -146,10 +142,7 @@ export const putAbonado = async (req, res) => {
 export const removeAbonado = async (req, res) => {
   try {
     const { id } = req.params;
-    const idRol = Number(req.usuario?.id_rol);
-    if (![1, 3].includes(idRol)) {
-      return res.status(403).json({ error: 'Solo el Administrador o el Secretario pueden eliminar abonados.' });
-    }
+    if (!(await usuarioTienePermiso(req, 'abonados.eliminar'))) return res.status(403).json({ error: 'No tienes permiso para desactivar abonados.' });
     const filasAfectadas = await deleteAbonado(id);
 
     if (filasAfectadas === 0) {
