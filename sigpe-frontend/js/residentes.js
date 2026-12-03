@@ -480,7 +480,7 @@ document.addEventListener('DOMContentLoaded', () => {
         // 2. Configurar botones
         const usuarioActual = JSON.parse(localStorage.getItem('usuario') || '{}');
         const btnEliminarAbonado = document.getElementById('btn-eliminar-abonado');
-        const puedeEliminarAbonado = [1, 3].includes(Number(usuarioActual.id_rol));
+        const puedeEliminarAbonado = Number(usuarioActual.id_rol) === 1 || (usuarioActual.permisos || []).includes('abonados.eliminar');
         if (btnEliminarAbonado) {
             btnEliminarAbonado.classList.toggle('hidden', !puedeEliminarAbonado);
             btnEliminarAbonado.onclick = async () => {
@@ -502,7 +502,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         const btnPagarPerfil = document.getElementById('btn-pagar-perfil');
-        btnPagarPerfil.classList.toggle('hidden', ![1, 2].includes(Number(usuarioActual.id_rol)));
+        btnPagarPerfil.classList.toggle('hidden', !(Number(usuarioActual.id_rol) === 1 || (usuarioActual.permisos || []).includes('pagos.registrar')));
         btnPagarPerfil.dataset.idCuenta = res.id_cuenta;
         btnPagarPerfil.onclick = () => {
             window.origenPago = 'perfil';
@@ -513,7 +513,7 @@ document.addEventListener('DOMContentLoaded', () => {
         };
 
         const btnEditar = document.getElementById('btn-editar-perfil');
-        btnEditar.classList.toggle('hidden', ![1, 3].includes(Number(usuarioActual.id_rol)));
+        btnEditar.classList.toggle('hidden', !(Number(usuarioActual.id_rol) === 1 || (usuarioActual.permisos || []).includes('abonados.editar')));
         btnEditar.onclick = () => {
             toggleModal('perfil-modal', false);
             toggleModal('editar-residente-modal', true);
@@ -634,8 +634,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         ? '<span class="text-secondary text-xs font-medium">Completo</span>'
                         : '<span class="text-amber-600 text-xs font-medium">Parcial</span>';
 
-                    const puedeEliminarPago = Number(usuarioActual.id_rol) === 1 ||
-                        (Number(usuarioActual.id_rol) === 2 && Number(pago.id_usuario) === Number(usuarioActual.id_usuario));
+                    const puedeEliminarPago = Number(usuarioActual.id_rol) === 1 || (usuarioActual.permisos || []).includes('pagos.eliminar_todos') || ((usuarioActual.permisos || []).includes('pagos.eliminar_propios') && Number(pago.id_usuario) === Number(usuarioActual.id_usuario));
                     tbodyTransacciones.insertAdjacentHTML('beforeend', `
                         <tr class="border-b border-outline-variant/30 hover:bg-surface-container-low transition-colors">
                             <td class="py-2 px-3 whitespace-nowrap">${fechaFormateada}</td>
@@ -736,8 +735,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // --- MODAL: NUEVO RESIDENTE ---
     const btnResidente = document.getElementById('btn-open-residente');
-    const rolActual = Number(JSON.parse(localStorage.getItem('usuario') || '{}').id_rol);
-    if (btnResidente) btnResidente.classList.toggle('hidden', ![1, 3].includes(rolActual));
+    const usuarioSesionResidentes = JSON.parse(localStorage.getItem('usuario') || '{}');
+    const puedeRegistrarAbonados = Number(usuarioSesionResidentes.id_rol) === 1 || (usuarioSesionResidentes.permisos || []).includes('abonados.crear');
+    if (btnResidente) btnResidente.classList.toggle('hidden', !puedeRegistrarAbonados);
     const inputTelefono = document.getElementById('res-telefono');
     if (inputTelefono) {
         inputTelefono.addEventListener('input', (e) => formatearTelefono(e.target));
