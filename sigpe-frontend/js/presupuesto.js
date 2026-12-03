@@ -429,5 +429,11 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
     }
 
+    document.getElementById('btn-exportar-anio-presupuesto')?.addEventListener('click', () => {
+        const anio = Number(selectAnio.value);
+        if (!anio) return alert('Selecciona un año fiscal.');
+        window.location.href = `reportes.html?anio=${anio}`;
+    });
+
     cargarDatos();
 });
