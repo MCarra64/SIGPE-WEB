@@ -184,7 +184,7 @@ export const postReactivarAbonado = async (req, res) => {
     const mes = Number(req.body.mes_inicio);
     const anio = Number(req.body.anio_inicio);
     const actual = new Date();
-    if (!Number.isInteger(mes) || mes < 1 || mes > 12 || !Number.isInteger(anio) || anio < 2000 || anio > actual.getFullYear() + 1) {
+    if (!Number.isInteger(mes) || mes < 1 || mes > 12 || !Number.isInteger(anio) || anio < 2000 || anio > actual.getFullYear() || (anio === actual.getFullYear() && mes > actual.getMonth() + 1)) {
       return res.status(400).json({ error: 'Selecciona un mes y año de inicio válidos.' });
     }
     const reactivado = await reactivarAbonado(id, mes, anio);
