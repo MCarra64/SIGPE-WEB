@@ -27,7 +27,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const tablaBody = document.getElementById('tabla-residentes-body');
     const searchInput = document.getElementById('search-input');
     const btnMostrarInactivos = document.getElementById('btn-mostrar-inactivos');
-    const filtroPagosAnio = document.getElementById('filtro-pagos-anio');
     let mostrarInactivos = false;
 
     const nombresMeses = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
@@ -1001,6 +1000,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // Inputs de Fecha
     const fechaInicioInput = document.getElementById('filtro-fecha-inicio');
     const fechaFinInput = document.getElementById('filtro-fecha-fin');
+    const filtroPagosAnio = document.getElementById('filtro-pagos-anio');
     const btnLimpiarFechas = document.getElementById('btn-limpiar-fechas');
 
     // --- 2. FUNCIONES ---
