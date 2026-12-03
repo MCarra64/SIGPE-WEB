@@ -112,13 +112,14 @@ function renderizarReporte(){
  const nombreMes=k=>{const [y,m]=k.split('-');return new Date(Number(y),Number(m)-1,1).toLocaleDateString('es-HN',{month:'short',year:'2-digit'});};
  const categoriasGasto=new Map();gastosVista.forEach(g=>categoriasGasto.set(g.categoria,(categoriasGasto.get(g.categoria)||0)+money(g.monto)));
  if(tipo==='residentes'){
-  titulo1='Cuentas con mayor saldo pendiente';titulo2='Antigüedad de la morosidad';
+  titulo1='Cuentas con mayor saldo pendiente';titulo2='Antigüedad del saldo pendiente más antiguo';
   const top=[...morososVista].sort((a,b)=>money(b.deuda_total)-money(a.deuda_total)).slice(0,12);
   labels1=top.map(m=>m.nombre_abonado||m.numero_cuenta||'Sin nombre');
   sets1=[{label:'Saldo pendiente (L)',data:top.map(m=>money(m.deuda_total)),backgroundColor:'#c65b4b',borderRadius:5}];
-  const grupos=new Map([['1 período',0],['2 períodos',0],['3 a 5 períodos',0],['6 o más períodos',0]]);
-  morososVista.forEach(m=>{const n=Number(m.periodos_pendientes||0);const rango=n>=6?'6 o más períodos':n>=3?'3 a 5 períodos':n===2?'2 períodos':'1 período';grupos.set(rango,(grupos.get(rango)||0)+1);});
-  labels2=[...grupos.keys()];sets2=[{label:'Cuentas',data:[...grupos.values()],backgroundColor:['#4b91b8','#5a9f86','#e3a64a','#c65b4b']}];type1='bar';type2='bar';
+  const grupos=new Map([['Mes actual',0],['1 a 2 meses',0],['3 a 5 meses',0],['6 meses o más',0]]);
+  const hoy=new Date(),mesActual=hoy.getFullYear()*12+hoy.getMonth()+1;
+  morososVista.forEach(m=>{const clave=Number(m.periodo_mas_antiguo||0),anio=Math.floor(clave/100),mes=clave%100,antiguedad=clave?(mesActual-(anio*12+mes)):0;const rango=antiguedad<=0?'Mes actual':antiguedad<=2?'1 a 2 meses':antiguedad<=5?'3 a 5 meses':'6 meses o más';grupos.set(rango,(grupos.get(rango)||0)+1);});
+  labels2=[...grupos.keys()];sets2=[{label:'Cuentas según deuda más antigua',data:[...grupos.values()],backgroundColor:['#4b91b8','#5a9f86','#e3a64a','#c65b4b']}];type1='bar';type2='bar';
  }else if(tipo==='ingresos_egresos'){
   titulo1='Comparativo mensual de ingresos y egresos';titulo2='Composición de egresos por categoría';
   labels1=meses.map(nombreMes);
