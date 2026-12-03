@@ -1168,6 +1168,9 @@ window.abrirPerfilUsuario = (id_usuario) => {
 };
 document.addEventListener('DOMContentLoaded', () => {
     const btnExportarPerfil = document.getElementById('btn-exportar-perfil');
+    const usuarioExportPerfil = JSON.parse(localStorage.getItem('usuario') || '{}');
+    const puedeExportarPerfil = Number(usuarioExportPerfil.id_rol) === 1 || (usuarioExportPerfil.permisos || []).includes('reportes.exportar');
+    btnExportarPerfil?.classList.toggle('hidden', !puedeExportarPerfil);
     const modalExportarPerfil = document.getElementById('exportar-perfil-modal');
     const cerrar = () => toggleModal('exportar-perfil-modal', false);
     btnExportarPerfil?.addEventListener('click', () => toggleModal('exportar-perfil-modal', true));
@@ -1230,6 +1233,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
 document.addEventListener('DOMContentLoaded', () => {
     const abrir = document.getElementById('btn-exportar-reporte');
+    abrir?.classList.toggle('hidden', !puedeExportarPerfil);
     const cerrar = () => toggleModal('exportar-residentes-modal', false);
     abrir?.addEventListener('click', () => {
         document.getElementById('residentes-export-desde').value = '';
