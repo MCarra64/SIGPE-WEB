@@ -737,21 +737,34 @@ document.addEventListener('DOMContentLoaded', () => {
     const btnResidente = document.getElementById('btn-open-residente');
     const usuarioSesionResidentes = JSON.parse(localStorage.getItem('usuario') || '{}');
     const puedeRegistrarAbonados = Number(usuarioSesionResidentes.id_rol) === 1 || (usuarioSesionResidentes.permisos || []).includes('abonados.crear');
-    if (btnResidente) btnResidente.classList.toggle('hidden', !puedeRegistrarAbonados);
+    const puedeReactivarAbonados = Number(usuarioSesionResidentes.id_rol) === 1 || (usuarioSesionResidentes.permisos || []).includes('abonados.editar');
+    if (btnResidente) btnResidente.classList.toggle('hidden', !(puedeRegistrarAbonados || puedeReactivarAbonados));
     const inputTelefono = document.getElementById('res-telefono');
     if (inputTelefono) {
         inputTelefono.addEventListener('input', (e) => formatearTelefono(e.target));
     }
 
     if (btnResidente) {
-        btnResidente.addEventListener('click', () => {
+        btnResidente.addEventListener('click', async () => {
             toggleModal('residente-modal', true);
             formResidente.reset();
-            modoCrearResidente(true);
-
             const fechaHoy = new Date();
-            document.getElementById('res-mes-inicio').value = fechaHoy.getMonth() + 1;
-            document.getElementById('res-anio-inicio').value = fechaHoy.getFullYear();
+            if (puedeRegistrarAbonados) {
+                modoCrearResidente(true);
+                document.getElementById('res-mes-inicio').value = fechaHoy.getMonth() + 1;
+                document.getElementById('res-anio-inicio').value = fechaHoy.getFullYear();
+            } else {
+                modoCrearResidente(false);
+                try {
+                    await cargarAbonadosInactivos();
+                    document.getElementById('reactivar-mes-inicio').value = fechaHoy.getMonth() + 1;
+                    document.getElementById('reactivar-anio-inicio').value = fechaHoy.getFullYear();
+                } catch (error) {
+                    const box = document.getElementById('residente-error');
+                    box.textContent = error.message;
+                    box.classList.remove('hidden');
+                }
+            }
         });
 
         document.getElementById('close-residente-modal').addEventListener('click', () => toggleModal('residente-modal', false));
@@ -767,7 +780,8 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('crear-residente-fields').classList.toggle('hidden', !crear);
         document.getElementById('reactivar-residente-fields').classList.toggle('hidden', crear);
         document.getElementById('residente-modal-titulo').textContent = crear ? 'Nuevo Residente' : 'Reactivar abonado';
-        document.getElementById('btn-modo-reactivar').classList.toggle('hidden', !crear);
+        document.getElementById('btn-modo-reactivar').classList.toggle('hidden', !crear || !puedeReactivarAbonados);
+        document.getElementById('btn-modo-crear').classList.toggle('hidden', crear || !puedeRegistrarAbonados);
         document.getElementById('btn-guardar-residente').textContent = crear ? 'Guardar' : 'Reactivar abonado';
         ['res-nombres','res-apellidos','res-num-dir','res-mes-inicio','res-anio-inicio'].forEach(id => document.getElementById(id).required = crear);
         ['seleccionar-abonado-inactivo','reactivar-mes-inicio','reactivar-anio-inicio'].forEach(id => document.getElementById(id).required = !crear);
