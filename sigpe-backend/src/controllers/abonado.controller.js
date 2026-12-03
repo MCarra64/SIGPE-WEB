@@ -81,10 +81,15 @@ export const postAbonado = async (req, res) => {
 
     if (cuotaExistente.length === 0) {
       // Aplicar el monto mensual configurado por el administrador.
-      const [configCuota] = await pool.execute(
-        "SELECT valor FROM configuracion_sistema WHERE clave = 'cuota_mensual' LIMIT 1"
-      );
-      const montoCuota = Number(configCuota[0]?.valor || 500);
+      let montoCuota = 500;
+      try {
+        const [configCuota] = await pool.execute(
+          "SELECT valor FROM configuracion_sistema WHERE clave = 'cuota_mensual' LIMIT 1"
+        );
+        montoCuota = Number(configCuota[0]?.valor || 500);
+      } catch (configError) {
+        if (configError.code !== 'ER_NO_SUCH_TABLE') throw configError;
+      }
       await pool.execute(
         'INSERT INTO cuotas (id_periodo, monto, descripcion, estado) VALUES (?, ?, ?, ?)',
         [idPeriodo, montoCuota, `Cuota Mensual ${mes_inicio}/${anio_inicio}`, 'Pendiente']
