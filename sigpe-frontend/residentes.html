@@ -434,14 +434,23 @@
             class="bg-surface-container-lowest rounded-xl shadow-2xl w-full max-w-md overflow-hidden border border-outline-variant">
             <div
                 class="flex justify-between items-center p-4 border-b border-outline-variant/50 bg-surface-container-low">
-                <h3 class="font-headline-sm text-lg font-bold text-on-surface">Nuevo Residente</h3>
+                <h3 id="residente-modal-titulo" class="font-headline-sm text-lg font-bold text-on-surface">Nuevo Residente</h3>
                 <button id="close-residente-modal"
                     class="text-on-surface-variant hover:text-error p-1 rounded-full transition-colors"><span
                         class="material-symbols-outlined">close</span></button>
             </div>
             <form id="residente-form" class="p-6 space-y-4">
+                <div class="px-6 pt-4"><button type="button" id="btn-modo-reactivar" class="text-sm font-semibold text-primary hover:underline">¿Ya está registrado? Reactivar abonado inactivo</button></div>
+<div id="reactivar-residente-fields" class="hidden px-6 pt-4 space-y-3">
+<label class="block text-sm font-medium">Buscar abonado inactivo<input id="buscar-abonado-inactivo" type="search" placeholder="Nombre, apellido o número de cuenta" class="mt-1 w-full bg-surface border rounded-lg py-2 px-3"></label>
+<label class="block text-sm font-medium">Abonado<select id="seleccionar-abonado-inactivo" class="mt-1 w-full bg-surface border rounded-lg py-2 px-3"><option value="">Selecciona un abonado</option></select></label>
+<p id="detalle-abonado-inactivo" class="text-xs text-on-surface-variant"></p>
+<div class="grid grid-cols-2 gap-3"><label class="text-sm font-medium">Reactivar desde el mes<select id="reactivar-mes-inicio" class="mt-1 w-full bg-surface border rounded-lg py-2 px-3"><option value="1">Enero</option><option value="2">Febrero</option><option value="3">Marzo</option><option value="4">Abril</option><option value="5">Mayo</option><option value="6">Junio</option><option value="7">Julio</option><option value="8">Agosto</option><option value="9">Septiembre</option><option value="10">Octubre</option><option value="11">Noviembre</option><option value="12">Diciembre</option></select></label><label class="text-sm font-medium">Año<input id="reactivar-anio-inicio" type="number" class="mt-1 w-full bg-surface border rounded-lg py-2 px-3"></label></div>
+<button type="button" id="btn-modo-crear" class="text-sm text-primary font-semibold hover:underline">Volver a registrar un residente nuevo</button>
+</div>
                 <div id="residente-error"
                     class="hidden bg-error-container text-on-error-container p-3 rounded-lg text-sm"></div>
+                <div id="crear-residente-fields">
                 <div><label class="block text-sm font-medium mb-1">Nombres</label><input type="text" id="res-nombres"
                         required class="w-full bg-surface border rounded-lg py-2 px-3 focus:ring-2"></div>
                 <div><label class="block text-sm font-medium mb-1">Apellidos</label><input type="text"
@@ -481,10 +490,11 @@
                             id="res-anio-inicio" required
                             class="w-full bg-surface border rounded-lg py-2 px-3 focus:ring-2"></div>
                 </div>
+                </div>
                 <div class="pt-2 flex justify-end gap-2">
                     <button type="button" id="cancel-residente-btn"
                         class="px-4 py-2 text-sm font-medium text-on-surface-variant hover:bg-surface-container-high rounded-lg transition-colors">Cancelar</button>
-                    <button type="submit"
+                    <button type="submit" id="btn-guardar-residente"
                         class="px-4 py-2 text-sm font-medium bg-secondary text-on-primary hover:bg-secondary/90 rounded-lg transition-colors shadow-sm">Guardar</button>
                 </div>
             </form>
