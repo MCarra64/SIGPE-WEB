@@ -520,9 +520,11 @@
                         <p class="text-xs text-on-surface-variant" id="perfil-cuenta">SRV-XXXX</p>
                     </div>
                 </div>
-                <button id="close-perfil-modal"
-                    class="text-on-surface-variant hover:text-error p-1 rounded-full transition-colors"><span
-                        class="material-symbols-outlined">close</span></button>
+                <div class="flex items-center gap-2">
+                    <button id="btn-exportar-perfil" type="button" class="flex items-center gap-1.5 border border-primary text-primary px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold hover:bg-primary hover:text-white transition-colors whitespace-nowrap"><span class="material-symbols-outlined text-[17px]">download</span>Exportar</button>
+                    <button id="btn-eliminar-abonado" type="button" class="hidden items-center gap-1.5 border border-error text-error px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold hover:bg-error hover:text-white transition-colors whitespace-nowrap"><span class="material-symbols-outlined text-[17px]">person_remove</span>Eliminar</button>
+                    <button id="close-perfil-modal" type="button" class="text-on-surface-variant hover:text-error p-1 rounded-full transition-colors"><span class="material-symbols-outlined">close</span></button>
+                </div>
             </div>
             <div class="p-6 max-h-[70vh] overflow-y-auto">
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
@@ -586,10 +588,6 @@
             </div>
             <div class="p-4 border-t border-outline-variant/50 flex justify-end bg-surface-container-lowest">
                 <div class="pt-2 flex justify-end gap-2">
-                    <button id="btn-exportar-perfil" type="button" class="flex items-center gap-2 border border-primary text-primary px-4 py-2 rounded-lg font-medium hover:bg-primary hover:text-white transition-colors"><span class="material-symbols-outlined text-[18px]">picture_as_pdf</span>Exportar estado</button>
-                    <button id="btn-eliminar-abonado"
-                        class="hidden flex items-center gap-2 bg-error/10 text-error px-4 py-2 rounded-lg font-medium hover:bg-error/20 transition-colors"><span
-                            class="material-symbols-outlined text-[18px]">person_remove</span>Eliminar abonado</button>
                     <button id="btn-pagar-perfil"
                         class="flex items-center gap-2 bg-primary text-on-primary px-4 py-2 rounded-lg font-medium hover:bg-primary/90 transition-colors"><span
                             class="material-symbols-outlined text-[18px]">payments</span>Realizar Pago</button>
