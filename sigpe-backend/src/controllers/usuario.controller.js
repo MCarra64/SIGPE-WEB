@@ -74,6 +74,9 @@ export const putUsuario = async (req, res) => {
 export const removeUsuario = async (req, res) => {
   try {
     const { id } = req.params;
+    if (Number(req.usuario?.id_usuario) === Number(id)) {
+      return res.status(400).json({ error: 'No puedes desactivar tu propia cuenta.' });
+    }
     const filasAfectadas = await deleteUsuario(id);
 
     if (filasAfectadas === 0) {
@@ -96,6 +99,9 @@ export const cambiarPassword = async (req, res) => {
       return res.status(403).json({ error: 'Solo puedes cambiar tu propia contraseña.' });
     }
     const { currentPassword, newPassword } = req.body;
+    if (typeof newPassword !== 'string' || newPassword.length < 8) {
+      return res.status(400).json({ error: 'La nueva contraseña debe tener al menos 8 caracteres.' });
+    }
 
     // 1. Buscar el usuario
     const usuario = await getUsuarioById(id);
@@ -104,9 +110,10 @@ export const cambiarPassword = async (req, res) => {
     }
 
     // 2. Verificar que la contraseña actual sea correcta
-    const passwordValido = await bcrypt.compare(currentPassword, usuario.password_hash);
-    if (!passwordValido) {
-      return res.status(401).json({ error: 'La contraseña actual es incorrecta' });
+    if (rolSolicitante !== 1) {
+      if (!currentPassword) return res.status(400).json({ error: 'Debes indicar tu contraseña actual.' });
+      const passwordValido = await bcrypt.compare(currentPassword, usuario.password_hash);
+      if (!passwordValido) return res.status(401).json({ error: 'La contraseña actual es incorrecta' });
     }
 
     // 3. Encriptar la nueva contraseña y guardarla
