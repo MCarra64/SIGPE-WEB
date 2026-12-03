@@ -1310,6 +1310,7 @@ window.abrirPerfilUsuario = (id_usuario) => {
                 return;
             }
 
+            window.datosPerfilUsuarioExportacion = data;
             // Llenar cabecera
             document.getElementById('pu-iniciales').textContent = data.usuario.nombre.charAt(0) + data.usuario.apellido.charAt(0);
             document.getElementById('pu-nombre').textContent = `${data.usuario.nombre} ${data.usuario.apellido}`;
@@ -1561,4 +1562,35 @@ document.addEventListener('DOMContentLoaded', () => {
     if (parametros.get('tab') === 'pagos') {
         document.getElementById('main-tab-pagos')?.click();
     }
+});
+
+document.addEventListener('DOMContentLoaded', () => {
+    const botonExportar = document.getElementById('btn-exportar-perfil-usuario-pagos');
+    const usuarioActual = JSON.parse(localStorage.getItem('usuario') || '{}');
+    const puedeExportar = Number(usuarioActual.id_rol) === 1 || (usuarioActual.permisos || []).includes('reportes.exportar');
+    botonExportar?.classList.toggle('hidden', !puedeExportar);
+    botonExportar?.addEventListener('click', () => {
+        const datos = window.datosPerfilUsuarioExportacion;
+        if (!datos?.usuario) return alert('Primero abre el perfil de un usuario.');
+        const desde = document.getElementById('pu-desde-filtro')?.value || '';
+        const hasta = document.getElementById('pu-hasta-filtro')?.value || '';
+        const dentro = fecha => {
+            const valor = String(fecha || '').slice(0, 10);
+            return !!valor && (!desde || valor >= desde) && (!hasta || valor <= hasta);
+        };
+        const gastos = (datos.gastos || []).filter(g => dentro(g.fecha));
+        const pagos = (datos.pagos || []).filter(p => dentro(p.fecha_pago));
+        const esc = valor => String(valor ?? '—').replace(/[&<>"']/g, caracter => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[caracter]));
+        const fecha = valor => valor ? new Date(String(valor).slice(0,10)+'T12:00:00').toLocaleDateString('es-HN') : '—';
+        const dinero = valor => 'L '+Number(valor || 0).toLocaleString('es-HN',{minimumFractionDigits:2,maximumFractionDigits:2});
+        const nombre = esc((datos.usuario.nombre || '')+' '+(datos.usuario.apellido || ''));
+        const htmlGastos = gastos.map(g => '<tr><td>'+fecha(g.fecha)+'</td><td>'+esc(g.titular || g.descripcion)+'</td><td>'+esc(g.nombre_categoria)+'</td><td>'+dinero(g.monto)+'</td></tr>').join('');
+        const htmlPagos = pagos.map(p => '<tr><td>'+fecha(p.fecha_pago)+'</td><td>'+esc(p.numero_recibo)+'</td><td>'+esc(p.nombre_abonado || p.nombre_residente || '—')+'</td><td>'+dinero(p.monto_pagado)+'</td></tr>').join('');
+        const ventana = window.open('', '_blank');
+        if (!ventana) return alert('Permite las ventanas emergentes para generar el PDF.');
+        ventana.document.write(`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Actividad del usuario</title><style>body{font-family:Arial,sans-serif;color:#1f2937;padding:28px}h1{margin:0 0 4px}h2{font-size:16px;margin:24px 0 8px;border-bottom:1px solid #cbd5e1;padding-bottom:6px}p{font-size:13px;margin:5px 0}table{width:100%;border-collapse:collapse;margin-top:8px;font-size:11px}th,td{padding:8px;border-bottom:1px solid #e5e7eb;text-align:left}th{background:#f1f5f9}@media print{body{padding:0}}</style></head><body><h1>Actividad del usuario</h1><p>Sistema Integral de Gestión Puerto Escondido</p><p><b>Usuario:</b> ${nombre} · <b>Cuenta:</b> @${esc(datos.usuario.username)}</p><p><b>Rol:</b> ${esc(({1:'Administrador',2:'Tesorero',3:'Secretario',4:'Auditor'})[Number(datos.usuario.id_rol)] || 'No definido')}</p><p><b>Período:</b> ${desde ? fecha(desde) : 'Inicio'} — ${hasta ? fecha(hasta) : 'Actualidad'}</p><p><b>Total gastos:</b> ${dinero(gastos.reduce((s,g)=>s+Number(g.monto||0),0))} · <b>Total pagos:</b> ${dinero(pagos.reduce((s,p)=>s+Number(p.monto_pagado||0),0))}</p><h2>Gastos registrados</h2><table><thead><tr><th>Fecha</th><th>Concepto</th><th>Categoría</th><th>Monto</th></tr></thead><tbody>${htmlGastos || '<tr><td colspan="4">Sin gastos en el período</td></tr>'}</tbody></table><h2>Pagos recibidos</h2><table><thead><tr><th>Fecha</th><th>Recibo</th><th>Residente</th><th>Monto</th></tr></thead><tbody>${htmlPagos || '<tr><td colspan="4">Sin pagos en el período</td></tr>'}</tbody></table></body></html>`);
+        ventana.document.close();
+        ventana.focus();
+        ventana.print();
+    });
 });
