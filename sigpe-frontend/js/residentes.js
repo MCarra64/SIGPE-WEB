@@ -609,11 +609,12 @@ document.addEventListener('DOMContentLoaded', () => {
             const hoy = new Date();
             const anioActualPerfil = hoy.getFullYear();
             const selectorAnioPerfil = document.getElementById('perfil-anio-filtro');
-            const aniosPerfil = [...new Set([...dataEstado.historial.map(h=>Number(h.anio)), ...dataPagos.map(p=>Number(p.anio || String(p.fecha_pago || '').slice(0,4)))].filter(Number.isInteger))].sort((a,b)=>b-a);
+            const aniosPerfil = [...new Set(dataEstado.historial.map(h=>Number(h.anio)).filter(Number.isInteger))].sort((a,b)=>b-a);
             if (selectorAnioPerfil) {
+                const anioPrevio = selectorAnioPerfil.value;
                 selectorAnioPerfil.innerHTML = [anioActualPerfil, ...aniosPerfil.filter(a=>a!==anioActualPerfil)].map(a=>`<option value="${a}">${a}</option>`).join('');
                 if (!selectorAnioPerfil.dataset.listener) { selectorAnioPerfil.addEventListener('change',()=>window.abrirPerfil(idCuenta)); selectorAnioPerfil.dataset.listener='1'; }
-                selectorAnioPerfil.value = String(anioActualPerfil);
+                selectorAnioPerfil.value = aniosPerfil.includes(Number(anioPrevio)) || Number(anioPrevio)===anioActualPerfil ? anioPrevio : String(anioActualPerfil);
             }
             const anioFiltradoPerfil = Number(selectorAnioPerfil?.value || anioActualPerfil);
             tbodyPeriodos.innerHTML = '';
