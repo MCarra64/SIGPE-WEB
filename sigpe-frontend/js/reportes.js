@@ -109,7 +109,8 @@ function renderizarReporte(){
  const presupuesto=(reporteData.presupuesto_categorias||[]).filter(x=>Number(x.anio)===anio);
  document.getElementById('rep-presupuesto-anio').textContent=`Año fiscal ${anio}`;
  document.getElementById('rep-presupuesto-nota').textContent=presupuesto.length?'La ejecución compara los gastos reales del año contra los montos asignados por categoría.':'No existe una planificación presupuestaria con categorías asignadas para este año fiscal.';
- crearGrafico('presupuesto','rep-presupuesto','bar',presupuesto.map(x=>x.categoria),[{label:'Planificado',data:presupuesto.map(x=>money(x.planificado)),backgroundColor:'#005e9a',borderRadius:5},{label:'Ejecutado',data:presupuesto.map(x=>money(x.gasto_real)),backgroundColor:'#d97757',borderRadius:5}]);
+ if(tipo==='todos') crearGrafico('presupuesto','rep-presupuesto','bar',presupuesto.map(x=>x.categoria),[{label:'Planificado',data:presupuesto.map(x=>money(x.planificado)),backgroundColor:'#005e9a',borderRadius:5},{label:'Ejecutado',data:presupuesto.map(x=>money(x.gasto_real)),backgroundColor:'#d97757',borderRadius:5}]);
+ else if(charts.presupuesto){charts.presupuesto.destroy();charts.presupuesto=null;}
 }
 function exportarExcel(){
  if(!window.XLSX){alert('No se pudo cargar el módulo de Excel. Recarga la página e inténtalo nuevamente.');return;}
