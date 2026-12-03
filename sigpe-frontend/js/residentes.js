@@ -1308,9 +1308,9 @@ window.abrirPerfilUsuario = (id_usuario) => {
                 ...data.gastos.map(g => obtenerAnioRegistro(g.fecha)),
                 ...data.pagos.map(p => obtenerAnioRegistro(p.fecha_pago))
             ].filter(anio => Number.isInteger(anio)))].sort((a, b) => b - a);
-            filtroAnio.innerHTML = '<option value="todos">Todos los años</option>' +
-                aniosDisponibles.map(anio => `<option value="${anio}">${anio}</option>`).join('');
-            filtroAnio.value = 'todos';
+            const anioActualPerfilUsuario = new Date().getFullYear();
+            filtroAnio.innerHTML = [anioActualPerfilUsuario, ...aniosDisponibles.filter(anio => anio !== anioActualPerfilUsuario)].map(anio => `<option value="${anio}">${anio}</option>`).join('');
+            filtroAnio.value = String(anioActualPerfilUsuario);
 
             const renderizarRegistrosUsuario = () => {
                 const anioSeleccionado = filtroAnio.value === 'todos' ? null : Number(filtroAnio.value);
