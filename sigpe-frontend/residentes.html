@@ -338,7 +338,8 @@
                     </div>
                     <div
                         class="md:col-span-7 bg-surface-container-lowest rounded-xl p-3 sm:p-4 shadow-[0px_4px_12px_rgba(0,94,154,0.05)] border border-outline-variant/30 flex flex-col sm:flex-row items-center gap-3">
-                        <div class="flex items-center gap-2 w-full">
+                        <div class="flex items-center gap-2 w-full flex-wrap">
+                            <label class="text-xs font-medium text-on-surface-variant shrink-0">Año<select id="filtro-pagos-anio" class="ml-1 bg-surface border border-outline-variant rounded-lg text-sm py-1.5 px-2"></select></label>
                             <span class="font-label-md text-label-md text-on-surface-variant shrink-0">Rango:</span>
                             <div class="flex-1 flex gap-2">
                                 <div class="flex-1"><input type="date" id="filtro-fecha-inicio"
@@ -536,7 +537,7 @@
                 </div>
                 <div class="flex items-center gap-2">
                     <button id="btn-exportar-perfil" type="button" class="flex items-center gap-1.5 border border-primary text-primary px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold hover:bg-primary hover:text-white transition-colors whitespace-nowrap"><span class="material-symbols-outlined text-[17px]">download</span>Exportar</button>
-                    <button id="btn-eliminar-abonado" type="button" class="hidden flex items-center gap-1.5 border border-error text-error px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold hover:bg-error hover:text-white transition-colors whitespace-nowrap"><span class="material-symbols-outlined text-[17px]">person_remove</span>Eliminar</button>
+                    <button id="btn-eliminar-abonado" type="button" class="hidden flex items-center gap-1.5 border border-error text-error px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold hover:bg-error hover:text-white transition-colors whitespace-nowrap"><span id="icono-accion-abonado" class="material-symbols-outlined text-[17px]">person_remove</span><span id="texto-accion-abonado">Desactivar</span></button>
                     <button id="close-perfil-modal" type="button" class="text-on-surface-variant hover:text-error p-1 rounded-full transition-colors"><span class="material-symbols-outlined">close</span></button>
                 </div>
             </div>
@@ -549,6 +550,7 @@
                     <div>
                         <p class="text-xs text-on-surface-variant mb-1">Dirección</p>
                         <p class="text-sm font-medium text-on-surface" id="perfil-direccion">-</p>
+                        <p class="text-xs font-semibold mt-1" id="perfil-estado-abonado">Estado: -</p>
                     </div>
                     <div>
                         <p class="text-xs text-on-surface-variant mb-1">Fecha Registro</p>
@@ -571,6 +573,7 @@
                         <option value="todos">Todos los años</option>
                     </select>
                 </div>
+                <div class="flex items-center justify-end gap-2 mb-3"><label for="perfil-anio-filtro" class="text-sm font-medium text-on-surface-variant">Año</label><select id="perfil-anio-filtro" class="bg-surface border border-outline-variant rounded-lg py-2 px-3 text-sm focus:ring-primary focus:outline-none"></select></div>
                 <div class="flex border-b border-outline-variant mb-4">
                     <button id="tab-btn-periodos"
                         class="px-4 py-2 font-medium text-primary border-b-2 border-primary">Periodos</button>
