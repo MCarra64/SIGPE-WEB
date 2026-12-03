@@ -375,6 +375,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             const select = document.getElementById('export-gasto-categoria');
             const categorias = [...new Map(todosLosGastos.map(g => [g.id_categoria_gasto, {id:g.id_categoria_gasto,nombre:g.nombre_categoria}])).values()];
             select.innerHTML = categorias.map(c => `<option value="${c.id}">${String(c.nombre).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))}</option>`).join('');
+            select.selectedIndex = -1;
             document.getElementById('export-gasto-desde').value = filtroInicio?.value || '';
             document.getElementById('export-gasto-hasta').value = filtroFin?.value || '';
             toggleModalGasto('exportar-gastos-modal', true);
