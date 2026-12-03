@@ -80,6 +80,12 @@
       <article class="report-card xl:col-span-2 bg-white rounded-xl border border-slate-200 p-5"><h2 class="heading text-lg font-bold">Gastos por categoría</h2><div class="chart-wrap h-72 mt-4"><canvas id="rep-categorias"></canvas></div></article>
     </section>
 
+    <section id="seccion-presupuesto" class="print-section report-card bg-white rounded-xl border border-slate-200 p-5">
+      <div class="flex flex-wrap items-center justify-between gap-2"><div><h2 class="heading text-lg font-bold">Presupuesto planificado vs. ejecutado</h2><p class="text-xs text-slate-500">Comparación por categoría para el año fiscal seleccionado en el rango.</p></div><span id="rep-presupuesto-anio" class="text-sm font-semibold text-slate-600"></span></div>
+      <div class="h-72 mt-4"><canvas id="rep-presupuesto"></canvas></div>
+      <p id="rep-presupuesto-nota" class="text-xs text-slate-500 mt-2"></p>
+    </section>
+
     <section id="seccion-pagos" class="print-section report-card bg-white rounded-xl border border-slate-200 p-5">
       <div class="flex justify-between gap-2 mb-3"><div><h2 class="heading text-lg font-bold">Detalle de pagos</h2><p class="text-xs text-slate-500">Ingresos recibidos en el rango seleccionado.</p></div><span id="rep-pagos-total" class="text-sm font-semibold text-emerald-700"></span></div>
       <div class="overflow-x-auto"><table class="min-w-full text-sm text-left"><thead class="bg-slate-50 text-slate-600"><tr><th class="p-3">Fecha</th><th class="p-3">Residente</th><th class="p-3">Período</th><th class="p-3">Recibo</th><th class="p-3">Registró</th><th class="p-3 text-right">Monto</th></tr></thead><tbody id="rep-pagos" class="divide-y divide-slate-100"></tbody></table></div>
