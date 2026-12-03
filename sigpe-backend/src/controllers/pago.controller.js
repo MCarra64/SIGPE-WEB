@@ -42,9 +42,7 @@ export const postPago = async (req, res) => {
     console.log("Datos del usuario extraídos del Token:", req.usuario); 
     
     const id_usuario = req.usuario.id_usuario;
-    if (![1, 2].includes(Number(req.usuario?.id_rol))) {
-      return res.status(403).json({ error: 'Solo el Administrador o el Tesorero pueden registrar pagos.' });
-    }
+    if (!(await usuarioTienePermiso(req, 'pagos.registrar'))) return res.status(403).json({ error: 'No tienes permiso para registrar pagos.' });
 
     console.log("ID Usuario a insertar:", id_usuario); 
 
@@ -83,9 +81,9 @@ export const putPago = async (req, res) => {
     const idRol = Number(req.usuario?.id_rol);
     const [registros] = await pool.execute('SELECT id_usuario FROM pagos WHERE id_pago = ?', [id]);
     if (registros.length === 0) return res.status(404).json({ error: 'Pago no encontrado' });
-    if (idRol !== 1 && !(idRol === 2 && Number(registros[0].id_usuario) === idUsuario)) {
-      return res.status(403).json({ error: 'No tienes permiso para modificar este pago.' });
-    }
+    const puedeEditarTodos = await usuarioTienePermiso(req, 'pagos.editar_todos');
+    const puedeEditarPropios = await usuarioTienePermiso(req, 'pagos.editar_propios');
+    if (!puedeEditarTodos && !(puedeEditarPropios && Number(registros[0].id_usuario) === idUsuario)) return res.status(403).json({ error: 'No tienes permiso para modificar este pago.' });
 
     if (!monto_pagado) {
       return res.status(400).json({ error: 'El monto_pagado es obligatorio' });
@@ -121,11 +119,9 @@ export const removePago = async (req, res) => {
       return res.status(404).json({ error: 'Pago no encontrado' });
     }
 
-    const esAdministrador = idRol === 1;
-    const esTesoreroPropietario = idRol === 2 && Number(registros[0].id_usuario) === idUsuario;
-    if (!esAdministrador && !esTesoreroPropietario) {
-      return res.status(403).json({ error: 'Solo el Administrador o el Tesorero que registró el pago pueden eliminarlo.' });
-    }
+    const puedeEliminarTodos = await usuarioTienePermiso(req, 'pagos.eliminar_todos');
+    const puedeEliminarPropios = await usuarioTienePermiso(req, 'pagos.eliminar_propios');
+    if (!puedeEliminarTodos && !(puedeEliminarPropios && Number(registros[0].id_usuario) === idUsuario)) return res.status(403).json({ error: 'No tienes permiso para eliminar este pago.' });
 
     await deletePago(id);
     res.json({ mensaje: 'Registro de pago eliminado correctamente' });
