@@ -205,6 +205,67 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
     }
 
+    // --- MODAL: REGISTRAR GASTO DESDE EL DASHBOARD ---
+    const btnGasto = document.getElementById('btn-open-gasto');
+    const formGastoDashboard = document.getElementById('dashboard-gasto-form');
+    const selectCategoriaDashboard = document.getElementById('dashboard-gasto-categoria');
+    const cerrarGastoDashboard = () => toggleModalDash('dashboard-gasto-modal', false);
+
+    if (btnGasto) {
+        btnGasto.addEventListener('click', async () => {
+            if (![1, 2].includes(rolActual)) return;
+            const errorDiv = document.getElementById('dashboard-gasto-error');
+            errorDiv.classList.add('hidden');
+            if (formGastoDashboard) formGastoDashboard.reset();
+            document.getElementById('dashboard-gasto-fecha').value = new Date().toLocaleDateString('en-CA');
+            try {
+                const response = await fetch('http://localhost:4000/api/gastos/categorias', {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const categorias = await response.json();
+                if (!response.ok) throw new Error(categorias.error || 'No se pudieron cargar las categorías');
+                selectCategoriaDashboard.innerHTML = categorias.map(c => `<option value="${c.id_categoria_gasto}">${escapeHtmlDash(c.nombre)}</option>`).join('');
+                if (!categorias.length) throw new Error('No hay categorías de gasto disponibles.');
+                toggleModalDash('dashboard-gasto-modal', true);
+            } catch (error) {
+                errorDiv.textContent = error.message;
+                errorDiv.classList.remove('hidden');
+                toggleModalDash('dashboard-gasto-modal', true);
+            }
+        });
+    }
+    document.getElementById('close-dashboard-gasto')?.addEventListener('click', cerrarGastoDashboard);
+    document.getElementById('cancel-dashboard-gasto')?.addEventListener('click', cerrarGastoDashboard);
+
+    if (formGastoDashboard) {
+        formGastoDashboard.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const errorDiv = document.getElementById('dashboard-gasto-error');
+            errorDiv.classList.add('hidden');
+            const bodyData = {
+                id_categoria_gasto: selectCategoriaDashboard.value,
+                fecha: document.getElementById('dashboard-gasto-fecha').value,
+                titular: document.getElementById('dashboard-gasto-titular').value.trim(),
+                descripcion: document.getElementById('dashboard-gasto-descripcion').value.trim(),
+                monto: document.getElementById('dashboard-gasto-monto').value
+            };
+            try {
+                const response = await fetch('http://localhost:4000/api/gastos', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                    body: JSON.stringify(bodyData)
+                });
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.error || 'No se pudo registrar el gasto');
+                cerrarGastoDashboard();
+                window.location.reload();
+            } catch (error) {
+                errorDiv.textContent = error.message;
+                errorDiv.classList.remove('hidden');
+            }
+        });
+    }
+
     // --- MODAL: NUEVO RESIDENTE ---
     const btnResidente = document.getElementById('btn-open-residente');
     const formResidente = document.getElementById('residente-form');
