@@ -133,21 +133,35 @@ export const reactivarAbonado = async (id, mes, anio) => {
     const [abonados] = await connection.execute("SELECT id_abonado FROM abonados WHERE id_abonado = ? AND estado = 'Inactivo' FOR UPDATE", [id]);
     if (!abonados.length) { await connection.rollback(); return false; }
 
-    const [periodos] = await connection.execute('SELECT id_periodo FROM periodos WHERE mes = ? AND anio = ? LIMIT 1', [mes, anio]);
-    let idPeriodo = periodos[0]?.id_periodo;
-    if (!idPeriodo) {
-      const fechaInicio = anio + '-' + String(mes).padStart(2, '0') + '-01';
-      const ultimoDia = new Date(anio, mes, 0).getDate();
-      const fechaFin = anio + '-' + String(mes).padStart(2, '0') + '-' + ultimoDia;
-      const [nuevoPeriodo] = await connection.execute('INSERT INTO periodos (mes, anio, fecha_inicio, fecha_fin) VALUES (?, ?, ?, ?)', [mes, anio, fechaInicio, fechaFin]);
-      idPeriodo = nuevoPeriodo.insertId;
+    let montoCuota = 500;
+    try {
+      const [config] = await connection.execute("SELECT valor FROM configuracion_sistema WHERE clave = 'cuota_mensual' LIMIT 1");
+      montoCuota = Number(config[0]?.valor || 500);
+    } catch (errorConfig) {
+      if (errorConfig.code !== 'ER_NO_SUCH_TABLE') throw errorConfig;
     }
 
-    const [cuotas] = await connection.execute('SELECT id_cuota FROM cuotas WHERE id_periodo = ? LIMIT 1', [idPeriodo]);
-    if (!cuotas.length) {
-      const [config] = await connection.execute("SELECT valor FROM configuracion_sistema WHERE clave = 'cuota_mensual' LIMIT 1");
-      const monto = Number(config[0]?.valor || 500);
-      await connection.execute('INSERT INTO cuotas (id_periodo, monto, descripcion, estado) VALUES (?, ?, ?, ?)', [idPeriodo, monto, 'Cuota Mensual ' + mes + '/' + anio, 'Pendiente']);
+    const hoy = new Date();
+    const anioActual = hoy.getFullYear();
+    const mesActual = hoy.getMonth() + 1;
+    let anioPeriodo = anio;
+    let mesPeriodo = mes;
+    while (anioPeriodo < anioActual || (anioPeriodo === anioActual && mesPeriodo <= mesActual)) {
+      const [periodos] = await connection.execute('SELECT id_periodo FROM periodos WHERE mes = ? AND anio = ? LIMIT 1', [mesPeriodo, anioPeriodo]);
+      let idPeriodo = periodos[0]?.id_periodo;
+      if (!idPeriodo) {
+        const fechaInicioPeriodo = anioPeriodo + '-' + String(mesPeriodo).padStart(2, '0') + '-01';
+        const ultimoDia = new Date(anioPeriodo, mesPeriodo, 0).getDate();
+        const fechaFin = anioPeriodo + '-' + String(mesPeriodo).padStart(2, '0') + '-' + ultimoDia;
+        const [nuevoPeriodo] = await connection.execute('INSERT INTO periodos (mes, anio, fecha_inicio, fecha_fin) VALUES (?, ?, ?, ?)', [mesPeriodo, anioPeriodo, fechaInicioPeriodo, fechaFin]);
+        idPeriodo = nuevoPeriodo.insertId;
+      }
+      const [cuotas] = await connection.execute('SELECT id_cuota FROM cuotas WHERE id_periodo = ? LIMIT 1', [idPeriodo]);
+      if (!cuotas.length) {
+        await connection.execute('INSERT INTO cuotas (id_periodo, monto, descripcion, estado) VALUES (?, ?, ?, ?)', [idPeriodo, montoCuota, 'Cuota Mensual ' + mesPeriodo + '/' + anioPeriodo, 'Pendiente']);
+      }
+      mesPeriodo += 1;
+      if (mesPeriodo > 12) { mesPeriodo = 1; anioPeriodo += 1; }
     }
 
     const fechaInicioCuenta = anio + '-' + String(mes).padStart(2, '0') + '-01';
