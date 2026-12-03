@@ -350,11 +350,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     const obtenerGastosExportados = () => {
         const desde = document.getElementById('export-gasto-desde').value;
         const hasta = document.getElementById('export-gasto-hasta').value;
-        const categoria = document.getElementById('export-gasto-categoria').value;
+        const categorias = Array.from(document.getElementById('export-gasto-categoria').selectedOptions).map(o => Number(o.value)).filter(Boolean);
         return gastosFiltrados.filter(g => {
             const fecha = String(g.fecha || '').slice(0, 10);
             return (!desde || fecha >= desde) && (!hasta || fecha <= hasta) &&
-                (!categoria || Number(g.id_categoria_gasto) === Number(categoria));
+                (!categorias.length || categorias.includes(Number(g.id_categoria_gasto)));
         });
     };
     const columnasGasto = [
@@ -374,7 +374,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         btnExportar.addEventListener('click', () => {
             const select = document.getElementById('export-gasto-categoria');
             const categorias = [...new Map(todosLosGastos.map(g => [g.id_categoria_gasto, {id:g.id_categoria_gasto,nombre:g.nombre_categoria}])).values()];
-            select.innerHTML = '<option value="">Todas</option>' + categorias.map(c => `<option value="${c.id}">${String(c.nombre).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))}</option>`).join('');
+            select.innerHTML = categorias.map(c => `<option value="${c.id}">${String(c.nombre).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))}</option>`).join('');
             document.getElementById('export-gasto-desde').value = filtroInicio?.value || '';
             document.getElementById('export-gasto-hasta').value = filtroFin?.value || '';
             toggleModalGasto('exportar-gastos-modal', true);
@@ -396,18 +396,15 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (!columnas.length) throw new Error('Selecciona al menos una columna para el reporte.');
         return { datos, columnas };
     };
-    document.getElementById('exportar-gastos-csv').addEventListener('click', () => {
+    document.getElementById('exportar-gastos-excel').addEventListener('click', () => {
         try {
             const {datos,columnas} = generarTablaExportacion();
-            const csv = [columnas.map(c=>c[1]), ...datos.map(g=>columnas.map(c=>celdasGasto(g,c[0])))];
-            const contenido = '\uFEFF' + csv.map(row=>row.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');
-            const blob = new Blob([contenido], {type:'text/csv;charset=utf-8;'});
-            const url = URL.createObjectURL(blob);
-            const link = document.createElement('a');
-            link.href = url;
-            link.download = `Reporte_Gastos_${new Date().toISOString().slice(0,10)}.csv`;
-            link.click();
-            URL.revokeObjectURL(url);
+            if (!window.XLSX) throw new Error('No se pudo cargar el módulo de Excel.');
+            const filas = datos.map(g => Object.fromEntries(columnas.map(c => [c[1], celdasGasto(g,c[0])] )));
+            const libro = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(libro, XLSX.utils.json_to_sheet(filas), 'Gastos');
+            XLSX.utils.book_append_sheet(libro, XLSX.utils.aoa_to_sheet([['Total de gastos (L)', datos.reduce((s,g)=>s+Number(g.monto||0),0)],['Cantidad de registros',datos.length]]), 'Resumen');
+            XLSX.writeFile(libro, `SIGPE_Reporte_Gastos_${new Date().toISOString().slice(0,10)}.xlsx`);
             cerrarExportacionGastos();
         } catch(error) { alert(error.message); }
     });
