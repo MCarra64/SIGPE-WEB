@@ -24,8 +24,12 @@ export const postUsuario = async (req, res) => {
   try {
     const { id_rol, nombre, apellido, username, password } = req.body;
 
-    if (!username || !password || !id_rol) {
+    if (!username || !password || !id_rol || !nombre || !apellido) {
       return res.status(400).json({ error: 'Faltan campos obligatorios (username, password, id_rol)' });
+    }
+
+    if (String(password).length < 8 || ![1,2,3,4].includes(Number(id_rol))) {
+      return res.status(400).json({ error: 'La contraseña debe tener al menos 8 caracteres y el perfil debe ser válido.' });
     }
 
     const salt = await bcrypt.genSalt(10);
@@ -52,10 +56,13 @@ export const putUsuario = async (req, res) => {
     const { id } = req.params; // id va en la URL
     const { id_rol, nombre, apellido, username } = req.body;
 
-    if (!id_rol || !username) {
+    if (!id_rol || !username || !nombre || !apellido || ![1,2,3,4].includes(Number(id_rol))) {
       return res.status(400).json({ error: 'Faltan campos obligatorios (id_rol, username)' });
     }
 
+    if (Number(req.usuario?.id_usuario) === Number(id) && Number(id_rol) !== 1) {
+      return res.status(400).json({ error: 'No puedes quitarte el perfil de Administrador a ti mismo.' });
+    }
     const filasAfectadas = await updateUsuario(id, { id_rol, nombre, apellido, username });
 
     if (filasAfectadas === 0) {
