@@ -351,7 +351,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const desde = document.getElementById('export-gasto-desde').value;
         const hasta = document.getElementById('export-gasto-hasta').value;
         const categorias = Array.from(document.querySelectorAll('.exp-chk-categoria:checked')).map(o => Number(o.value)).filter(Boolean);
-        return gastosFiltrados.filter(g => {
+        return todosLosGastos.filter(g => {
             const fecha = String(g.fecha || '').slice(0, 10);
             return (!desde || fecha >= desde) && (!hasta || fecha <= hasta) &&
                 (!categorias.length || categorias.includes(Number(g.id_categoria_gasto)));
