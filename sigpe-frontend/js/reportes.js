@@ -113,15 +113,28 @@ function renderizarReporte(){
 }
 function exportarExcel(){
  if(!window.XLSX){alert('No se pudo cargar el módulo de Excel. Recarga la página e inténtalo nuevamente.');return;}
- const d=datosActuales,wb=XLSX.utils.book_new(),moneyCell=n=>Number(n||0);
+ const d=datosActuales,wb=XLSX.utils.book_new();
+ const incluir=id=>!!document.querySelector(`.seccion-check[data-section="${id}"]`)?.checked;
  const resumen=[['Sistema Integral de Gestión Puerto Escondido'],['Reporte de gestión',d.tipo],['Desde',d.desde||'Inicio'],['Hasta',d.hasta||'Actualidad'],[],['Indicador','Valor']];
- if(d.tipo==='pagos')resumen.push(['Total recaudado',moneyCell(d.ingresos)],['Cantidad de pagos',d.pagos.length],['Promedio por pago',d.pagos.length?d.ingresos/d.pagos.length:0]);
- else if(d.tipo==='gastos')resumen.push(['Total gastado',moneyCell(d.egresos)],['Cantidad de gastos',d.gastos.length],['Promedio por gasto',d.gastos.length?d.egresos/d.gastos.length:0]);
- else if(d.tipo==='residentes')resumen.push(['Residentes con deuda',d.morosos.length],['Deuda pendiente total',moneyCell(d.deudaTotal)]);
- else resumen.push(['Ingresos',moneyCell(d.ingresos)],['Gastos',moneyCell(d.egresos)],['Balance',moneyCell(d.ingresos-d.egresos)],['Pagos',d.pagos.length],['Gastos registrados',d.gastos.length],['Residentes con deuda',d.morosos.length],['Deuda pendiente',moneyCell(d.deudaTotal)]);
- XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(resumen),'Resumen');
- if(d.pagos.length)XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(d.pagos.map(p=>({'Fecha':fechaReporte(p.fecha_pago),'Residente':p.nombre_abonado,'Cuenta':p.numero_cuenta,'Período':`${p.mes}/${p.anio}`,'Recibo':p.numero_recibo||'','Registró':p.nombre_cajero,'Monto (L)':moneyCell(p.monto_pagado)}))),'Pagos');
- if(d.gastos.length)XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(d.gastos.map(g=>({'Fecha':fechaReporte(g.fecha),'Concepto':g.titular||'','Descripción':g.descripcion||'','Categoría':g.categoria,'Registró':g.registrado_por,'Monto (L)':moneyCell(g.monto)}))),'Gastos');
- if(d.morosos.length)XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(d.morosos.map(m=>({'Residente':m.nombre_abonado,'Cuenta':m.numero_cuenta,'Teléfono':m.telefono||'','Períodos pendientes':Number(m.periodos_pendientes||0),'Deuda total (L)':moneyCell(m.deuda_total)}))),'Deudores');
+ if(d.tipo==='pagos')resumen.push(['Total recaudado',Number(d.ingresos||0)],['Cantidad de pagos',d.pagos.length],['Promedio por pago',d.pagos.length?d.ingresos/d.pagos.length:0]);
+ else if(d.tipo==='gastos')resumen.push(['Total gastado',Number(d.egresos||0)],['Cantidad de gastos',d.gastos.length],['Promedio por gasto',d.gastos.length?d.egresos/d.gastos.length:0]);
+ else if(d.tipo==='residentes')resumen.push(['Residentes con deuda',d.morosos.length],['Deuda pendiente total',Number(d.deudaTotal||0)]);
+ else resumen.push(['Ingresos',Number(d.ingresos||0)],['Gastos',Number(d.egresos||0)],['Balance',Number(d.ingresos||0)-Number(d.egresos||0)],['Pagos',d.pagos.length],['Gastos registrados',d.gastos.length],['Residentes con deuda',d.morosos.length],['Deuda pendiente',Number(d.deudaTotal||0)]);
+ if(incluir('seccion-resumen'))XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(resumen),'Resumen');
+ if(incluir('seccion-pagos')&&d.pagos.length)XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(d.pagos.map(p=>({'Fecha':fechaReporte(p.fecha_pago),'Residente':p.nombre_abonado,'Cuenta':p.numero_cuenta,'Período':`${p.mes}/${p.anio}`,'Recibo':p.numero_recibo||'','Registró':p.nombre_cajero,'Monto (L)':Number(p.monto_pagado||0)}))),'Pagos');
+ if(incluir('seccion-gastos')&&d.gastos.length)XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(d.gastos.map(g=>({'Fecha':fechaReporte(g.fecha),'Concepto':g.titular||'','Descripción':g.descripcion||'','Categoría':g.categoria,'Registró':g.registrado_por,'Monto (L)':Number(g.monto||0)}))),'Gastos');
+ if(incluir('seccion-residentes')&&d.morosos.length)XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(d.morosos.map(m=>({'Residente':m.nombre_abonado,'Cuenta':m.numero_cuenta,'Teléfono':m.telefono||'','Períodos pendientes':Number(m.periodos_pendientes||0),'Deuda total (L)':Number(m.deuda_total||0)}))),'Deudores');
+ if(incluir('seccion-presupuesto')){
+  const anio=Number((d.desde||d.hasta||new Date().toISOString().slice(0,10)).slice(0,4));
+  const presupuesto=(reporteData.presupuesto_categorias||[]).filter(x=>Number(x.anio)===anio);
+  if(presupuesto.length)XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(presupuesto.map(x=>({'Año':anio,'Categoría':x.categoria,'Planificado (L)':Number(x.planificado||0),'Ejecutado (L)':Number(x.gasto_real||0),'Diferencia (L)':Number(x.planificado||0)-Number(x.gasto_real||0)}))),'Presupuesto');
+ }
+ if(incluir('seccion-graficos')){
+  const mensual=new Map();
+  d.pagos.forEach(p=>{const k=String(p.fecha_pago).slice(0,7);const v=mensual.get(k)||{ingresos:0,egresos:0};v.ingresos+=Number(p.monto_pagado||0);mensual.set(k,v);});
+  d.gastos.forEach(g=>{const k=String(g.fecha).slice(0,7);const v=mensual.get(k)||{ingresos:0,egresos:0};v.egresos+=Number(g.monto||0);mensual.set(k,v);});
+  if(mensual.size)XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet([...mensual.entries()].sort((a,b)=>a[0].localeCompare(b[0])).map(([mes,v])=>({'Mes':mes,'Ingresos (L)':v.ingresos,'Egresos (L)':v.egresos,'Balance (L)':v.ingresos-v.egresos}))),'Datos de gráficos');
+ }
+ if(!wb.SheetNames.length){alert('Selecciona al menos una sección para exportar.');return;}
  XLSX.writeFile(wb,`SIGPE_Reporte_${d.tipo}_${new Date().toISOString().slice(0,10)}.xlsx`);
 }
