@@ -692,6 +692,7 @@ window.abrirPerfilUsuario = (id_usuario) => {
                 return;
             }
 
+            window.datosPerfilUsuarioExportacion = data;
             // Llenar cabecera
             document.getElementById('pu-iniciales').textContent = data.usuario.nombre.charAt(0) + data.usuario.apellido.charAt(0);
             document.getElementById('pu-nombre').textContent = `${data.usuario.nombre} ${data.usuario.apellido}`;
@@ -742,3 +743,33 @@ window.abrirPerfilUsuario = (id_usuario) => {
         })
         .catch(err => console.error(err));
 };
+document.addEventListener('DOMContentLoaded', () => {
+    const abrir = document.getElementById('btn-exportar-perfil-usuario');
+    const cerrar = () => toggleModalGasto('exportar-perfil-usuario-modal', false);
+    abrir?.addEventListener('click', () => toggleModalGasto('exportar-perfil-usuario-modal', true));
+    document.getElementById('cerrar-exportar-perfil-usuario')?.addEventListener('click', cerrar);
+    document.getElementById('cancelar-exportar-perfil-usuario')?.addEventListener('click', cerrar);
+    document.getElementById('confirmar-exportar-perfil-usuario')?.addEventListener('click', () => {
+        const data = window.datosPerfilUsuarioExportacion;
+        if (!data?.usuario) return alert('Primero abre el perfil de un usuario.');
+        const desde = document.getElementById('usuario-export-desde').value;
+        const hasta = document.getElementById('usuario-export-hasta').value;
+        const incluirInfo = document.getElementById('usuario-export-info').checked;
+        const incluirGastos = document.getElementById('usuario-export-gastos').checked;
+        const incluirPagos = document.getElementById('usuario-export-pagos').checked;
+        if (!incluirInfo && !incluirGastos && !incluirPagos) return alert('Selecciona al menos una sección.');
+        const dentro = f => {const fecha=String(f||'').slice(0,10);return (!desde||fecha>=desde)&&(!hasta||fecha<=hasta);};
+        const gastos = (data.gastos||[]).filter(g=>dentro(g.fecha));
+        const pagos = (data.pagos||[]).filter(p=>dentro(p.fecha_pago));
+        const esc = v => String(v ?? '—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+        const money = v => `L ${Number(v||0).toLocaleString('es-HN',{minimumFractionDigits:2,maximumFractionDigits:2})}`;
+        const fmt = v => v ? new Date(`${String(v).slice(0,10)}T12:00:00`).toLocaleDateString('es-HN') : '—';
+        const info = incluirInfo ? `<section><h2>Datos del usuario</h2><p><b>Nombre:</b> ${esc(data.usuario.nombre)} ${esc(data.usuario.apellido)}</p><p><b>Usuario:</b> @${esc(data.usuario.username)}</p><p><b>Gastos registrados en el rango:</b> ${money(gastos.reduce((s,g)=>s+Number(g.monto||0),0))}</p><p><b>Pagos recibidos en el rango:</b> ${money(pagos.reduce((s,p)=>s+Number(p.monto_pagado||0),0))}</p></section>` : '';
+        const gastosHtml = incluirGastos ? `<section><h2>Gastos registrados</h2><table><thead><tr><th>Fecha</th><th>Concepto</th><th>Descripción</th><th>Categoría</th><th>Monto</th></tr></thead><tbody>${gastos.map(g=>`<tr><td>${fmt(g.fecha)}</td><td>${esc(g.titular)}</td><td>${esc(g.descripcion)}</td><td>${esc(g.nombre_categoria)}</td><td>${money(g.monto)}</td></tr>`).join('')}</tbody></table></section>` : '';
+        const pagosHtml = incluirPagos ? `<section><h2>Pagos recibidos</h2><table><thead><tr><th>Fecha</th><th>Recibo</th><th>Residente / Cuenta</th><th>Período</th><th>Monto</th></tr></thead><tbody>${pagos.map(p=>`<tr><td>${fmt(p.fecha_pago)}</td><td>${esc(p.numero_recibo)}</td><td>${esc(p.nombre_abonado)} · ${esc(p.numero_cuenta)}</td><td>${p.periodo_mes}/${p.periodo_anio}</td><td>${money(p.monto_pagado)}</td></tr>`).join('')}</tbody></table></section>` : '';
+        const ventana = window.open('', '_blank');
+        if (!ventana) return alert('Permite las ventanas emergentes para generar el PDF.');
+        ventana.document.write(`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Actividad del usuario</title><style>body{font-family:Arial,sans-serif;color:#1f2937;padding:28px}h1{margin-bottom:4px}h2{font-size:16px;margin-top:24px;border-bottom:1px solid #cbd5e1;padding-bottom:6px}p{font-size:13px;margin:6px 0}table{width:100%;border-collapse:collapse;margin-top:10px;font-size:11px}th,td{padding:8px;border-bottom:1px solid #e5e7eb;text-align:left}th{background:#f1f5f9}@media print{body{padding:0}}</style></head><body><h1>Actividad del usuario</h1><p>Sistema Integral de Gestión Puerto Escondido · Generado: ${new Date().toLocaleDateString('es-HN')}</p><p>Rango: ${desde||'Inicio'} — ${hasta||'Actualidad'}</p>${info}${gastosHtml}${pagosHtml}</body></html>`);
+        ventana.document.close(); cerrar(); ventana.focus(); ventana.print();
+    });
+});
