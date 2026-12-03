@@ -31,7 +31,7 @@
   <article class="bg-white rounded-xl border border-slate-200 p-5">
    <div class="mb-4"><h2 class="heading text-lg font-bold">Configuración financiera</h2><p class="text-sm text-slate-500">Monto de la cuota mensual para períodos nuevos.</p></div>
    <form id="form-cuota" class="space-y-4">
-    <div><label for="cuota-mensual" class="block text-sm font-semibold mb-1">Cuota mensual (L)</label><input id="cuota-mensual" type="number" min="0.01" max="1000000" step="0.01" required class="w-full rounded-lg border-slate-300"><p class="text-xs text-slate-500 mt-1">El valor predeterminado actual es L 500.00.</p></div>
+    <div><label for="cuota-mensual" class="block text-sm font-semibold mb-1">Cuota mensual (L)</label><input id="cuota-mensual" type="number" min="0.01" max="1000000" step="0.01" required class="w-full rounded-lg border-slate-300"><p class="text-xs text-slate-500 mt-1">Este monto se utilizará al crear nuevas cuotas mensuales.</p></div>
     <label class="flex items-start gap-2 text-sm"><input id="aplicar-cuota-futuros" type="checkbox" class="mt-1 rounded border-slate-300"><span>Actualizar también los períodos futuros que todavía no tengan pagos registrados.</span></label>
     <p class="text-xs text-slate-500">Los períodos con pagos no se modifican. Los pagos y períodos históricos se conservan.</p>
     <button class="w-full rounded-lg bg-blue-700 text-white px-4 py-2.5 text-sm font-semibold hover:bg-blue-800">Guardar cuota mensual</button>
