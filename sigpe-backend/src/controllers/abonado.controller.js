@@ -146,8 +146,8 @@ export const removeAbonado = async (req, res) => {
   try {
     const { id } = req.params;
     const idRol = Number(req.usuario?.id_rol);
-    if (idRol !== 1) {
-      return res.status(403).json({ error: 'Solo el Administrador puede eliminar abonados. El Secretario puede registrarlos y modificarlos.' });
+    if (![1, 3].includes(idRol)) {
+      return res.status(403).json({ error: 'Solo el Administrador o el Secretario pueden eliminar abonados.' });
     }
     const filasAfectadas = await deleteAbonado(id);
 
