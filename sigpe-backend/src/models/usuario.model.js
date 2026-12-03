@@ -2,8 +2,10 @@ import { pool } from '../config/db.js';
 
 export const getAllUsuarios = async () => {
   const query = `
-    SELECT id_usuario, id_rol, nombre, apellido, username, estado, fecha_creacion
-    FROM usuarios
+    SELECT u.id_usuario, u.id_rol, r.nombre_rol, u.nombre, u.apellido, u.username, u.estado, u.fecha_creacion
+    FROM usuarios u
+    INNER JOIN roles r ON r.id_rol = u.id_rol
+    ORDER BY u.estado ASC, u.apellido ASC, u.nombre ASC
   `;
   const [rows] = await pool.execute(query);
   return rows;
