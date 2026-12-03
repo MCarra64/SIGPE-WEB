@@ -27,6 +27,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const tablaBody = document.getElementById('tabla-residentes-body');
     const searchInput = document.getElementById('search-input');
     const btnMostrarInactivos = document.getElementById('btn-mostrar-inactivos');
+    const filtroPagosAnio = document.getElementById('filtro-pagos-anio');
     let mostrarInactivos = false;
 
     const nombresMeses = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
@@ -301,7 +302,7 @@ document.addEventListener('DOMContentLoaded', () => {
             ].some(valor => String(valor || '').toLowerCase().includes(textoBusqueda));
 
             const esInactivo = String(res.estado_abonado || res.estado || '').toLowerCase() === 'inactivo';
-            const cumpleEstado = mostrarInactivos || !esInactivo;
+            const cumpleEstado = mostrarInactivos ? esInactivo : !esInactivo;
             return cumpleFiltro && cumpleBusqueda && cumplePeriodo && cumpleEstado;
         });
 
@@ -497,24 +498,37 @@ document.addEventListener('DOMContentLoaded', () => {
         // 2. Configurar botones
         const usuarioActual = JSON.parse(localStorage.getItem('usuario') || '{}');
         const btnEliminarAbonado = document.getElementById('btn-eliminar-abonado');
+        const estadoAbonado = String(res.estado_abonado || res.estado || 'Activo').toLowerCase();
+        const esAbonadoInactivo = estadoAbonado === 'inactivo';
         const puedeEliminarAbonado = Number(usuarioActual.id_rol) === 1 || (usuarioActual.permisos || []).includes('abonados.eliminar');
+        const puedeReactivarAbonado = Number(usuarioActual.id_rol) === 1 || (usuarioActual.permisos || []).includes('abonados.reactivar');
+        const estadoAbonadoTexto = document.getElementById('perfil-estado-abonado');
+        if (estadoAbonadoTexto) { estadoAbonadoTexto.textContent = `Estado: ${esAbonadoInactivo ? 'Inactivo' : 'Activo'}`; estadoAbonadoTexto.className = `text-xs font-semibold mt-1 ${esAbonadoInactivo ? 'text-error' : 'text-secondary'}`; }
         if (btnEliminarAbonado) {
-            btnEliminarAbonado.classList.toggle('hidden', !puedeEliminarAbonado);
+            const mostrarAccion = esAbonadoInactivo ? puedeReactivarAbonado : puedeEliminarAbonado;
+            btnEliminarAbonado.classList.toggle('hidden', !mostrarAccion);
+            document.getElementById('texto-accion-abonado').textContent = esAbonadoInactivo ? 'Reactivar' : 'Desactivar';
+            document.getElementById('icono-accion-abonado').textContent = esAbonadoInactivo ? 'person_add' : 'person_remove';
+            btnEliminarAbonado.className = `flex items-center gap-1.5 border ${esAbonadoInactivo ? 'border-secondary text-secondary hover:bg-secondary' : 'border-error text-error hover:bg-error'} px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold hover:text-white transition-colors whitespace-nowrap${mostrarAccion ? '' : ' hidden'}`;
             btnEliminarAbonado.onclick = async () => {
-                if (!puedeEliminarAbonado) return;
-                if (!confirm(`¿Deseas desactivar a ${res.nombre_completo} y su cuenta de servicio? El historial de pagos se conservará.`)) return;
-                try {
-                    const respuesta = await fetch(`http://localhost:4000/api/abonados/${res.id_abonado}`, {
-                        method: 'DELETE',
-                        headers: { 'Authorization': `Bearer ${token}` }
-                    });
-                    const resultado = await respuesta.json();
-                    if (!respuesta.ok) throw new Error(resultado.error || 'No se pudo eliminar el abonado');
-                    alert('Abonado desactivado correctamente. Su historial financiero se conservó.');
-                    window.location.reload();
-                } catch (error) {
-                    alert(error.message);
+                if (esAbonadoInactivo) {
+                    if (!puedeReactivarAbonado) return;
+                    const hoy = new Date();
+                    if (!confirm(`¿Reactivar a ${res.nombre_completo} desde ${hoy.getMonth()+1}/${hoy.getFullYear()}?`)) return;
+                    try {
+                        const respuesta = await fetch(`http://localhost:4000/api/abonados/${res.id_abonado}/reactivar`, { method:'POST', headers:{'Content-Type':'application/json','Authorization':`Bearer ${token}`}, body:JSON.stringify({mes_inicio:hoy.getMonth()+1,anio_inicio:hoy.getFullYear()}) });
+                        const resultado = await respuesta.json(); if (!respuesta.ok) throw new Error(resultado.error || 'No se pudo reactivar el abonado');
+                        alert('Abonado reactivado correctamente.'); window.location.reload();
+                    } catch(error) { alert(error.message); }
+                    return;
                 }
+                if (!puedeEliminarAbonado) return;
+                if (!confirm(`¿Desactivar a ${res.nombre_completo} y su cuenta de servicio? El historial de pagos se conservará.`)) return;
+                try {
+                    const respuesta = await fetch(`http://localhost:4000/api/abonados/${res.id_abonado}`, {method:'DELETE',headers:{'Authorization':`Bearer ${token}`}});
+                    const resultado = await respuesta.json(); if (!respuesta.ok) throw new Error(resultado.error || 'No se pudo desactivar el abonado');
+                    alert('Abonado desactivado correctamente. Su historial financiero se conservó.'); window.location.reload();
+                } catch(error) { alert(error.message); }
             };
         }
 
@@ -592,13 +606,23 @@ document.addEventListener('DOMContentLoaded', () => {
                 estadoTxt.classList.add('text-secondary');
             }
 
+            const hoy = new Date();
+            const anioActualPerfil = hoy.getFullYear();
+            const selectorAnioPerfil = document.getElementById('perfil-anio-filtro');
+            const aniosPerfil = [...new Set([...dataEstado.historial.map(h=>Number(h.anio)), ...dataPagos.map(p=>Number(p.anio || String(p.fecha_pago || '').slice(0,4)))].filter(Number.isInteger))].sort((a,b)=>b-a);
+            if (selectorAnioPerfil) {
+                selectorAnioPerfil.innerHTML = [anioActualPerfil, ...aniosPerfil.filter(a=>a!==anioActualPerfil)].map(a=>`<option value="${a}">${a}</option>`).join('');
+                if (!selectorAnioPerfil.dataset.listener) { selectorAnioPerfil.addEventListener('change',()=>window.abrirPerfil(idCuenta)); selectorAnioPerfil.dataset.listener='1'; }
+                selectorAnioPerfil.value = String(anioActualPerfil);
+            }
+            const anioFiltradoPerfil = Number(selectorAnioPerfil?.value || anioActualPerfil);
             tbodyPeriodos.innerHTML = '';
 
-            const hoy = new Date();
+            const hoy2 = new Date();
             const mesActual = hoy.getMonth() + 1;
             const anioActual = hoy.getFullYear();
 
-            dataEstado.historial.forEach(h => {
+            dataEstado.historial.filter(h => Number(h.anio) === anioFiltradoPerfil).forEach(h => {
                 const esperado = Number(h.monto_esperado);
                 const pagado = Number(h.monto_pagado);
 
@@ -639,10 +663,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
             window.datosPerfilAbonadoExportacion = { residente: res, estado: dataEstado, pagos: dataPagos };
             tbodyTransacciones.innerHTML = '';
-            if (dataPagos.length === 0) {
+            const pagosAnioPerfil = dataPagos.filter(p => Number(p.anio || String(p.fecha_pago || '').slice(0,4)) === anioFiltradoPerfil);
+            if (pagosAnioPerfil.length === 0) {
                 tbodyTransacciones.innerHTML = '<tr><td colspan="6" class="text-center py-4 text-on-surface-variant">No hay pagos registrados.</td></tr>';
             } else {
-                dataPagos.forEach(pago => {
+                pagosAnioPerfil.forEach(pago => {
                     const fecha = new Date(pago.fecha_pago);
                     const fechaFormateada = fecha.toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' });
 
@@ -754,7 +779,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const btnResidente = document.getElementById('btn-open-residente');
     const usuarioSesionResidentes = JSON.parse(localStorage.getItem('usuario') || '{}');
     const puedeRegistrarAbonados = Number(usuarioSesionResidentes.id_rol) === 1 || (usuarioSesionResidentes.permisos || []).includes('abonados.crear');
-    const puedeReactivarAbonados = Number(usuarioSesionResidentes.id_rol) === 1 || (usuarioSesionResidentes.permisos || []).includes('abonados.editar');
+    const puedeReactivarAbonados = Number(usuarioSesionResidentes.id_rol) === 1 || (usuarioSesionResidentes.permisos || []).includes('abonados.reactivar');
     if (btnResidente) btnResidente.classList.toggle('hidden', !(puedeRegistrarAbonados || puedeReactivarAbonados));
     const inputTelefono = document.getElementById('res-telefono');
     if (inputTelefono) {
@@ -956,6 +981,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
             todosLosPagosGlobales = await res.json();
             window.datosPagosExportacion = todosLosPagosGlobales;
+            if (filtroPagosAnio) {
+                const anios = [...new Set(todosLosPagosGlobales.map(p => Number(String(p.fecha_pago || '').slice(0, 4))).filter(Number.isInteger))].sort((a,b)=>b-a);
+                const actual = new Date().getFullYear();
+                filtroPagosAnio.innerHTML = [actual, ...anios.filter(a=>a!==actual)].map(a=>`<option value="${a}">${a}</option>`).join('');
+                filtroPagosAnio.value = String(actual);
+                fechaInicioInput.value = `${actual}-01-01`;
+                fechaFinInput.value = `${actual}-12-31`;
+            }
             aplicarFiltrosPagos();
         } catch (error) {
             console.error(error);
@@ -967,6 +1000,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const textoBusqueda = searchPagos.value.toLowerCase().trim();
         const fInicio = fechaInicioInput ? fechaInicioInput.value : '';
         const fFin = fechaFinInput ? fechaFinInput.value : '';
+        const anioPago = filtroPagosAnio?.value || '';
 
         pagosFiltrados = todosLosPagosGlobales.filter(pago => {
             // 1. Filtro por Texto
@@ -983,9 +1017,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if (fInicio && fechaPagoString < fInicio) cumpleFecha = false;
             if (fFin && fechaPagoString > fFin) cumpleFecha = false;
+            if (anioPago && fechaPagoString.slice(0,4) !== anioPago) cumpleFecha = false;
 
             const esInactivo = String(pago.estado_abonado || '').toLowerCase() === 'inactivo';
-            const cumpleEstado = mostrarInactivosPagos || !esInactivo;
+            const cumpleEstado = mostrarInactivosPagos ? esInactivo : !esInactivo;
             return cumpleTexto && cumpleFecha && cumpleEstado;
         });
 
@@ -1121,11 +1156,14 @@ document.addEventListener('DOMContentLoaded', () => {
     // Filtro de Fechas
     if (fechaInicioInput) fechaInicioInput.addEventListener('change', aplicarFiltrosPagos);
     if (fechaFinInput) fechaFinInput.addEventListener('change', aplicarFiltrosPagos);
+    filtroPagosAnio?.addEventListener('change', () => { const anio=filtroPagosAnio.value; fechaInicioInput.value=`${anio}-01-01`; fechaFinInput.value=`${anio}-12-31`; aplicarFiltrosPagos(); });
 
     if (btnLimpiarFechas) {
         btnLimpiarFechas.addEventListener('click', () => {
-            fechaInicioInput.value = '';
-            fechaFinInput.value = '';
+            const anio = new Date().getFullYear();
+            if (filtroPagosAnio) filtroPagosAnio.value = String(anio);
+            fechaInicioInput.value = `${anio}-01-01`;
+            fechaFinInput.value = `${anio}-12-31`;
             aplicarFiltrosPagos();
         });
     }
