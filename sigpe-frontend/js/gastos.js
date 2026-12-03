@@ -440,9 +440,11 @@ document.addEventListener('DOMContentLoaded', async () => {
             const total=datos.reduce((s,g)=>s+Number(g.monto||0),0);
             const ventana=window.open('', '_blank');
             if(!ventana) throw new Error('Permite las ventanas emergentes para imprimir el reporte.');
-            ventana.document.write('<!doctype html><html lang="es"><head><meta charset="utf-8"><title>SIGPE · Reporte de gastos</title><style>body{font-family:Arial,sans-serif;padding:24px;color:#1f2937}h1{color:#235347}p{font-size:12px;color:#4b5563}table{width:100%;border-collapse:collapse;font-size:11px}th,td{border:1px solid #d1d5db;padding:7px;text-align:left}th{background:#e8f0ed}@page{size:A4 landscape;margin:12mm}@media print{body{padding:0}}</style></head><body><h1>SIGPE · Reporte de gastos</h1><p>Sistema Integral de Gestión Puerto Escondido<br>Período: '+esc(desde)+' al '+esc(hasta)+' · Registros: '+datos.length+'</p>'+tabla+'<p><strong>Total de gastos: L '+total.toLocaleString("es-HN",{minimumFractionDigits:2,maximumFractionDigits:2})+'</strong></p><script>window.onload=()=>window.print();</script></body></html>');
+            ventana.document.write(`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>SIGPE · Reporte de gastos</title><style>body{font-family:Arial,sans-serif;color:#1f2937;padding:28px}h1{margin-bottom:4px;color:#235347}p{font-size:13px;color:#4b5563}table{width:100%;border-collapse:collapse;margin-top:10px;font-size:10px}th,td{padding:7px;border-bottom:1px solid #e5e7eb;text-align:left}th{background:#f1f5f9}@page{size:A4 landscape;margin:12mm}@media print{body{padding:0}}</style></head><body><h1>Reporte de gastos</h1><p>Sistema Integral de Gestión Puerto Escondido · Generado: ${new Date().toLocaleDateString('es-HN')}</p><p>Período: ${esc(desde)} — ${esc(hasta)} · Registros: ${datos.length}</p>${tabla}<p><strong>Total de gastos: L ${total.toLocaleString('es-HN',{minimumFractionDigits:2,maximumFractionDigits:2})}</strong></p></body></html>`);
             ventana.document.close();
             cerrarExportacionGastos();
+            ventana.focus();
+            ventana.print();
         } catch(error) { alert(error.message); }
     });;
 
