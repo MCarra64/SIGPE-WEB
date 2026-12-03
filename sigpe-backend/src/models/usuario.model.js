@@ -63,7 +63,7 @@ export const getUsuarioById = async (id) => {
 };
 
 export const getHistorialUsuario = async (id_usuario) => {
-  const [user] = await pool.execute('SELECT nombre, apellido, username, id_rol FROM usuarios WHERE id_usuario = ?', [id_usuario]);
+  const [user] = await pool.execute('SELECT nombre, apellido, username, id_rol, permisos_extra FROM usuarios WHERE id_usuario = ?', [id_usuario]);
   const [gastos] = await pool.execute(`
     SELECT g.id_gasto, g.id_usuario, g.titular, g.descripcion, g.monto, g.fecha,
            g.id_categoria_gasto, cg.nombre AS nombre_categoria
