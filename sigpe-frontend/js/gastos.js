@@ -642,32 +642,21 @@ window.verDetallesGasto = (id) => {
             document.getElementById('det-categoria').textContent = gasto.nombre_categoria;
             document.getElementById('det-cajero').textContent = gasto.nombre_cajero;
 
-            // 2. Verificar permisos (Admin o Creador)
-            const puedeModificar = puedePermiso('gastos.editar_todos') ||
-                (puedePermiso('gastos.editar_propios') && Number(gasto.id_usuario) === Number(usuarioLogueado.id_usuario));
-
+            const esPropietarioGasto = Number(gasto.id_usuario) === Number(usuarioLogueado.id_usuario);
+            const puedeModificar = puedePermiso('gastos.editar_todos') || (puedePermiso('gastos.editar_propios') && esPropietarioGasto);
+            const puedeEliminar = puedePermiso('gastos.eliminar_todos') || (puedePermiso('gastos.eliminar_propios') && esPropietarioGasto);
             const btnEditar = document.getElementById('btn-editar-detalle');
             const btnEliminar = document.getElementById('btn-eliminar-detalle');
-
-            if (puedeModificar) {
-                // Mostrar botones y asignarles la acción
-                btnEditar.classList.remove('hidden');
-                btnEliminar.classList.remove('hidden');
-
-                btnEditar.onclick = () => {
-                    toggleModalGasto('detalle-gasto-modal', false); // Cerrar detalles
-                    window.abrirEditarGasto(gasto.id_gasto); // Abrir modal de edición
-                };
-
-                btnEliminar.onclick = () => {
-                    toggleModalGasto('detalle-gasto-modal', false); // Cerrar detalles
-                    window.eliminarGasto(gasto.id_gasto); // Llamar a la función de eliminar
-                };
-            } else {
-                // Ocultar si no tiene permisos
-                btnEditar.classList.add('hidden');
-                btnEliminar.classList.add('hidden');
-            }
+            btnEditar.classList.toggle('hidden', !puedeModificar);
+            btnEliminar.classList.toggle('hidden', !puedeEliminar);
+            btnEditar.onclick = puedeModificar ? () => {
+                toggleModalGasto('detalle-gasto-modal', false);
+                window.abrirEditarGasto(gasto.id_gasto);
+            } : null;
+            btnEliminar.onclick = puedeEliminar ? () => {
+                toggleModalGasto('detalle-gasto-modal', false);
+                window.eliminarGasto(gasto.id_gasto);
+            } : null;
 
             // 3. Abrir el modal
             toggleModalGasto('detalle-gasto-modal', true);
