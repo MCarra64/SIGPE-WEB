@@ -757,8 +757,10 @@ window.abrirPerfilUsuario = (id_usuario) => {
         .catch(err => console.error(err));
 };
 document.addEventListener('DOMContentLoaded', () => {
+    const usuarioExportGastos = JSON.parse(localStorage.getItem('usuario') || '{}');
+    const puedeExportarPerfilUsuario = Number(usuarioExportGastos.id_rol) === 1 || (usuarioExportGastos.permisos || []).includes('reportes.exportar');
     const abrir = document.getElementById('btn-exportar-perfil-usuario');
-    abrir?.classList.toggle('hidden', !puedeExportarGastos);
+    abrir?.classList.toggle('hidden', !puedeExportarPerfilUsuario);
     const cerrar = () => toggleModalGasto('exportar-perfil-usuario-modal', false);
     abrir?.addEventListener('click', () => toggleModalGasto('exportar-perfil-usuario-modal', true));
     document.getElementById('cerrar-exportar-perfil-usuario')?.addEventListener('click', cerrar);
