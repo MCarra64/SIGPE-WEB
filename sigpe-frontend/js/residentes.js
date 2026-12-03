@@ -611,7 +611,8 @@ document.addEventListener('DOMContentLoaded', () => {
             const selectorAnioPerfil = document.getElementById('perfil-anio-filtro');
             const aniosPerfil = [...new Set(dataEstado.historial.map(h=>Number(h.anio)).filter(Number.isInteger))].sort((a,b)=>b-a);
             if (selectorAnioPerfil) {
-                const anioPrevio = selectorAnioPerfil.value;
+                const anioPrevio = selectorAnioPerfil.dataset.cuentaId === String(idCuenta) ? selectorAnioPerfil.value : String(anioActualPerfil);
+                selectorAnioPerfil.dataset.cuentaId = String(idCuenta);
                 selectorAnioPerfil.innerHTML = [anioActualPerfil, ...aniosPerfil.filter(a=>a!==anioActualPerfil)].map(a=>`<option value="${a}">${a}</option>`).join('');
                 if (!selectorAnioPerfil.dataset.listener) { selectorAnioPerfil.addEventListener('change',()=>window.abrirPerfil(idCuenta)); selectorAnioPerfil.dataset.listener='1'; }
                 selectorAnioPerfil.value = aniosPerfil.includes(Number(anioPrevio)) || Number(anioPrevio)===anioActualPerfil ? anioPrevio : String(anioActualPerfil);
