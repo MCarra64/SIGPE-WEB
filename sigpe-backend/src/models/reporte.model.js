@@ -381,7 +381,6 @@ export const getReporteCompleto = async () => {
     INNER JOIN usuarios u ON u.id_usuario = p.id_usuario
     INNER JOIN periodos pe ON pe.id_periodo = p.id_periodo
     ORDER BY p.fecha_pago DESC, p.id_pago DESC
-    LIMIT 1000
   `);
 
   const [gastosRecientes] = await pool.execute(`
@@ -392,7 +391,6 @@ export const getReporteCompleto = async () => {
     INNER JOIN categorias_gasto cg ON cg.id_categoria_gasto = g.id_categoria_gasto
     INNER JOIN usuarios u ON u.id_usuario = g.id_usuario
     ORDER BY g.fecha DESC, g.id_gasto DESC
-    LIMIT 1000
   `);
 
   const [presupuestoCategorias] = await pool.execute(`
