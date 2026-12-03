@@ -47,6 +47,16 @@ document.addEventListener('DOMContentLoaded', () => {
         if (Number(usuarioLogueado?.id_rol) !== 1) link.remove();
     });
 
+    const permisosBaseFrontend = {
+        1: [],
+        2: ['abonados.consultar','cuentas.consultar','pagos.consultar','pagos.registrar','pagos.editar_propios','pagos.eliminar_propios','gastos.consultar','gastos.registrar','gastos.editar_propios','gastos.eliminar_propios','presupuesto.consultar','reportes.consultar','reportes.exportar'],
+        3: ['abonados.consultar','abonados.crear','abonados.editar','abonados.eliminar','cuentas.consultar','cuentas.crear','cuentas.editar','reportes.consultar','presupuesto.consultar'],
+        4: ['abonados.consultar','cuentas.consultar','pagos.consultar','gastos.consultar','presupuesto.consultar','reportes.consultar','reportes.exportar']
+    };
+    if (usuarioLogueado && !Array.isArray(usuarioLogueado.permisos)) {
+        usuarioLogueado.permisos = permisosBaseFrontend[Number(usuarioLogueado.id_rol)] || [];
+        localStorage.setItem('usuario', JSON.stringify(usuarioLogueado));
+    }
     window.SIGPE_PERMISOS = Array.isArray(usuarioLogueado?.permisos) ? usuarioLogueado.permisos : [];
     window.tienePermisoLocal = (permiso) => Number(usuarioLogueado?.id_rol) === 1 || window.SIGPE_PERMISOS.includes(permiso);
 
