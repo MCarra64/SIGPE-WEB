@@ -5,6 +5,7 @@ import {
   deleteUsuario,
   getUsuarioById,
   updatePassword,
+  updateEstadoUsuario,
   getHistorialUsuario
 } from '../models/usuario.model.js';
 import bcrypt from 'bcryptjs';
@@ -87,6 +88,25 @@ export const removeUsuario = async (req, res) => {
   } catch (error) {
     console.error(error);
     res.status(500).json({ error: 'Error interno del servidor' });
+  }
+};
+
+export const cambiarEstadoUsuario = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const estado = req.body?.estado;
+    if (!['Activo', 'Inactivo'].includes(estado)) {
+      return res.status(400).json({ error: 'Estado de usuario no válido.' });
+    }
+    if (Number(req.usuario?.id_usuario) === Number(id) && estado === 'Inactivo') {
+      return res.status(400).json({ error: 'No puedes desactivar tu propia cuenta.' });
+    }
+    const filas = await updateEstadoUsuario(id, estado);
+    if (!filas) return res.status(404).json({ error: 'Usuario no encontrado.' });
+    res.json({ mensaje: estado === 'Activo' ? 'Usuario reactivado.' : 'Usuario desactivado.' });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'No se pudo actualizar el estado del usuario.' });
   }
 };
 
