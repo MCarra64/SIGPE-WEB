@@ -7,6 +7,7 @@ import {
   deletePago,
   getPagosByCuenta
 } from '../models/pago.model.js';
+import { usuarioTienePermiso } from '../middlewares/permisos.middleware.js';
 
 export const getPagos = async (req, res) => {
   try {
