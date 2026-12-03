@@ -11,7 +11,7 @@ export const PERMISOS_DISPONIBLES = [
 const PERMISOS_BASE = {
   1: [...PERMISOS_DISPONIBLES],
   2: ['abonados.consultar','cuentas.consultar','pagos.consultar','pagos.registrar','pagos.editar_propios','pagos.eliminar_propios','gastos.consultar','gastos.registrar','gastos.editar_propios','gastos.eliminar_propios','presupuesto.consultar','reportes.consultar','reportes.exportar'],
-  3: ['abonados.consultar','abonados.crear','abonados.editar','abonados.eliminar','cuentas.consultar','cuentas.crear','cuentas.editar','reportes.consultar','presupuesto.consultar'],
+  3: ['abonados.consultar','abonados.crear','abonados.editar','abonados.eliminar','cuentas.consultar','cuentas.crear','cuentas.editar','pagos.consultar','gastos.consultar','reportes.consultar','reportes.exportar','presupuesto.consultar'],
   4: ['abonados.consultar','cuentas.consultar','pagos.consultar','gastos.consultar','presupuesto.consultar','reportes.consultar','reportes.exportar']
 };
 
