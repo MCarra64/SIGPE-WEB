@@ -71,9 +71,15 @@ function renderizarReporte(){
  const pagos=(reporteData.pagos_recientes||[]).filter(p=>fechaEnRango(p.fecha_pago,desde,hasta)&&(!usuario||Number(p.id_usuario)===Number(usuario)));
  const gastos=(reporteData.gastos_recientes||[]).filter(g=>fechaEnRango(g.fecha,desde,hasta)&&(!usuario||Number(g.id_usuario)===Number(usuario))&&(!categorias.length||categorias.includes(Number(g.id_categoria_gasto))));
  const morosos=(reporteData.morosos||[]).filter(m=>money(m.deuda_total)>0);
- const residentes=(reporteData.abonados||[]).filter(a=>a.estado==='Activo'&&fechaEnRango(a.fecha_registro,desde,hasta));
+ const residentes=(reporteData.abonados||[]).filter(a=>a.estado==='Activo');
  const ingresos=pagos.reduce((s,p)=>s+money(p.monto_pagado),0),egresos=gastos.reduce((s,g)=>s+money(g.monto),0);
  const deudaTotal=morosos.reduce((s,m)=>s+money(m.deuda_total),0);
+ const anioReporte=Number((desde||hasta||new Date().toISOString().slice(0,10)).slice(0,4));
+ const presupuesto=(reporteData.presupuesto_categorias||[]).filter(x=>Number(x.anio)===anioReporte);
+ const totalPlanificado=presupuesto.reduce((s,x)=>s+money(x.planificado),0);
+ const totalEjecutado=presupuesto.reduce((s,x)=>s+money(x.gasto_real),0);
+ const saldoPresupuestario=totalPlanificado-totalEjecutado;
+ const porcentajeEjecucion=totalPlanificado>0?(totalEjecutado/totalPlanificado)*100:0;
  const totalActivos=tipo==='residentes'?residentes.length:(reporteData.resumen?.abonados_activos||0);
  let pagosVista=tipo==='residentes'?[]:pagos;
  let gastosVista=tipo==='residentes'?[]:gastos;
@@ -86,7 +92,7 @@ function renderizarReporte(){
  document.getElementById('reporte-periodo').textContent=desde||hasta?`Período de movimientos: ${desde||'inicio'} al ${hasta||'actualidad'}`:'Todos los registros disponibles';
  if(tipo==='pagos')setKpis([['Total recaudado',formatoLempiras(ingresos)],['Cantidad de pagos',pagos.length.toLocaleString('es-HN')],['Promedio por pago',formatoLempiras(pagos.length?ingresos/pagos.length:0)],['Cajeros con actividad',new Set(pagos.map(p=>p.id_usuario)).size]]);
  else if(tipo==='ingresos_egresos')setKpis([['Ingresos recibidos',formatoLempiras(ingresos)],['Egresos registrados',formatoLempiras(egresos)],['Balance del período',formatoLempiras(ingresos-egresos)],['Movimientos incluidos',(pagos.length+gastos.length).toLocaleString('es-HN')]]);
- else if(tipo==='presupuesto_caja'){const saldo=ingresos-egresos;setKpis([['Ingresos de caja',formatoLempiras(ingresos)],['Egresos de caja',formatoLempiras(egresos)],['Flujo neto del período',formatoLempiras(saldo)],['Movimientos de caja',(pagos.length+gastos.length).toLocaleString('es-HN')]]);}
+ else if(tipo==='presupuesto_caja'){setKpis([['Presupuesto anual',formatoLempiras(totalPlanificado)],['Gasto ejecutado',formatoLempiras(totalEjecutado)],['Ejecución presupuestaria',`${porcentajeEjecucion.toFixed(1)}%`],['Saldo presupuestario',formatoLempiras(saldoPresupuestario)]]);}
  else if(tipo==='residentes')setKpis([[desde||hasta?'Altas en el rango':'Abonados activos',totalActivos.toLocaleString('es-HN')],['Residentes con deuda',morosos.length.toLocaleString('es-HN')],['Deuda pendiente total',formatoLempiras(deudaTotal)],['Porcentaje con deuda',`${totalActivos?((morosos.length/totalActivos)*100).toFixed(1):'0.0'}%`]]);
  else if(tipo==='todos')setKpis([['Ingresos registrados',formatoLempiras(ingresos)],['Gastos registrados',formatoLempiras(egresos)],['Balance del período',formatoLempiras(ingresos-egresos)],['Movimientos incluidos',(pagos.length+gastos.length).toLocaleString('es-HN')]]);
  datosActuales={tipo,desde,hasta,pagos:pagosVista,pagosFiltrados:pagos,gastos:gastosVista,morosos:morososVista,residentes,ingresos,egresos,deudaTotal};
@@ -100,28 +106,43 @@ function renderizarReporte(){
  const mesesMap=new Map();pagosVista.forEach(p=>{const k=String(p.fecha_pago).slice(0,7);mesesMap.set(k,(mesesMap.get(k)||0)+money(p.monto_pagado));});
  const gastosMesMap=new Map();gastosVista.forEach(g=>{const k=String(g.fecha).slice(0,7);gastosMesMap.set(k,(gastosMesMap.get(k)||0)+money(g.monto));});
  const meses=[...new Set([...mesesMap.keys(),...gastosMesMap.keys()])].sort();
- let titulo1,titulo2,labels1=[],sets1=[],labels2=[],sets2=[],type2='doughnut';
+ let titulo1,titulo2,labels1=[],sets1=[],labels2=[],sets2=[],type1='bar',type2='doughnut';
+ const nombreMes=k=>{const [y,m]=k.split('-');return new Date(Number(y),Number(m)-1,1).toLocaleDateString('es-HN',{month:'short',year:'2-digit'});};
+ const categoriasGasto=new Map();gastosVista.forEach(g=>categoriasGasto.set(g.categoria,(categoriasGasto.get(g.categoria)||0)+money(g.monto)));
  if(tipo==='residentes'){
-  titulo1='Mayores saldos pendientes';titulo2='Residentes por períodos pendientes';
+  titulo1='Cuentas con mayor saldo pendiente';titulo2='Antigüedad de la morosidad';
   const top=[...morososVista].sort((a,b)=>money(b.deuda_total)-money(a.deuda_total)).slice(0,12);
   labels1=top.map(m=>m.nombre_abonado||m.numero_cuenta||'Sin nombre');
-  sets1=[{label:'Deuda pendiente (L)',data:top.map(m=>money(m.deuda_total)),backgroundColor:'#d97757',borderRadius:5}];
-  const grupos=new Map();morososVista.forEach(m=>{const n=Number(m.periodos_pendientes||0);const rango=n>=6?'6 o más':String(n);grupos.set(rango,(grupos.get(rango)||0)+1);});
-  labels2=[...grupos.keys()];sets2=[{label:'Residentes',data:[...grupos.values()],backgroundColor:['#005e9a','#0f9b8e','#e39b37','#7b61a8','#d45d79']}];type2='bar';
+  sets1=[{label:'Saldo pendiente (L)',data:top.map(m=>money(m.deuda_total)),backgroundColor:'#c65b4b',borderRadius:5}];
+  const grupos=new Map([['1 período',0],['2 períodos',0],['3 a 5 períodos',0],['6 o más períodos',0]]);
+  morososVista.forEach(m=>{const n=Number(m.periodos_pendientes||0);const rango=n>=6?'6 o más períodos':n>=3?'3 a 5 períodos':n===2?'2 períodos':'1 período';grupos.set(rango,(grupos.get(rango)||0)+1);});
+  labels2=[...grupos.keys()];sets2=[{label:'Cuentas',data:[...grupos.values()],backgroundColor:['#4b91b8','#5a9f86','#e3a64a','#c65b4b']}];type1='bar';type2='bar';
+ }else if(tipo==='ingresos_egresos'){
+  titulo1='Comparativo mensual de ingresos y egresos';titulo2='Composición de egresos por categoría';
+  labels1=meses.map(nombreMes);
+  sets1=[{label:'Ingresos recibidos',data:meses.map(m=>mesesMap.get(m)||0),backgroundColor:'#16856b',borderRadius:5},{label:'Gastos registrados',data:meses.map(m=>gastosMesMap.get(m)||0),backgroundColor:'#c65b4b',borderRadius:5}];
+  labels2=[...categoriasGasto.keys()];sets2=[{label:'Gasto (L)',data:[...categoriasGasto.values()],backgroundColor:['#286b9b','#16856b','#e3a64a','#8064a2','#c65b4b','#6b879b']}];type1='bar';type2='doughnut';
+ }else if(tipo==='presupuesto_caja'){
+  titulo1='Evolución del flujo neto de caja';titulo2='Presupuesto: ejecutado frente a disponible';
+  labels1=meses.map(nombreMes);let acumulado=0;
+  const netos=meses.map(m=>(mesesMap.get(m)||0)-(gastosMesMap.get(m)||0));
+  const acumulados=netos.map(v=>{acumulado+=v;return acumulado;});
+  sets1=[{label:'Flujo neto mensual (L)',data:netos,borderColor:'#16856b',backgroundColor:'rgba(22,133,107,.12)',tension:.3,fill:true},{label:'Flujo neto acumulado (L)',data:acumulados,borderColor:'#286b9b',backgroundColor:'transparent',tension:.3}];
+  labels2=['Ejecutado','Disponible'];sets2=[{label:'Presupuesto anual (L)',data:[Math.max(0,totalEjecutado),Math.max(0,saldoPresupuestario)],backgroundColor:['#c65b4b','#16856b']}];type1='line';type2='doughnut';
  }else{
-  titulo1=tipo==='presupuesto_caja'?'Flujo de caja mensual':'Ingresos y egresos por mes';
-  titulo2='Egresos por categoría';labels1=meses;
-  sets1=[{label:'Ingresos',data:meses.map(m=>mesesMap.get(m)||0),backgroundColor:'#0f9b8e',borderRadius:5},{label:'Egresos',data:meses.map(m=>gastosMesMap.get(m)||0),backgroundColor:'#d97757',borderRadius:5}];
-  const cats=new Map();gastosVista.forEach(g=>cats.set(g.categoria,(cats.get(g.categoria)||0)+money(g.monto)));
-  labels2=[...cats.keys()];sets2=[{label:'Monto gastado (L)',data:[...cats.values()],backgroundColor:['#005e9a','#0f9b8e','#e39b37','#7b61a8','#d45d79','#6b879b']}];
+  titulo1='Tendencia mensual del balance operativo';titulo2='Estado actual del padrón de residentes';
+  labels1=meses.map(nombreMes);
+  sets1=[{label:'Balance mensual (L)',data:meses.map(m=>(mesesMap.get(m)||0)-(gastosMesMap.get(m)||0)),borderColor:'#286b9b',backgroundColor:'rgba(40,107,155,.12)',tension:.3,fill:true}];
+  const activos=(reporteData.abonados||[]).filter(a=>a.estado==='Activo').length;
+  const inactivos=(reporteData.abonados||[]).filter(a=>a.estado!=='Activo').length;
+  labels2=['Activos','Inactivos'];sets2=[{label:'Residentes',data:[activos,inactivos],backgroundColor:['#16856b','#94a3b8']}];type1='line';type2='doughnut';
  }
  document.getElementById('titulo-grafico-1').textContent=titulo1;document.getElementById('titulo-grafico-2').textContent=titulo2;
  const graficoUno=document.getElementById('rep-grafico-1').parentElement;
  graficoUno.style.height=tipo==='residentes'?`${Math.max(340,labels1.length*42)}px`:'260px';
- crearGrafico('uno','rep-grafico-1','bar',labels1,sets1,tipo==='residentes'?{indexAxis:'y',scales:{x:{beginAtZero:true},y:{ticks:{autoSkip:false,font:{size:10}}}}}:{});
+ crearGrafico('uno','rep-grafico-1',type1,labels1,sets1,tipo==='residentes'?{indexAxis:'y',scales:{x:{beginAtZero:true},y:{ticks:{autoSkip:false,font:{size:10}}}}}:{});
  crearGrafico('dos','rep-grafico-2',type2,labels2,sets2,type2==='bar'&&tipo==='residentes'?{indexAxis:'y',scales:{x:{beginAtZero:true},y:{ticks:{autoSkip:false}}}}:{});
- const anio=Number((desde||hasta||new Date().toISOString().slice(0,10)).slice(0,4));
- const presupuesto=(reporteData.presupuesto_categorias||[]).filter(x=>Number(x.anio)===anio);
+ const anio=anioReporte;
  document.getElementById('rep-presupuesto-anio').textContent=`Año fiscal ${anio}`;
  document.getElementById('rep-presupuesto-nota').textContent=presupuesto.length?'La ejecución compara los gastos reales del año contra los montos asignados por categoría.':'No existe una planificación presupuestaria con categorías asignadas para este año fiscal.';
  if(['todos','presupuesto_caja'].includes(tipo)) crearGrafico('presupuesto','rep-presupuesto','bar',presupuesto.map(x=>x.categoria),[{label:'Planificado',data:presupuesto.map(x=>money(x.planificado)),backgroundColor:'#005e9a',borderRadius:5},{label:'Ejecutado',data:presupuesto.map(x=>money(x.gasto_real)),backgroundColor:'#d97757',borderRadius:5}]);
