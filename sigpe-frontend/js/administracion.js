@@ -5,8 +5,8 @@ let usuariosAdmin=[];
 const rolesAdmin={1:'Administrador',2:'Tesorero',3:'Secretario',4:'Auditor'};
 const gruposPermisosAdmin=[
  {titulo:'Abonados y cuentas',items:[['abonados.consultar','Consultar abonados'],['abonados.crear','Registrar abonados'],['abonados.editar','Editar abonados'],['abonados.eliminar','Desactivar abonados'],['cuentas.consultar','Consultar cuentas'],['cuentas.crear','Crear cuentas de servicio'],['cuentas.editar','Editar cuentas de servicio'],['cuentas.desactivar','Desactivar cuentas de servicio']]},
- {titulo:'Pagos',items:[['pagos.consultar','Consultar pagos'],['pagos.registrar','Registrar pagos'],['pagos.editar_todos','Editar pagos de cualquier usuario'],['pagos.eliminar_todos','Eliminar pagos de cualquier usuario']]},
- {titulo:'Gastos',items:[['gastos.consultar','Consultar gastos'],['gastos.registrar','Registrar gastos'],['gastos.editar_todos','Editar gastos de cualquier usuario'],['gastos.eliminar_todos','Eliminar gastos de cualquier usuario']]},
+ {titulo:'Pagos',items:[['pagos.consultar','Consultar pagos'],['pagos.registrar','Registrar pagos'],['pagos.editar_propios','Editar sus propios pagos'],['pagos.eliminar_propios','Eliminar sus propios pagos'],['pagos.editar_todos','Editar pagos de cualquier usuario'],['pagos.eliminar_todos','Eliminar pagos de cualquier usuario']]},
+ {titulo:'Gastos',items:[['gastos.consultar','Consultar gastos'],['gastos.registrar','Registrar gastos'],['gastos.editar_propios','Editar sus propios gastos'],['gastos.eliminar_propios','Eliminar sus propios gastos'],['gastos.editar_todos','Editar gastos de cualquier usuario'],['gastos.eliminar_todos','Eliminar gastos de cualquier usuario']]},
  {titulo:'Presupuesto y reportes',items:[['presupuesto.consultar','Consultar presupuesto'],['presupuesto.modificar','Modificar presupuesto'],['presupuesto.eliminar','Eliminar planificación anual'],['reportes.consultar','Consultar reportes'],['reportes.exportar','Exportar reportes']]}
 ];
 const extrasUsuarioAdmin=u=>{try{const v=Array.isArray(u)?u:JSON.parse(u||'[]');return Array.isArray(v)?v:[];}catch{return[];}};
@@ -32,7 +32,7 @@ async function cargarUsuariosAdmin(){
  el('usuarios-activos').textContent=usuariosAdmin.filter(u=>u.estado==='Activo').length;
  el('tabla-usuarios').innerHTML=usuariosAdmin.length?usuariosAdmin.map(u=>`<tr>
   <td class="p-3 font-semibold">${escAdmin(u.nombre)} ${escAdmin(u.apellido)}</td><td class="p-3 text-slate-600">@${escAdmin(u.username)}</td>
-  <td class="p-3">${escAdmin(u.nombre_rol||rolesAdmin[u.id_rol])}</td>
+  <td class="p-3">${escAdmin(u.nombre_rol||rolesAdmin[u.id_rol])}${extrasUsuarioAdmin(u.permisos_extra).length?` <span class="ml-1 text-xs text-blue-700">+${extrasUsuarioAdmin(u.permisos_extra).length} extra</span>`:''}</td>
   <td class="p-3"><span class="rounded-full px-2.5 py-1 text-xs font-semibold ${u.estado==='Activo'?'bg-emerald-50 text-emerald-700':'bg-slate-100 text-slate-500'}">${escAdmin(u.estado)}</span></td>
   <td class="p-3"><div class="flex justify-end gap-2 flex-wrap">
    <button data-action="edit" data-id="${u.id_usuario}" class="text-blue-700 hover:underline text-xs font-semibold">Editar</button>
