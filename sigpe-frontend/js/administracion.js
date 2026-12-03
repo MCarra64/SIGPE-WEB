@@ -2,6 +2,8 @@ const API_ADMIN='http://localhost:4000/api';
 const tokenAdmin=localStorage.getItem('token');
 const usuarioAdmin=JSON.parse(localStorage.getItem('usuario')||'null');
 let usuariosAdmin=[];
+let categoriasAdmin=[];
+const iconosCategoriasAdmin=['water_drop','plumbing','construction','build','electrical_services','lightbulb','cleaning_services','security','health_and_safety','local_shipping','engineering','handyman','grass','park','payments','receipt_long','account_balance','inventory_2','home_repair_service','router','wifi','bolt','delete','recycling','local_fire_department','format_paint','hardware','shopping_cart','category','more_horiz'];
 const rolesAdmin={1:'Administrador',2:'Tesorero',3:'Secretario',4:'Auditor'};
 const gruposPermisosAdmin=[
  {titulo:'Abonados y cuentas',items:[['abonados.consultar','Consultar abonados'],['abonados.crear','Registrar abonados'],['abonados.editar','Editar abonados'],['abonados.eliminar','Desactivar abonados'],['cuentas.consultar','Consultar cuentas'],['cuentas.crear','Crear cuentas de servicio'],['cuentas.editar','Editar cuentas de servicio'],['cuentas.desactivar','Desactivar cuentas de servicio']]},
@@ -42,6 +44,10 @@ async function cargarUsuariosAdmin(){
    <button data-action="state" data-id="${u.id_usuario}" class="text-xs font-semibold ${u.estado==='Activo'?'text-red-700':'text-emerald-700'}" ${Number(u.id_usuario)===Number(usuarioAdmin.id_usuario)?'disabled title="No puedes desactivar tu propia cuenta"':''}>${u.estado==='Activo'?'Desactivar':'Reactivar'}</button>
   </div></td></tr>`).join(''):'<tr><td colspan="5" class="p-5 text-center text-slate-500">No hay usuarios registrados.</td></tr>';
 }
+function alertaCategoriaAdmin(msg,error=false){const box=el('categorias-alerta');box.textContent=msg;box.className='mb-3 rounded-lg border px-3 py-2 text-sm '+(error?'border-red-200 bg-red-50 text-red-800':'border-emerald-200 bg-emerald-50 text-emerald-800');box.classList.remove('hidden');}
+function renderSelectorIconosCategoria(icono='category'){el('categoria-icono').value=icono;el('selector-iconos-categoria').innerHTML=iconosCategoriasAdmin.map(nombre=>'<button type="button" data-icono="'+nombre+'" title="'+nombre+'" class="h-10 rounded-lg border flex items-center justify-center '+(nombre===icono?'border-blue-600 bg-blue-50 text-blue-700':'border-slate-200 text-slate-600 hover:bg-slate-50')+'"><span class="material-symbols-outlined">'+nombre+'</span></button>').join('');}
+async function cargarCategoriasAdmin(){categoriasAdmin=await apiAdmin('/gastos/categorias');el('lista-categorias-admin').innerHTML=categoriasAdmin.length?categoriasAdmin.map(cat=>'<article class="flex items-center justify-between gap-3 rounded-lg border border-slate-200 p-3"><div class="flex items-center gap-3 min-w-0"><span class="material-symbols-outlined text-2xl text-blue-700">'+escAdmin(cat.icono||'category')+'</span><span class="font-medium text-sm truncate">'+escAdmin(cat.nombre)+'</span></div><div class="flex gap-3 shrink-0"><button data-categoria-accion="editar" data-id="'+cat.id_categoria_gasto+'" class="text-xs font-semibold text-blue-700">Editar</button><button data-categoria-accion="eliminar" data-id="'+cat.id_categoria_gasto+'" class="text-xs font-semibold text-red-700">Eliminar</button></div></article>').join(''):'<p class="text-sm text-slate-500">No hay categorías registradas.</p>';}
+function abrirCategoriaAdmin(cat=null){el('form-categoria').reset();el('categoria-id').value=cat?.id_categoria_gasto||'';el('categoria-nombre').value=cat?.nombre||'';el('categoria-modal-titulo').textContent=cat?'Editar categoría':'Nueva categoría';renderSelectorIconosCategoria(cat?.icono||'category');modalAdmin('categoria-modal',true);}
 async function cargarConfiguracionAdmin(){
  const config=await apiAdmin('/configuracion');
  el('cuota-mensual').value=Number(config.cuota_mensual||500).toFixed(2);
@@ -60,9 +66,13 @@ document.addEventListener('DOMContentLoaded',async()=>{
  if(Number(usuarioAdmin?.id_rol)!==1){location.href='dashboard.html';return;}
  renderPermisosExtraAdmin();
  el('usuario-rol').addEventListener('change',actualizarPermisosBaseAdmin);
- try{await Promise.all([cargarUsuariosAdmin(),cargarConfiguracionAdmin()]);}
+ try{await Promise.all([cargarUsuariosAdmin(),cargarConfiguracionAdmin(),cargarCategoriasAdmin()]);}
  catch(error){avisoAdmin(error.message,'error');}
  el('btn-nuevo-usuario').addEventListener('click',abrirNuevoUsuario);
+ el('btn-nueva-categoria').addEventListener('click',()=>abrirCategoriaAdmin());
+ el('selector-iconos-categoria').addEventListener('click',e=>{const btn=e.target.closest('[data-icono]');if(btn)renderSelectorIconosCategoria(btn.dataset.icono);});
+ el('lista-categorias-admin').addEventListener('click',async e=>{const btn=e.target.closest('[data-categoria-accion]');if(!btn)return;const cat=categoriasAdmin.find(x=>Number(x.id_categoria_gasto)===Number(btn.dataset.id));if(!cat)return;if(btn.dataset.categoriaAccion==='editar'){abrirCategoriaAdmin(cat);return;}if(!confirm('¿Eliminar la categoría «'+cat.nombre+'»?'))return;try{await apiAdmin('/gastos/categorias/'+cat.id_categoria_gasto,{method:'DELETE'});await cargarCategoriasAdmin();alertaCategoriaAdmin('Categoría eliminada.');}catch(error){alertaCategoriaAdmin(error.message,true);}});
+ el('form-categoria').addEventListener('submit',async e=>{e.preventDefault();const id=el('categoria-id').value;const body={nombre:el('categoria-nombre').value.trim(),icono:el('categoria-icono').value};try{await apiAdmin(id?'/gastos/categorias/'+id:'/gastos/categorias',{method:id?'PUT':'POST',body:JSON.stringify(body)});modalAdmin('categoria-modal',false);await cargarCategoriasAdmin();alertaCategoriaAdmin(id?'Categoría actualizada.':'Categoría creada.');}catch(error){alertaCategoriaAdmin(error.message,true);}});
  document.querySelectorAll('[data-close]').forEach(btn=>btn.addEventListener('click',()=>modalAdmin(btn.dataset.close,false)));
  el('tabla-usuarios').addEventListener('click',async e=>{
   const btn=e.target.closest('[data-action]');if(!btn)return;
