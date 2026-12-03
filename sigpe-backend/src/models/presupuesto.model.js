@@ -62,7 +62,7 @@ export const getPresupuestoById = async (id) => {
 
   const [detalles] = await pool.execute(`
     SELECT dp.id_detalle, dp.id_categoria_gasto, dp.monto_asignado,
-      c.nombre AS categoria,
+      c.nombre AS categoria, c.icono AS icono,
       (SELECT IFNULL(SUM(g.monto), 0) FROM gastos g
        WHERE g.id_categoria_gasto = c.id_categoria_gasto AND YEAR(g.fecha) = ?) AS gasto_real
     FROM detalle_presupuesto dp
