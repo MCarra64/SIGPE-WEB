@@ -10,7 +10,10 @@ const toggleModalPresupuesto = (modalId, show) => {
 document.addEventListener('DOMContentLoaded', async () => {
     const token = localStorage.getItem('token');
     const usuarioActual = JSON.parse(localStorage.getItem('usuario') || '{}');
-    const esAdministrador = Number(usuarioActual.id_rol) === 1;
+    const puedePermisoPresupuesto = permiso => Number(usuarioActual.id_rol) === 1 || (usuarioActual.permisos || []).includes(permiso);
+    const puedeModificarPresupuesto = puedePermisoPresupuesto('presupuesto.modificar');
+    const puedeEliminarPresupuesto = puedePermisoPresupuesto('presupuesto.eliminar');
+    const esAdministrador = puedeModificarPresupuesto;
     const selectAnio = document.getElementById('select-anio-presupuesto');
     const globalRecaudado = document.getElementById('global-recaudado');
     const globalGastado = document.getElementById('global-gastado');
@@ -37,7 +40,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
     const btnDeletePresupuesto = document.getElementById('btn-delete-presupuesto');
     const actualizarBotonEliminarPresupuesto = anio => {
-        const mostrar = esAdministrador && Boolean(presupuestoSeleccionadoId) && Number(anio) !== new Date().getFullYear();
+        const mostrar = puedeEliminarPresupuesto && Boolean(presupuestoSeleccionadoId) && Number(anio) !== new Date().getFullYear();
         if (btnDeletePresupuesto) {
             btnDeletePresupuesto.hidden = !mostrar;
             btnDeletePresupuesto.classList.toggle('flex', mostrar);
@@ -394,7 +397,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     if (btnDeletePresupuesto) {
         btnDeletePresupuesto.addEventListener('click', async () => {
-            if (!esAdministrador || !presupuestoSeleccionadoId) return;
+            if (!puedeEliminarPresupuesto || !presupuestoSeleccionadoId) return;
             const anio = Number(selectAnio.value);
             if (anio === new Date().getFullYear()) {
                 alert('El presupuesto del año en curso se genera automáticamente y no puede eliminarse.');
