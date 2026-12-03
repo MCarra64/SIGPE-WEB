@@ -13,6 +13,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || 'No se pudo cargar la actividad');
     actividades = Array.isArray(data.actividades) ? data.actividades : [];
+    const anios=[...new Set(actividades.map(item=>Number(String(item.fecha||'').slice(0,4))).filter(Number.isInteger))].sort((a,b)=>b-a);
+    const actual=new Date().getFullYear();
+    filtroAnio.innerHTML=[actual,...anios.filter(a=>a!==actual)].map(a=>`<option value="${a}">${a}</option>`).join('')+'<option value="personalizado">Período personalizado</option>';
+    filtroAnio.value=String(actual); document.getElementById('filtro-desde').value=`${actual}-01-01`; document.getElementById('filtro-hasta').value=`${actual}-12-31`;
     render();
   } catch (error) {
     lista.innerHTML = `<p class="py-6 text-center text-red-600">${escapeActividad(error.message)}</p>`;
@@ -23,9 +27,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     const tipo = document.getElementById('filtro-tipo').value;
     const desde = document.getElementById('filtro-desde').value;
     const hasta = document.getElementById('filtro-hasta').value;
+    const anio = filtroAnio.value;
     const filtradas = actividades.filter(item => {
       const fecha = String(item.fecha || '').slice(0,10);
-      return (tipo === 'todos' || item.tipo === tipo) && (!desde || fecha >= desde) && (!hasta || fecha <= hasta);
+      return (tipo === 'todos' || item.tipo === tipo) && (!desde || fecha >= desde) && (!hasta || fecha <= hasta) && (anio === 'personalizado' || fecha.slice(0,4) === anio);
     });
     resumen.textContent = `${filtradas.length} de ${actividades.length} movimientos mostrados`;
     if (!filtradas.length) {
@@ -48,11 +53,14 @@ document.addEventListener('DOMContentLoaded', async () => {
       </a>`;
     }).join('');
   }
-  ['filtro-tipo','filtro-desde','filtro-hasta'].forEach(id => document.getElementById(id).addEventListener('change', render));
+  document.getElementById('filtro-tipo').addEventListener('change',render);
+  ['filtro-desde','filtro-hasta'].forEach(id=>document.getElementById(id).addEventListener('change',()=>{filtroAnio.value='personalizado';render();}));
+  filtroAnio.addEventListener('change',()=>{if(filtroAnio.value!=='personalizado'){const a=filtroAnio.value;document.getElementById('filtro-desde').value=`${a}-01-01`;document.getElementById('filtro-hasta').value=`${a}-12-31`;}render();});
   document.getElementById('limpiar-filtros').addEventListener('click', () => {
     document.getElementById('filtro-tipo').value = 'todos';
-    document.getElementById('filtro-desde').value = '';
-    document.getElementById('filtro-hasta').value = '';
+    const actual=new Date().getFullYear(); filtroAnio.value=String(actual);
+    document.getElementById('filtro-desde').value = `${actual}-01-01`;
+    document.getElementById('filtro-hasta').value = `${actual}-12-31`;
     render();
   });
 });
