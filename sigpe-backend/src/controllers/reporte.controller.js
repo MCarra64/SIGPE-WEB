@@ -5,7 +5,8 @@ import {
   getDetallePagosHoy, 
   getReporteMorosos,
   getDashboardStats,
-  getReporteCompleto
+  getReporteCompleto,
+  getActividadCompleta
 } from '../models/reporte.model.js';
 
 export const getEstadoCuenta = async (req, res) => {
@@ -146,5 +147,16 @@ export const getReporteCompletoData = async (req, res) => {
   } catch (error) {
     console.error('Error al generar reporte completo:', error);
     res.status(500).json({ error: 'Error al generar el reporte completo' });
+  }
+};
+
+
+export const getActividadCompletaData = async (req, res) => {
+  try {
+    const data = await getActividadCompleta();
+    res.json({ actividades: data });
+  } catch (error) {
+    console.error('Error al cargar actividad completa:', error);
+    res.status(500).json({ error: 'Error al cargar la actividad reciente' });
   }
 };
