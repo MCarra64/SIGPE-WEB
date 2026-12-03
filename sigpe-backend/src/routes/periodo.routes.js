@@ -6,14 +6,14 @@ import {
   putPeriodo, 
   removePeriodo 
 } from '../controllers/periodo.controller.js';
-import { verificarToken } from '../middlewares/auth.middleware.js';
+import { verificarToken, soloAdministrador } from '../middlewares/auth.middleware.js';
 
 const router = Router();
 
 router.get('/', getPeriodos);
 router.get('/:id', getPeriodo);
-router.post('/', verificarToken, postPeriodo);
-router.put('/:id', verificarToken, putPeriodo);
-router.delete('/:id', verificarToken, removePeriodo);
+router.post('/', verificarToken, soloAdministrador, postPeriodo);
+router.put('/:id', verificarToken, soloAdministrador, putPeriodo);
+router.delete('/:id', verificarToken, soloAdministrador, removePeriodo);
 
 export default router;
