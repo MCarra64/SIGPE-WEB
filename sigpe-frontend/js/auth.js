@@ -43,6 +43,10 @@ document.addEventListener('DOMContentLoaded', () => {
     // ==========================================
     // A. CARGAR DATOS DEL USUARIO EN EL HEADER
     // ==========================================
+    document.querySelectorAll('[data-admin-only]').forEach(link => {
+        if (Number(usuarioLogueado?.id_rol) !== 1) link.remove();
+    });
+
     if (usuarioLogueado) {
         const nombresRoles = { 1: 'Administrador', 2: 'Tesorero', 3: 'Secretario', 4: 'Auditor' };
         const nombreRol = nombresRoles[Number(usuarioLogueado.id_rol)] || 'Usuario';
