@@ -370,31 +370,50 @@ export const getReporteCompleto = async () => {
   `);
 
   const [pagosRecientes] = await pool.execute(`
-    SELECT p.id_pago, p.fecha_pago, p.monto_pagado, p.numero_recibo,
-           cs.id_cuenta, cs.numero_cuenta,
+    SELECT p.id_pago, p.fecha_pago, p.monto_pagado, p.numero_recibo, p.id_usuario,
+           cs.id_cuenta, cs.numero_cuenta, a.id_abonado,
+           pe.mes, pe.anio,
            CONCAT(a.nombres, ' ', a.apellidos) AS nombre_abonado,
            CONCAT(u.nombre, ' ', u.apellido) AS nombre_cajero
     FROM pagos p
     INNER JOIN cuentas_servicio cs ON cs.id_cuenta = p.id_cuenta
     INNER JOIN abonados a ON a.id_abonado = cs.id_abonado
     INNER JOIN usuarios u ON u.id_usuario = p.id_usuario
+    INNER JOIN periodos pe ON pe.id_periodo = p.id_periodo
     ORDER BY p.fecha_pago DESC, p.id_pago DESC
-    LIMIT 20
+    LIMIT 1000
   `);
 
   const [gastosRecientes] = await pool.execute(`
     SELECT g.id_gasto, g.fecha, g.titular, g.descripcion, g.monto,
-           cg.nombre AS categoria,
+           g.id_categoria_gasto, g.id_usuario, cg.nombre AS categoria,
            CONCAT(u.nombre, ' ', u.apellido) AS registrado_por
     FROM gastos g
     INNER JOIN categorias_gasto cg ON cg.id_categoria_gasto = g.id_categoria_gasto
     INNER JOIN usuarios u ON u.id_usuario = g.id_usuario
     ORDER BY g.fecha DESC, g.id_gasto DESC
-    LIMIT 20
+    LIMIT 1000
+  `);
+
+  const [abonados] = await pool.execute(`
+    SELECT a.id_abonado, a.nombres, a.apellidos, a.telefono, a.direccion, a.estado,
+           a.fecha_registro, cs.id_cuenta, cs.numero_cuenta
+    FROM abonados a
+    LEFT JOIN cuentas_servicio cs ON cs.id_abonado = a.id_abonado
+    ORDER BY a.apellidos ASC, a.nombres ASC
+  `);
+
+  const [usuarios] = await pool.execute(`
+    SELECT id_usuario, nombre, apellido, username
+    FROM usuarios
+    WHERE estado = 'Activo'
+    ORDER BY apellido ASC, nombre ASC
   `);
 
   return {
     resumen: resumen[0],
+    abonados,
+    usuarios,
     flujo_mensual: flujoMensual,
     gastos_por_categoria: gastosPorCategoria,
     morosos,
