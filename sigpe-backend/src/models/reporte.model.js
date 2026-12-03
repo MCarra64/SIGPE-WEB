@@ -253,6 +253,59 @@ export const getDashboardStats = async () => {
   }
 };
 
+
+export const getActividadCompleta = async () => {
+  const [rows] = await pool.execute(`
+    SELECT *
+    FROM (
+      SELECT
+        p.id_pago AS id_actividad,
+        'pago' AS tipo,
+        p.fecha_pago AS fecha,
+        p.monto_pagado AS monto,
+        CONCAT('Pago recibido · ', cs.numero_cuenta) AS titulo,
+        CONCAT(a.nombres, ' ', a.apellidos, ' · Recibo ', COALESCE(p.numero_recibo, 'Sin número')) AS detalle,
+        cs.id_cuenta,
+        NULL AS id_gasto
+      FROM pagos p
+      INNER JOIN cuentas_servicio cs ON cs.id_cuenta = p.id_cuenta
+      INNER JOIN abonados a ON a.id_abonado = cs.id_abonado
+
+      UNION ALL
+
+      SELECT
+        g.id_gasto AS id_actividad,
+        'gasto' AS tipo,
+        g.fecha AS fecha,
+        g.monto AS monto,
+        CONCAT('Gasto registrado · ', cg.nombre) AS titulo,
+        COALESCE(NULLIF(g.titular, ''), g.descripcion) AS detalle,
+        NULL AS id_cuenta,
+        g.id_gasto
+      FROM gastos g
+      INNER JOIN categorias_gasto cg ON cg.id_categoria_gasto = g.id_categoria_gasto
+
+      UNION ALL
+
+      SELECT
+        a.id_abonado AS id_actividad,
+        'abonado' AS tipo,
+        a.fecha_registro AS fecha,
+        0 AS monto,
+        'Nuevo abonado registrado' AS titulo,
+        CONCAT(a.nombres, ' ', a.apellidos, ' · ', COALESCE(a.direccion, 'Sin dirección')) AS detalle,
+        cs.id_cuenta,
+        NULL AS id_gasto
+      FROM abonados a
+      LEFT JOIN cuentas_servicio cs ON cs.id_abonado = a.id_abonado
+      WHERE a.estado = 'Activo'
+    ) actividad
+    ORDER BY fecha DESC, id_actividad DESC
+    LIMIT 200
+  `);
+  return rows;
+};
+
 export const getReporteCompleto = async () => {
   const [resumen] = await pool.execute(`
     SELECT
