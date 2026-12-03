@@ -588,7 +588,7 @@
                                                 <span class="material-symbols-outlined text-[18px]"
                                                         data-icon="add_card">add_card</span>
                                                 Registrar Gasto
-                                        </a>
+                                        </button>
                                 </div>
                         </div>
                         <!-- Summary Cards (Bento style, responsive grid) -->
@@ -729,6 +729,29 @@
                                 </div>
                         </section>
                 </main>
+        </div>
+        <!-- Modal para registrar gasto desde el dashboard -->
+        <div id="dashboard-gasto-modal" class="fixed inset-0 bg-on-surface/50 backdrop-blur-sm z-[100] hidden items-center justify-center p-4">
+                <div class="bg-surface-container-lowest rounded-xl shadow-2xl w-full max-w-lg border border-outline-variant overflow-hidden">
+                        <div class="flex justify-between items-center p-5 border-b border-outline-variant/50 bg-surface-container-low">
+                                <div><h3 class="font-headline-sm text-lg font-bold text-on-surface">Registrar gasto</h3><p class="text-xs text-on-surface-variant mt-1">Registra un egreso de la Junta de Agua.</p></div>
+                                <button id="close-dashboard-gasto" type="button" class="text-on-surface-variant hover:text-error p-1 rounded-full"><span class="material-symbols-outlined">close</span></button>
+                        </div>
+                        <form id="dashboard-gasto-form" class="p-5 space-y-4">
+                                <div id="dashboard-gasto-error" class="hidden rounded-lg bg-error-container/50 text-error p-3 text-sm"></div>
+                                <div><label for="dashboard-gasto-categoria" class="block text-sm font-medium mb-1">Categoría</label><select id="dashboard-gasto-categoria" required class="w-full rounded-lg border-outline-variant bg-surface"></select></div>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                        <div><label for="dashboard-gasto-fecha" class="block text-sm font-medium mb-1">Fecha</label><input id="dashboard-gasto-fecha" type="date" required class="w-full rounded-lg border-outline-variant bg-surface"></div>
+                                        <div><label for="dashboard-gasto-monto" class="block text-sm font-medium mb-1">Monto (L)</label><input id="dashboard-gasto-monto" type="number" min="0.01" step="0.01" required class="w-full rounded-lg border-outline-variant bg-surface" placeholder="0.00"></div>
+                                </div>
+                                <div><label for="dashboard-gasto-titular" class="block text-sm font-medium mb-1">Concepto</label><input id="dashboard-gasto-titular" type="text" maxlength="150" required class="w-full rounded-lg border-outline-variant bg-surface" placeholder="Ej. Compra de materiales"></div>
+                                <div><label for="dashboard-gasto-descripcion" class="block text-sm font-medium mb-1">Descripción</label><textarea id="dashboard-gasto-descripcion" rows="3" class="w-full rounded-lg border-outline-variant bg-surface" placeholder="Detalles adicionales del gasto"></textarea></div>
+                                <div class="flex justify-end gap-2 pt-2">
+                                        <button id="cancel-dashboard-gasto" type="button" class="px-4 py-2 rounded-lg border border-outline-variant text-on-surface-variant hover:bg-surface-container-high text-sm font-semibold">Cancelar</button>
+                                        <button type="submit" class="px-4 py-2 rounded-lg bg-primary text-white hover:bg-primary-container text-sm font-semibold">Guardar gasto</button>
+                                </div>
+                        </form>
+                </div>
         </div>
         <!-- Vanilla JavaScript for Interactive Mobile Navigation Drawer -->
         <script>
