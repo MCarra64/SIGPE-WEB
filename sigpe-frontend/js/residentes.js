@@ -1179,8 +1179,10 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!incluirInfo && !incluirPeriodos && !incluirPagos) return alert('Selecciona al menos una sección.');
         const residente = datos.residente;
         const historial = (datos.estado.historial || []).filter(p => {
-            const fecha = `${p.anio}-${String(p.mes).padStart(2,'0')}-01`;
-            return (!desde || fecha >= desde) && (!hasta || fecha <= hasta);
+            const periodo = `${p.anio}-${String(p.mes).padStart(2,'0')}`;
+            const desdeMes = desde ? desde.slice(0,7) : '';
+            const hastaMes = hasta ? hasta.slice(0,7) : '';
+            return (!desdeMes || periodo >= desdeMes) && (!hastaMes || periodo <= hastaMes);
         });
         const pagos = (datos.pagos || []).filter(p => {
             const fecha = String(p.fecha_pago || '').slice(0,10);
