@@ -1,3 +1,32 @@
+// Sustituye los alert nativos por un diálogo visual coherente con SIGPE.
+(() => {
+    const alertaNativo = window.alert.bind(window);
+    window.alert = (mensaje) => {
+        if (!document.body) { alertaNativo(mensaje); return; }
+        document.getElementById('sigpe-alerta-modal')?.remove();
+        const modal = document.createElement('div');
+        modal.id = 'sigpe-alerta-modal';
+        modal.className = 'fixed inset-0 z-[9999] flex items-center justify-center bg-slate-950/50 backdrop-blur-sm p-4';
+        modal.innerHTML = `
+            <div role="alertdialog" aria-modal="true" aria-labelledby="sigpe-alerta-titulo" class="w-full max-w-md rounded-xl border border-slate-200 bg-white shadow-2xl overflow-hidden">
+                <div class="flex items-center gap-3 border-b border-slate-100 bg-slate-50 px-5 py-4">
+                    <span class="material-symbols-outlined text-primary">info</span>
+                    <h2 id="sigpe-alerta-titulo" class="font-semibold text-slate-800">Aviso del sistema</h2>
+                </div>
+                <div id="sigpe-alerta-mensaje" class="px-5 py-5 text-sm leading-relaxed text-slate-600"></div>
+                <div class="flex justify-end border-t border-slate-100 bg-slate-50 px-5 py-3">
+                    <button type="button" id="sigpe-alerta-cerrar" class="rounded-lg bg-primary px-5 py-2 text-sm font-semibold text-white transition hover:opacity-90">Aceptar</button>
+                </div>
+            </div>`;
+        modal.querySelector('#sigpe-alerta-mensaje').textContent = String(mensaje ?? '');
+        document.body.appendChild(modal);
+        const cerrar = () => modal.remove();
+        modal.querySelector('#sigpe-alerta-cerrar').addEventListener('click', cerrar);
+        modal.addEventListener('click', e => { if (e.target === modal) cerrar(); });
+        modal.querySelector('#sigpe-alerta-cerrar').focus();
+    };
+})();
+
 // js/auth.js
 
 // 1. PROTECCIÓN DE RUTA Y VARIABLES GLOBALES
