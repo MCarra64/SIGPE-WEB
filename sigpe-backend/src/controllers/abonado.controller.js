@@ -4,7 +4,9 @@ import {
   createAbonado, 
   updateAbonado, 
   deleteAbonado,
-  getResidentesConEstado
+  getResidentesConEstado,
+  getAbonadosInactivos,
+  reactivarAbonado
 } from '../models/abonado.model.js';
 import { createCuenta } from '../models/cuentaServicio.model.js';
 import { pool } from '../config/db.js';
@@ -163,5 +165,33 @@ export const getTablaResidentes = async (req, res) => {
   } catch (error) {
     console.error(error);
     res.status(500).json({ error: 'Error interno del servidor' });
+  }
+};
+export const getInactivos = async (req, res) => {
+  try {
+    const inactivos = await getAbonadosInactivos();
+    res.json(inactivos);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'No se pudieron cargar los abonados inactivos.' });
+  }
+};
+
+export const postReactivarAbonado = async (req, res) => {
+  try {
+    if (!(await usuarioTienePermiso(req, 'abonados.editar'))) return res.status(403).json({ error: 'No tienes permiso para reactivar abonados.' });
+    const id = Number(req.params.id);
+    const mes = Number(req.body.mes_inicio);
+    const anio = Number(req.body.anio_inicio);
+    const actual = new Date();
+    if (!Number.isInteger(mes) || mes < 1 || mes > 12 || !Number.isInteger(anio) || anio < 2000 || anio > actual.getFullYear() + 1) {
+      return res.status(400).json({ error: 'Selecciona un mes y año de inicio válidos.' });
+    }
+    const reactivado = await reactivarAbonado(id, mes, anio);
+    if (!reactivado) return res.status(404).json({ error: 'No se encontró un abonado inactivo con ese identificador.' });
+    res.json({ mensaje: 'Abonado reactivado correctamente.', fecha_inicio: anio + '-' + String(mes).padStart(2, '0') + '-01' });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'No se pudo reactivar el abonado.' });
   }
 };
