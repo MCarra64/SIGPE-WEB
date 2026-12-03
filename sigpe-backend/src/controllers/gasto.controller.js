@@ -136,8 +136,9 @@ export const actualizarCategoriaGasto = async (req, res) => {
 export const eliminarCategoriaGasto = async (req, res) => {
   try {
     const id = Number(req.params.id);
-    const [usos] = await pool.execute('SELECT COUNT(*) AS total FROM gastos WHERE id_categoria_gasto = ?', [id]);
-    if (Number(usos[0]?.total) > 0) return res.status(409).json({ error: 'No se puede eliminar: existen gastos registrados con esta categoría. Puedes editar su nombre o icono.' });
+    const [usosGastos] = await pool.execute('SELECT COUNT(*) AS total FROM gastos WHERE id_categoria_gasto = ?', [id]);
+    const [usosPresupuesto] = await pool.execute('SELECT COUNT(*) AS total FROM detalle_presupuesto WHERE id_categoria_gasto = ?', [id]);
+    if (Number(usosGastos[0]?.total) > 0 || Number(usosPresupuesto[0]?.total) > 0) return res.status(409).json({ error: 'No se puede eliminar: la categoría está utilizada en gastos o presupuestos. Puedes editar su nombre o icono.' });
     const [result] = await pool.execute('DELETE FROM categorias_gasto WHERE id_categoria_gasto = ?', [id]);
     if (!result.affectedRows) return res.status(404).json({ error: 'Categoría no encontrada.' });
     res.json({ mensaje: 'Categoría eliminada correctamente.' });
