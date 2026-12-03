@@ -1408,23 +1408,23 @@ window.abrirPerfilUsuario = (id_usuario) => {
             renderizarRegistrosUsuario();
 
             [tGastos, tPagos].forEach(tabla => {
-                tabla.querySelectorAll('[data-user-delete]').forEach(boton => {
-                    boton.addEventListener('click', async () => {
-                        const tipo = boton.dataset.userDelete;
-                        const id = boton.dataset.id;
-                        if (!confirm(`¿Eliminar este ${tipo}? Esta acción no se puede deshacer.`)) return;
-                        try {
-                            const respuesta = await fetch(`http://localhost:4000/api/${tipo === 'pago' ? 'pagos' : 'gastos'}/${id}`, {
-                                method: 'DELETE',
-                                headers: { 'Authorization': `Bearer ${token}` }
-                            });
-                            const resultado = await respuesta.json();
-                            if (!respuesta.ok) throw new Error(resultado.error || 'No se pudo eliminar el registro');
-                            window.abrirPerfilUsuario(id_usuario);
-                        } catch (error) {
-                            alert(error.message);
-                        }
-                    });
+                tabla.addEventListener('click', async event => {
+                    const boton = event.target.closest('[data-user-delete]');
+                    if (!boton || !tabla.contains(boton)) return;
+                    const tipo = boton.dataset.userDelete;
+                    const id = boton.dataset.id;
+                    if (!confirm('¿Eliminar este '+tipo+'? Esta acción no se puede deshacer.')) return;
+                    try {
+                        const respuesta = await fetch('http://localhost:4000/api/'+(tipo==='pago'?'pagos':'gastos')+'/'+id, {
+                            method: 'DELETE',
+                            headers: { 'Authorization': 'Bearer '+token }
+                        });
+                        const resultado = await respuesta.json();
+                        if (!respuesta.ok) throw new Error(resultado.error || 'No se pudo eliminar el registro');
+                        window.abrirPerfilUsuario(id_usuario);
+                    } catch (error) {
+                        alert(error.message);
+                    }
                 });
             });
         })
