@@ -296,7 +296,7 @@
                                 <span>Cerrar Sesión</span>
                         </a>
                         <div class="px-4 pt-3 flex items-center justify-between text-xs text-on-surface-variant">
-                                <span>SIGPE v2.4</span><span class="text-secondary font-medium">En línea</span>
+                                <span>SIGPE · Puerto Escondido</span><span class="text-secondary font-medium">En línea</span>
                         </div>
                 </div>
         </aside>
@@ -317,8 +317,7 @@
                                         <div class="leading-none">
                                                 <span
                                                         class="font-headline-md font-bold text-primary text-base leading-tight block">SIGPE</span>
-                                                <span class="text-[11px] text-on-surface-variant leading-tight block">Junta
-                                                        de Agua</span>
+                                                <span class="text-[11px] text-on-surface-variant leading-tight block">Sistema Integral de Gestión Puerto Escondido</span>
                                         </div>
                                 </div>
                         </div>
@@ -577,7 +576,7 @@
                                 <div class="flex flex-wrap sm:flex-nowrap gap-2 sm:gap-3 w-full sm:w-auto">
                                         <!-- Botón Registrar Pago -->
                                         <button id="btn-open-pago"
-                                                class="flex-1 sm:flex-none justify-center bg-primary text-on-primary h-11 px-4 py-2.5 rounded-lg font-label-md hover:bg-primary/90 transition-colors shadow-sm flex items-center gap-2 text-sm">
+                                                class="flex-1 sm:flex-none justify-center h-11 px-4 py-2.5 rounded-lg border border-primary text-primary font-label-md hover:bg-primary hover:text-white transition-colors flex items-center gap-2 text-sm">
                                                 <span class="material-symbols-outlined text-[18px]"
                                                         data-icon="add">add</span>
                                                 Registrar Pago
@@ -611,7 +610,7 @@
                                         <div class="mt-4 flex items-center gap-1 text-secondary text-sm">
                                                 <span class="material-symbols-outlined text-[16px]"
                                                         data-icon="trending_up">trending_up</span>
-                                                <span class="font-medium">+8% este mes</span>
+                                                <span class="font-medium">Total registrado en caja hoy</span>
                                         </div>
                                 </div>
                                 <!-- Card 2 -->
@@ -664,7 +663,7 @@
                                                 class="font-headline-md text-xl md:text-headline-md text-on-surface">
                                                 L 0.00</h3>
                                         <div class="mt-4 flex items-center gap-1 text-on-surface-variant text-sm">
-                                                <span class="">...</span>
+                                                <span class="">Total de egresos registrados este mes</span>
                                         </div>
                                 </div>
                         </div>
@@ -711,12 +710,24 @@
                                         <div class="flex-1 overflow-y-auto space-y-4 pr-1" id="lista-actividades">
                                                 <!-- Aqui van las actividades recientes de forma dinamica -->
                                         </div>
-                                        <a href="residentes.html"
+                                        <a href="actividad.html"
                                                 class="w-full block text-center mt-4 py-2 border border-outline-variant rounded-lg text-primary font-label-md hover:bg-surface-container-high transition-colors">
-                                                Ver todo el historial
+                                                Ver toda la actividad
                                         </a>
                                 </div>
                         </div>
+                        <section class="bg-surface-container-lowest rounded-xl p-5 md:p-6 card-shadow">
+                                <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                                        <div>
+                                                <h3 class="font-headline-sm text-lg text-on-surface">Abonados con mayor deuda</h3>
+                                                <p class="text-sm text-on-surface-variant mt-1">Cuentas con los saldos pendientes más altos.</p>
+                                        </div>
+                                        <a href="residentes.html" class="text-primary text-sm font-semibold hover:underline">Ver directorio</a>
+                                </div>
+                                <div id="lista-mayores-deudores" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-3">
+                                        <p class="text-sm text-on-surface-variant">Cargando información...</p>
+                                </div>
+                        </section>
                 </main>
         </div>
         <!-- Vanilla JavaScript for Interactive Mobile Navigation Drawer -->
