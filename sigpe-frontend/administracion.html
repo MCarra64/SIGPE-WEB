@@ -426,6 +426,11 @@
    </form>
   </article>
  </section>
+ <section class="bg-white rounded-xl border border-slate-200 p-5 mb-6">
+  <div class="flex flex-wrap items-center justify-between gap-3 mb-4"><div><h2 class="heading text-lg font-bold">Categorías de gastos</h2><p class="text-sm text-slate-500">Administra los conceptos disponibles al registrar gastos.</p></div><button id="btn-nueva-categoria" class="rounded-lg bg-blue-700 text-white px-4 py-2 text-sm font-semibold">Nueva categoría</button></div>
+  <div id="categorias-alerta" class="hidden mb-3 rounded-lg border px-3 py-2 text-sm"></div>
+  <div id="lista-categorias-admin" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"><p class="text-sm text-slate-500">Cargando categorías…</p></div>
+ </section>
  <section class="bg-white rounded-xl border border-slate-200 p-5">
   <div class="mb-4"><h2 class="heading text-lg font-bold">Perfiles de acceso</h2><p class="text-sm text-slate-500">Cada usuario hereda los permisos de su rol base. El administrador puede conceder accesos adicionales individualmente.</p></div>
   <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
@@ -436,6 +441,16 @@
   </div>
  </section>
 </main>
+</div>
+<div id="categoria-modal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-slate-950/50 backdrop-blur-sm p-4">
+ <div class="bg-white rounded-xl shadow-2xl w-full max-w-md p-5">
+  <div class="flex items-center justify-between mb-4"><h2 id="categoria-modal-titulo" class="heading text-lg font-bold">Nueva categoría</h2><button type="button" data-close="categoria-modal" class="text-slate-500"><span class="material-symbols-outlined">close</span></button></div>
+  <form id="form-categoria" class="space-y-4"><input id="categoria-id" type="hidden">
+   <label class="block text-sm font-medium">Nombre<input id="categoria-nombre" required maxlength="80" class="mt-1 w-full rounded-lg border-slate-300"></label>
+   <div><p class="text-sm font-medium mb-2">Icono</p><div id="selector-iconos-categoria" class="grid grid-cols-6 gap-2"></div><input id="categoria-icono" type="hidden" value="category"></div>
+   <div class="flex justify-end gap-2"><button type="button" data-close="categoria-modal" class="px-4 py-2 rounded-lg border text-sm">Cancelar</button><button class="px-4 py-2 rounded-lg bg-blue-700 text-white text-sm font-semibold">Guardar categoría</button></div>
+  </form>
+ </div>
 </div>
 <div id="usuario-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/50 backdrop-blur-sm p-4">
  <div class="bg-white rounded-xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
