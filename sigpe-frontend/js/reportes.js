@@ -77,7 +77,7 @@ function renderizarReporte(){
  const anioSeleccionado=document.getElementById('filtro-anio').value;
  const aniosPresupuesto=(reporteData.presupuesto_categorias||[]).map(x=>Number(x.anio)).filter(Number.isFinite).sort((a,b)=>b-a);
  const anioReporte=anioSeleccionado!=='todos'&&anioSeleccionado!=='personalizado'?Number(anioSeleccionado):(desde||hasta?Number((desde||hasta).slice(0,4)):(aniosPresupuesto[0]||new Date().getFullYear()));
- const presupuesto=(reporteData.presupuesto_categorias||[]).filter(x=>Number(x.anio)===anioReporte);
+ const presupuesto=(reporteData.presupuesto_categorias||[]).filter(x=>Number(x.anio)===anioReporte&&(!categorias.length||categorias.includes(Number(x.id_categoria_gasto))));
  const totalPlanificado=presupuesto.reduce((s,x)=>s+money(x.planificado),0);
  const totalEjecutado=presupuesto.reduce((s,x)=>s+money(x.gasto_real),0);
  const saldoPresupuestario=totalPlanificado-totalEjecutado;
@@ -104,7 +104,7 @@ function renderizarReporte(){
  document.getElementById('rep-gastos').innerHTML=gastosVista.length?gastosVista.map(g=>`<tr><td class="p-3 whitespace-nowrap">${fechaReporte(g.fecha)}</td><td class="p-3">${escaparReporte(g.titular||'—')}</td><td class="p-3">${escaparReporte(g.descripcion||'—')}</td><td class="p-3">${escaparReporte(g.categoria)}</td><td class="p-3">${escaparReporte(g.registrado_por)}</td><td class="p-3 text-right font-semibold text-red-700">${formatoLempiras(g.monto)}</td></tr>`).join(''):'<tr><td colspan="6" class="p-4 text-center text-slate-500">No hay gastos para los filtros seleccionados.</td></tr>';
  const deudaCuenta=new Map((reporteData.morosos||[]).map(m=>[Number(m.id_cuenta),m]));
  const pagosCuenta=new Map();pagos.forEach(p=>pagosCuenta.set(Number(p.id_cuenta),(pagosCuenta.get(Number(p.id_cuenta))||0)+money(p.monto_pagado)));
- document.getElementById('rep-directorio').innerHTML=residentes.length?residentes.map(a=>{const mora=deudaCuenta.get(Number(a.id_cuenta))||{};return `<tr><td class="p-3 font-medium">${escaparReporte(a.nombres)} ${escaparReporte(a.apellidos)}</td><td class="p-3">${escaparReporte(a.numero_cuenta||'—')}</td><td class="p-3">${escaparReporte(a.direccion||'—')}</td><td class="p-3">${escaparReporte(a.telefono||'—')}</td><td class="p-3 text-right">${formatoLempiras(pagosCuenta.get(Number(a.id_cuenta))||0)}</td><td class="p-3 text-right">${Number(mora.periodos_pendientes||0)}</td><td class="p-3 text-right font-semibold ${money(mora.deuda_total)>0?'text-red-700':'text-emerald-700'}">${formatoLempiras(mora.deuda_total||0)}</td></tr>`;}).join(''):'<tr><td colspan="7" class="p-4 text-center text-slate-500">No hay residentes activos para el rango seleccionado.</td></tr>';
+ document.getElementById('rep-directorio').innerHTML=residentes.length?residentes.map(a=>{const mora=deudaCuenta.get(Number(a.id_cuenta))||{};return `<tr><td class="p-3 font-medium">${escaparReporte(a.nombres)} ${escaparReporte(a.apellidos)}</td><td class="p-3">${escaparReporte(a.numero_cuenta||'—')}</td><td class="p-3">${escaparReporte(a.direccion||'—')}</td><td class="p-3">${escaparReporte(a.telefono||'—')}</td><td class="p-3 text-right">${formatoLempiras(pagosCuenta.get(Number(a.id_cuenta))||0)}</td><td class="p-3 text-right">${Number(mora.periodos_pendientes||0)}</td><td class="p-3 text-right font-semibold ${money(mora.deuda_total)>0?'text-red-700':'text-emerald-700'}">${formatoLempiras(mora.deuda_total||0)}</td></tr>`;}).join(''):'<tr><td colspan="7" class="p-4 text-center text-slate-500">No hay residentes activos registrados.</td></tr>';
  const mesesMap=new Map();pagosVista.forEach(p=>{const k=String(p.fecha_pago).slice(0,7);mesesMap.set(k,(mesesMap.get(k)||0)+money(p.monto_pagado));});
  const gastosMesMap=new Map();gastosVista.forEach(g=>{const k=String(g.fecha).slice(0,7);gastosMesMap.set(k,(gastosMesMap.get(k)||0)+money(g.monto));});
  const meses=[...new Set([...mesesMap.keys(),...gastosMesMap.keys()])].sort();
@@ -173,7 +173,7 @@ function exportarExcel(){
  }
  if(incluir('seccion-presupuesto')){
   const anio=Number((d.desde||d.hasta||new Date().toISOString().slice(0,10)).slice(0,4));
-  const presupuesto=(reporteData.presupuesto_categorias||[]).filter(x=>Number(x.anio)===anio);
+  const presupuesto=(reporteData.presupuesto_categorias||[]).filter(x=>Number(x.anio)===anio&&(!categoriasSeleccionadasReporte.length||categoriasSeleccionadasReporte.includes(Number(x.id_categoria_gasto))));
   if(presupuesto.length)XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(presupuesto.map(x=>({'Año':anio,'Categoría':x.categoria,'Planificado (L)':Number(x.planificado||0),'Ejecutado (L)':Number(x.gasto_real||0),'Diferencia (L)':Number(x.planificado||0)-Number(x.gasto_real||0)}))),'Presupuesto');
  }
  if(incluir('seccion-graficos')){
