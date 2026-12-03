@@ -1,134 +1,127 @@
-const formatoLempiras = valor => `L ${Number(valor || 0).toLocaleString('es-HN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-const escaparReporte = valor => String(valor ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const formatoLempiras = valor => `L ${Number(valor || 0).toLocaleString('es-HN',{minimumFractionDigits:2,maximumFractionDigits:2})}`;
+const escaparReporte = valor => String(valor ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fechaReporte = valor => valor ? new Date(`${String(valor).slice(0,10)}T12:00:00`).toLocaleDateString('es-HN') : '—';
-let reporteData = null;
-let graficoFlujo = null;
-let graficoCategorias = null;
-let graficoPresupuesto = null;
-
-document.addEventListener('DOMContentLoaded', async () => {
-  const estado = document.getElementById('reporte-estado');
-  const token = localStorage.getItem('token');
-  if (!token) { estado.textContent = 'Tu sesión no está activa. Inicia sesión para consultar el reporte.'; return; }
-  try {
-    const response = await fetch('http://localhost:4000/api/reportes/completo', { headers: { Authorization: `Bearer ${token}` } });
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.error || 'No se pudo cargar el reporte');
-    reporteData = data;
-    cargarOpciones();
-    const anioPreseleccionado = new URLSearchParams(window.location.search).get('anio');
-    if (anioPreseleccionado && /^\\d{4}$/.test(anioPreseleccionado)) {
-      document.getElementById('filtro-desde').value = `${anioPreseleccionado}-01-01`;
-      document.getElementById('filtro-hasta').value = `${anioPreseleccionado}-12-31`;
-    }
-    renderizarReporte();
-    estado.textContent = 'Información cargada. Ajusta los filtros para personalizar el informe.';
-  } catch (error) {
-    console.error('Error en reporte general:', error);
-    estado.textContent = error.message || 'Ocurrió un error al cargar el reporte.';
-    estado.classList.add('text-red-600');
-  }
-
-  ['filtro-tipo','filtro-desde','filtro-hasta','filtro-categoria','filtro-usuario','filtro-residentes'].forEach(id => {
-    document.getElementById(id).addEventListener('change', renderizarReporte);
-  });
-  document.querySelectorAll('.seccion-check').forEach(check => check.addEventListener('change', () => {
-    const section = document.getElementById(check.dataset.section);
-    section.classList.toggle('hidden-print', !check.checked);
-  }));
-  document.getElementById('btn-limpiar-filtros').addEventListener('click', () => {
-    ['filtro-desde','filtro-hasta','filtro-categoria','filtro-usuario'].forEach(id => document.getElementById(id).value = '');
-    document.getElementById('filtro-tipo').value = 'todos';
-    Array.from(document.getElementById('filtro-residentes').options).forEach(o => o.selected = false);
-    document.querySelectorAll('.seccion-check').forEach(c => { c.checked = true; document.getElementById(c.dataset.section).classList.remove('hidden-print'); });
-    renderizarReporte();
-  });
-  document.getElementById('btn-generar-pdf').addEventListener('click', () => window.print());
-  document.getElementById('reporte-fecha').textContent = `Generado: ${new Date().toLocaleString('es-HN')}`;
+const seccionesPorTipo = {
+ todos:[['seccion-resumen','Resumen general'],['seccion-graficos','Gráficos de gestión'],['seccion-presupuesto','Ejecución presupuestaria'],['seccion-pagos','Detalle de pagos'],['seccion-gastos','Detalle de gastos'],['seccion-residentes','Directorio completo de deudores']],
+ pagos:[['seccion-resumen','Resumen de recaudación'],['seccion-graficos','Gráficos de pagos'],['seccion-pagos','Detalle de pagos']],
+ gastos:[['seccion-resumen','Resumen de gastos'],['seccion-graficos','Gráficos de gastos'],['seccion-gastos','Detalle de gastos']],
+ residentes:[['seccion-resumen','Resumen de residentes y morosidad'],['seccion-graficos','Gráficos de morosidad'],['seccion-residentes','Directorio completo de deudores']]
+};
+let reporteData=null, charts={uno:null,dos:null,presupuesto:null}, datosActuales={};
+const money=value=>Number(value||0);
+const fechaEnRango=(value,desde,hasta)=>{const f=String(value||'').slice(0,10);return (!desde||f>=desde)&&(!hasta||f<=hasta)};
+const crearGrafico=(key,canvas,type,labels,datasets,extra={})=>{
+ if(charts[key]) charts[key].destroy();
+ charts[key]=new Chart(document.getElementById(canvas),{type,data:{labels,datasets},options:{responsive:true,maintainAspectRatio:false,animation:false,plugins:{legend:{position:'bottom'}},scales:type==='doughnut'?{}:{y:{beginAtZero:true},x:{ticks:{autoSkip:true,maxRotation:0}}},...extra}});
+};
+document.addEventListener('DOMContentLoaded',async()=>{
+ const estado=document.getElementById('reporte-estado'),token=localStorage.getItem('token');
+ if(!token){estado.textContent='Tu sesión no está activa. Inicia sesión para consultar el reporte.';return;}
+ try{
+  const response=await fetch('http://localhost:4000/api/reportes/completo',{headers:{Authorization:`Bearer ${token}`}});
+  const data=await response.json();if(!response.ok)throw new Error(data.error||'No se pudo cargar el reporte');
+  reporteData=data;cargarOpciones();
+  const anio=new URLSearchParams(location.search).get('anio');
+  if(anio&&/^\d{4}$/.test(anio)){document.getElementById('filtro-desde').value=`${anio}-01-01`;document.getElementById('filtro-hasta').value=`${anio}-12-31`;}
+  document.getElementById('filtro-tipo').addEventListener('change',()=>{renderizarOpcionesSecciones();renderizarReporte();});
+  ['filtro-desde','filtro-hasta','filtro-categoria','filtro-usuario'].forEach(id=>document.getElementById(id).addEventListener('change',renderizarReporte));
+  document.getElementById('btn-limpiar-filtros').addEventListener('click',()=>{['filtro-desde','filtro-hasta','filtro-categoria','filtro-usuario'].forEach(id=>document.getElementById(id).value='');document.getElementById('filtro-tipo').value='todos';renderizarOpcionesSecciones();renderizarReporte();});
+  document.getElementById('btn-generar-pdf').addEventListener('click',()=>{window.print();});
+  document.getElementById('btn-generar-excel').addEventListener('click',exportarExcel);
+  window.addEventListener('beforeprint',()=>Object.values(charts).forEach(c=>c?.resize()));
+  document.getElementById('reporte-fecha').textContent=`Generado: ${new Date().toLocaleString('es-HN')}`;
+  renderizarOpcionesSecciones();renderizarReporte();estado.textContent='Información cargada. Ajusta los filtros y selecciona las secciones que deseas conservar.';
+ }catch(error){console.error(error);estado.textContent=error.message||'Ocurrió un error al cargar el reporte.';estado.classList.add('text-red-600');}
 });
-
-function cargarOpciones() {
-  const categorias = [...new Map((reporteData.gastos_recientes || []).map(g => [g.id_categoria_gasto, {id:g.id_categoria_gasto,nombre:g.categoria}])).values()];
-  document.getElementById('filtro-categoria').innerHTML = '<option value="">Todas las categorías</option>' + categorias.map(c => `<option value="${c.id}">${escaparReporte(c.nombre)}</option>`).join('');
-  document.getElementById('filtro-usuario').innerHTML = '<option value="">Todos los usuarios</option>' + (reporteData.usuarios || []).map(u => `<option value="${u.id_usuario}">${escaparReporte(u.nombre)} ${escaparReporte(u.apellido)}</option>`).join('');
-  document.getElementById('filtro-residentes').innerHTML = (reporteData.abonados || []).filter(a => a.id_cuenta).map(a => `<option value="${a.id_cuenta}">${escaparReporte(a.apellidos)} ${escaparReporte(a.nombres)} · ${escaparReporte(a.numero_cuenta)}</option>`).join('');
+function cargarOpciones(){
+ const categorias=[...new Map((reporteData.gastos_recientes||[]).map(g=>[g.id_categoria_gasto,{id:g.id_categoria_gasto,nombre:g.categoria}])).values()];
+ document.getElementById('filtro-categoria').innerHTML='<option value="">Todas las categorías</option>'+categorias.map(c=>`<option value="${c.id}">${escaparReporte(c.nombre)}</option>`).join('');
+ document.getElementById('filtro-usuario').innerHTML='<option value="">Todos los usuarios</option>'+(reporteData.usuarios||[]).map(u=>`<option value="${u.id_usuario}">${escaparReporte(u.nombre)} ${escaparReporte(u.apellido)}</option>`).join('');
 }
-
-function renderizarReporte() {
-  if (!reporteData) return;
-  const tipo = document.getElementById('filtro-tipo').value;
-  const desde = document.getElementById('filtro-desde').value;
-  const hasta = document.getElementById('filtro-hasta').value;
-  const categoria = document.getElementById('filtro-categoria').value;
-  const usuario = document.getElementById('filtro-usuario').value;
-  const cuentas = Array.from(document.getElementById('filtro-residentes').selectedOptions).map(o => Number(o.value));
-  const fechaValida = f => (!desde || String(f || '').slice(0,10) >= desde) && (!hasta || String(f || '').slice(0,10) <= hasta);
-  let pagos = (reporteData.pagos_recientes || []).filter(p => fechaValida(p.fecha_pago));
-  let gastos = (reporteData.gastos_recientes || []).filter(g => fechaValida(g.fecha));
-  let residentes = (reporteData.abonados || []).filter(a => cuentas.length
-    ? cuentas.includes(Number(a.id_cuenta))
-    : fechaValida(a.fecha_registro));
-  if (tipo === 'pagos') { gastos = []; if (!cuentas.length) residentes = []; }
-  if (tipo === 'gastos') { pagos = []; if (!cuentas.length) residentes = []; }
-  if (tipo === 'residentes') gastos = [];
-  if (cuentas.length) {
-    pagos = pagos.filter(p => cuentas.includes(Number(p.id_cuenta)));
-    residentes = residentes.filter(a => cuentas.includes(Number(a.id_cuenta)));
-    gastos = [];
-  }
-  if (usuario) {
-    pagos = pagos.filter(p => Number(p.id_usuario) === Number(usuario));
-    gastos = gastos.filter(g => Number(g.id_usuario) === Number(usuario));
-  }
-  if (categoria) gastos = gastos.filter(g => Number(g.id_categoria_gasto) === Number(categoria));
-  const totalPagos = pagos.reduce((s,p)=>s+Number(p.monto_pagado||0),0);
-  const totalGastos = gastos.reduce((s,g)=>s+Number(g.monto||0),0);
-  const totalMovimientos = pagos.length + gastos.length + residentes.length;
-  document.getElementById('rep-recaudado').textContent = formatoLempiras(totalPagos);
-  document.getElementById('rep-gastado').textContent = formatoLempiras(totalGastos);
-  document.getElementById('rep-saldo').textContent = formatoLempiras(totalPagos-totalGastos);
-  document.getElementById('rep-movimientos').textContent = totalMovimientos.toLocaleString('es-HN');
-  document.getElementById('reporte-periodo').textContent = desde || hasta ? `Período: ${desde || 'inicio'} al ${hasta || 'actualidad'}` : 'Todos los registros disponibles';
-
-  document.getElementById('rep-pagos-total').textContent = `${pagos.length} pagos · ${formatoLempiras(totalPagos)}`;
-  document.getElementById('rep-pagos').innerHTML = pagos.length ? pagos.map(p=>`<tr><td class="p-3 whitespace-nowrap">${fechaReporte(p.fecha_pago)}</td><td class="p-3">${escaparReporte(p.nombre_abonado)}</td><td class="p-3">${p.mes}/${p.anio}</td><td class="p-3">${escaparReporte(p.numero_recibo||'—')}</td><td class="p-3">${escaparReporte(p.nombre_cajero)}</td><td class="p-3 text-right font-semibold text-emerald-700">${formatoLempiras(p.monto_pagado)}</td></tr>`).join('') : '<tr><td colspan="6" class="p-4 text-center text-slate-500">No hay pagos para los filtros seleccionados.</td></tr>';
-  document.getElementById('rep-gastos-total').textContent = `${gastos.length} gastos · ${formatoLempiras(totalGastos)}`;
-  document.getElementById('rep-gastos').innerHTML = gastos.length ? gastos.map(g=>`<tr><td class="p-3 whitespace-nowrap">${fechaReporte(g.fecha)}</td><td class="p-3">${escaparReporte(g.titular||'—')}</td><td class="p-3">${escaparReporte(g.descripcion||'—')}</td><td class="p-3">${escaparReporte(g.categoria)}</td><td class="p-3">${escaparReporte(g.registrado_por)}</td><td class="p-3 text-right font-semibold text-red-700">${formatoLempiras(g.monto)}</td></tr>`).join('') : '<tr><td colspan="6" class="p-4 text-center text-slate-500">No hay gastos para los filtros seleccionados.</td></tr>';
-
-  const deudaPorCuenta = new Map((reporteData.morosos||[]).map(m=>[Number(m.id_cuenta),Number(m.deuda_total||0)]));
-  const pagosPorCuenta = new Map();
-  pagos.forEach(p=>pagosPorCuenta.set(Number(p.id_cuenta),(pagosPorCuenta.get(Number(p.id_cuenta))||0)+Number(p.monto_pagado||0)));
-  const filasResidentes = residentes.filter(a=>!cuentas.length || cuentas.includes(Number(a.id_cuenta)));
-  document.getElementById('rep-residentes').innerHTML = filasResidentes.length ? filasResidentes.map(a=>`<tr><td class="p-3 font-medium">${escaparReporte(a.nombres)} ${escaparReporte(a.apellidos)}</td><td class="p-3">${escaparReporte(a.numero_cuenta||'—')}</td><td class="p-3">${escaparReporte(a.direccion||'—')}</td><td class="p-3">${escaparReporte(a.telefono||'—')}</td><td class="p-3 text-right">${formatoLempiras(pagosPorCuenta.get(Number(a.id_cuenta))||0)}</td><td class="p-3 text-right font-semibold text-red-700">${formatoLempiras(deudaPorCuenta.get(Number(a.id_cuenta))||0)}</td></tr>`).join('') : '<tr><td colspan="6" class="p-4 text-center text-slate-500">No hay residentes para los filtros seleccionados.</td></tr>';
-
-  const mensual = new Map();
-  pagos.forEach(p=>{const k=String(p.fecha_pago).slice(0,7);const v=mensual.get(k)||{ingresos:0,egresos:0};v.ingresos+=Number(p.monto_pagado||0);mensual.set(k,v);});
-  gastos.forEach(g=>{const k=String(g.fecha).slice(0,7);const v=mensual.get(k)||{ingresos:0,egresos:0};v.egresos+=Number(g.monto||0);mensual.set(k,v);});
-  const meses=[...mensual.keys()].sort();
-  if(graficoFlujo) graficoFlujo.destroy();
-  graficoFlujo=new Chart(document.getElementById('rep-flujo'),{type:'bar',data:{labels:meses,datasets:[{label:'Ingresos',data:meses.map(k=>mensual.get(k).ingresos),backgroundColor:'#005e9a',borderRadius:5},{label:'Egresos',data:meses.map(k=>mensual.get(k).egresos),backgroundColor:'#0f9b8e',borderRadius:5}]},options:{responsive:true,maintainAspectRatio:false,scales:{y:{beginAtZero:true}}}});
-  const porCategoria=new Map();
-  gastos.forEach(g=>porCategoria.set(g.categoria,(porCategoria.get(g.categoria)||0)+Number(g.monto||0)));
-  if(graficoCategorias) graficoCategorias.destroy();
-  graficoCategorias=new Chart(document.getElementById('rep-categorias'),{type:'doughnut',data:{labels:[...porCategoria.keys()],datasets:[{data:[...porCategoria.values()],backgroundColor:['#005e9a','#0f9b8e','#e39b37','#7b61a8','#d45d79','#6b879b']}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom'}}}});
-
-  const anioPresupuesto = Number((desde || hasta || new Date().toISOString().slice(0,10)).slice(0,4));
-  const datosPresupuesto = (reporteData.presupuesto_categorias || []).filter(x => Number(x.anio) === anioPresupuesto);
-  document.getElementById('rep-presupuesto-anio').textContent = `Año fiscal ${anioPresupuesto}`;
-  document.getElementById('rep-presupuesto-nota').textContent = datosPresupuesto.length
-    ? 'Los montos ejecutados corresponden a los gastos registrados en cada categoría durante el año fiscal.'
-    : 'No existe una planificación presupuestaria con categorías asignadas para este año fiscal.';
-  if(graficoPresupuesto) graficoPresupuesto.destroy();
-  graficoPresupuesto = new Chart(document.getElementById('rep-presupuesto'), {
-    type: 'bar',
-    data: {
-      labels: datosPresupuesto.map(x => x.categoria),
-      datasets: [
-        { label: 'Planificado', data: datosPresupuesto.map(x => Number(x.planificado || 0)), backgroundColor: '#005e9a', borderRadius: 5 },
-        { label: 'Ejecutado', data: datosPresupuesto.map(x => Number(x.gasto_real || 0)), backgroundColor: '#d97757', borderRadius: 5 }
-      ]
-    },
-    options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } }, plugins: { legend: { position: 'bottom' } } }
-  });
+function renderizarOpcionesSecciones(){
+ const tipo=document.getElementById('filtro-tipo').value;
+ document.getElementById('opciones-secciones').innerHTML=seccionesPorTipo[tipo].map(([id,label],i)=>`<label class="inline-flex items-center gap-2"><input type="checkbox" class="seccion-check rounded" data-section="${id}" checked> ${label}</label>`).join('');
+ document.querySelectorAll('.seccion-check').forEach(chk=>chk.addEventListener('change',()=>document.getElementById(chk.dataset.section).classList.toggle('hidden-print',!chk.checked)));
 }
-const formatoLempurasSeguro = valor => formatoLempiras(valor);
+function setKpis(items){
+ items.forEach((item,i)=>{document.getElementById(`label-kpi-${i+1}`).textContent=item[0];document.getElementById(`rep-kpi-${i+1}`).textContent=item[1];});
+}
+function renderizarReporte(){
+ if(!reporteData)return;
+ const tipo=document.getElementById('filtro-tipo').value,desde=document.getElementById('filtro-desde').value,hasta=document.getElementById('filtro-hasta').value;
+ const categoria=document.getElementById('filtro-categoria').value,usuario=document.getElementById('filtro-usuario').value;
+ const pagos=(reporteData.pagos_recientes||[]).filter(p=>fechaEnRango(p.fecha_pago,desde,hasta)&&(!usuario||Number(p.id_usuario)===Number(usuario)));
+ const gastos=(reporteData.gastos_recientes||[]).filter(g=>fechaEnRango(g.fecha,desde,hasta)&&(!usuario||Number(g.id_usuario)===Number(usuario))&&(!categoria||Number(g.id_categoria_gasto)===Number(categoria)));
+ const morosos=(reporteData.morosos||[]).filter(m=>money(m.deuda_total)>0);
+ const residentes=(reporteData.abonados||[]).filter(a=>a.estado==='Activo'&&fechaEnRango(a.fecha_registro,desde,hasta));
+ const ingresos=pagos.reduce((s,p)=>s+money(p.monto_pagado),0),egresos=gastos.reduce((s,g)=>s+money(g.monto),0);
+ const deudaTotal=morosos.reduce((s,m)=>s+money(m.deuda_total),0);
+ const totalActivos=tipo==='residentes'?residentes.length:(reporteData.resumen?.abonados_activos||0);
+ let pagosVista=tipo==='gastos'||tipo==='residentes'?[]:pagos;
+ let gastosVista=tipo==='pagos'||tipo==='residentes'?[]:gastos;
+ let morososVista=tipo==='pagos'||tipo==='gastos'?[]:morosos;
+ const secciones=seccionesPorTipo[tipo].map(x=>x[0]);
+ ['seccion-resumen','seccion-graficos','seccion-presupuesto','seccion-pagos','seccion-gastos','seccion-residentes'].forEach(id=>document.getElementById(id).classList.toggle('hidden-print',!secciones.includes(id)));
+ document.getElementById('filtro-categoria-wrap').classList.toggle('hidden',!['todos','gastos'].includes(tipo));
+ document.getElementById('filtro-usuario-wrap').classList.toggle('hidden',!['todos','pagos','gastos'].includes(tipo));
+ document.getElementById('seccion-presupuesto').classList.toggle('hidden-print',tipo!=='todos');
+ document.getElementById('reporte-periodo').textContent=desde||hasta?`Período de movimientos: ${desde||'inicio'} al ${hasta||'actualidad'}`:'Todos los registros disponibles';
+ if(tipo==='pagos')setKpis([['Total recaudado',formatoLempiras(ingresos)],['Cantidad de pagos',pagos.length.toLocaleString('es-HN')],['Promedio por pago',formatoLempiras(pagos.length?ingresos/pagos.length:0)],['Cajeros con actividad',new Set(pagos.map(p=>p.id_usuario)).size]]);
+ else if(tipo==='gastos')setKpis([['Total gastado',formatoLempiras(egresos)],['Cantidad de gastos',gastos.length.toLocaleString('es-HN')],['Promedio por gasto',formatoLempiras(gastos.length?egresos/gastos.length:0)],['Categorías utilizadas',new Set(gastos.map(g=>g.id_categoria_gasto)).size]]);
+ else if(tipo==='residentes')setKpis([['Abonados activos',totalActivos.toLocaleString('es-HN')],['Residentes con deuda',morosos.length.toLocaleString('es-HN')],['Deuda pendiente total',formatoLempiras(deudaTotal)],['Porcentaje con deuda',`${totalActivos?((morosos.length/totalActivos)*100).toFixed(1):'0.0'}%`]]);
+ else setKpis([['Ingresos registrados',formatoLempiras(ingresos)],['Gastos registrados',formatoLempiras(egresos)],['Balance del período',formatoLempiras(ingresos-egresos)],['Movimientos incluidos',(pagos.length+gastos.length).toLocaleString('es-HN')]]);
+ datosActuales={tipo,desde,hasta,pagos:pagosVista,gastos:gastosVista,morosos:morososVista,residentes,ingresos,egresos,deudaTotal};
+ document.getElementById('rep-pagos-total').textContent=`${pagosVista.length} pagos · ${formatoLempiras(pagosVista.reduce((s,p)=>s+money(p.monto_pagado),0))}`;
+ document.getElementById('rep-pagos').innerHTML=pagosVista.length?pagosVista.map(p=>`<tr><td class="p-3 whitespace-nowrap">${fechaReporte(p.fecha_pago)}</td><td class="p-3">${escaparReporte(p.nombre_abonado)}</td><td class="p-3">${p.mes}/${p.anio}</td><td class="p-3">${escaparReporte(p.numero_recibo||'—')}</td><td class="p-3">${escaparReporte(p.nombre_cajero)}</td><td class="p-3 text-right font-semibold text-emerald-700">${formatoLempiras(p.monto_pagado)}</td></tr>`).join(''):'<tr><td colspan="6" class="p-4 text-center text-slate-500">No hay pagos para los filtros seleccionados.</td></tr>';
+ document.getElementById('rep-gastos-total').textContent=`${gastosVista.length} gastos · ${formatoLempiras(gastosVista.reduce((s,g)=>s+money(g.monto),0))}`;
+ document.getElementById('rep-gastos').innerHTML=gastosVista.length?gastosVista.map(g=>`<tr><td class="p-3 whitespace-nowrap">${fechaReporte(g.fecha)}</td><td class="p-3">${escaparReporte(g.titular||'—')}</td><td class="p-3">${escaparReporte(g.descripcion||'—')}</td><td class="p-3">${escaparReporte(g.categoria)}</td><td class="p-3">${escaparReporte(g.registrado_por)}</td><td class="p-3 text-right font-semibold text-red-700">${formatoLempiras(g.monto)}</td></tr>`).join(''):'<tr><td colspan="6" class="p-4 text-center text-slate-500">No hay gastos para los filtros seleccionados.</td></tr>';
+ document.getElementById('rep-residentes').innerHTML=morososVista.length?morososVista.map(m=>`<tr><td class="p-3 font-medium">${escaparReporte(m.nombre_abonado)}</td><td class="p-3">${escaparReporte(m.numero_cuenta||'—')}</td><td class="p-3">${escaparReporte(m.telefono||'—')}</td><td class="p-3 text-right">${Number(m.periodos_pendientes||0)}</td><td class="p-3 text-right font-semibold text-red-700">${formatoLempiras(m.deuda_total)}</td></tr>`).join(''):'<tr><td colspan="5" class="p-4 text-center text-slate-500">No hay residentes con deuda pendiente.</td></tr>';
+ const mesesMap=new Map();pagosVista.forEach(p=>{const k=String(p.fecha_pago).slice(0,7);mesesMap.set(k,(mesesMap.get(k)||0)+money(p.monto_pagado));});
+ const gastosMesMap=new Map();gastosVista.forEach(g=>{const k=String(g.fecha).slice(0,7);gastosMesMap.set(k,(gastosMesMap.get(k)||0)+money(g.monto));});
+ const meses=[...new Set([...mesesMap.keys(),...gastosMesMap.keys()])].sort();
+ let titulo1,titulo2,labels1,sets1,labels2,sets2,type2='doughnut';
+ if(tipo==='pagos'){
+  titulo1='Recaudación por mes';titulo2='Pagos registrados por cajero';labels1=meses;
+  sets1=[{label:'Ingresos',data:meses.map(m=>mesesMap.get(m)||0),backgroundColor:'#0f9b8e',borderRadius:5}];
+  const cajeros=new Map();pagosVista.forEach(p=>cajeros.set(p.nombre_cajero,(cajeros.get(p.nombre_cajero)||0)+money(p.monto_pagado)));
+  labels2=[...cajeros.keys()];sets2=[{label:'Monto recaudado',data:[...cajeros.values()],backgroundColor:['#005e9a','#0f9b8e','#e39b37','#7b61a8','#d45d79']}];type2='bar';
+ }else if(tipo==='gastos'){
+  titulo1='Gastos por mes';titulo2='Distribución de gastos por categoría';labels1=meses;
+  sets1=[{label:'Gastos',data:meses.map(m=>gastosMesMap.get(m)||0),backgroundColor:'#d97757',borderRadius:5}];
+  const cats=new Map();gastosVista.forEach(g=>cats.set(g.categoria,(cats.get(g.categoria)||0)+money(g.monto)));
+  labels2=[...cats.keys()];sets2=[{label:'Monto gastado',data:[...cats.values()],backgroundColor:['#005e9a','#0f9b8e','#e39b37','#7b61a8','#d45d79','#6b879b']}];
+ }else if(tipo==='residentes'){
+  titulo1='Mayores saldos pendientes';titulo2='Distribución por cantidad de períodos pendientes';
+  const top=[...morososVista].sort((a,b)=>money(b.deuda_total)-money(a.deuda_total)).slice(0,10);labels1=top.map(m=>m.nombre_abonado);
+  sets1=[{label:'Deuda pendiente',data:top.map(m=>money(m.deuda_total)),backgroundColor:'#d97757',borderRadius:5}];
+  const grupos=new Map();morososVista.forEach(m=>{const n=Number(m.periodos_pendientes||0);const rango=n>=6?'6 o más':String(n);grupos.set(rango,(grupos.get(rango)||0)+1);});
+  labels2=[...grupos.keys()];sets2=[{label:'Residentes',data:[...grupos.values()],backgroundColor:['#005e9a','#0f9b8e','#e39b37','#7b61a8','#d45d79']}];
+ }else{
+  titulo1='Ingresos y egresos por mes';titulo2='Gastos por categoría';labels1=meses;
+  sets1=[{label:'Ingresos',data:meses.map(m=>mesesMap.get(m)||0),backgroundColor:'#005e9a',borderRadius:5},{label:'Egresos',data:meses.map(m=>gastosMesMap.get(m)||0),backgroundColor:'#d97757',borderRadius:5}];
+  const cats=new Map();gastosVista.forEach(g=>cats.set(g.categoria,(cats.get(g.categoria)||0)+money(g.monto)));
+  labels2=[...cats.keys()];sets2=[{label:'Monto gastado',data:[...cats.values()],backgroundColor:['#005e9a','#0f9b8e','#e39b37','#7b61a8','#d45d79']}];
+ }
+ document.getElementById('titulo-grafico-1').textContent=titulo1;document.getElementById('titulo-grafico-2').textContent=titulo2;
+ crearGrafico('uno','rep-grafico-1','bar',labels1,sets1);
+ crearGrafico('dos','rep-grafico-2',type2,labels2,sets2);
+ const anio=Number((desde||hasta||new Date().toISOString().slice(0,10)).slice(0,4));
+ const presupuesto=(reporteData.presupuesto_categorias||[]).filter(x=>Number(x.anio)===anio);
+ document.getElementById('rep-presupuesto-anio').textContent=`Año fiscal ${anio}`;
+ document.getElementById('rep-presupuesto-nota').textContent=presupuesto.length?'La ejecución compara los gastos reales del año contra los montos asignados por categoría.':'No existe una planificación presupuestaria con categorías asignadas para este año fiscal.';
+ crearGrafico('presupuesto','rep-presupuesto','bar',presupuesto.map(x=>x.categoria),[{label:'Planificado',data:presupuesto.map(x=>money(x.planificado)),backgroundColor:'#005e9a',borderRadius:5},{label:'Ejecutado',data:presupuesto.map(x=>money(x.gasto_real)),backgroundColor:'#d97757',borderRadius:5}]);
+}
+function exportarExcel(){
+ if(!window.XLSX){alert('No se pudo cargar el módulo de Excel. Recarga la página e inténtalo nuevamente.');return;}
+ const d=datosActuales,wb=XLSX.utils.book_new(),moneyCell=n=>Number(n||0);
+ const resumen=[['Sistema Integral de Gestión Puerto Escondido'],['Reporte de gestión',d.tipo],['Desde',d.desde||'Inicio'],['Hasta',d.hasta||'Actualidad'],[],['Indicador','Valor']];
+ if(d.tipo==='pagos')resumen.push(['Total recaudado',moneyCell(d.ingresos)],['Cantidad de pagos',d.pagos.length],['Promedio por pago',d.pagos.length?d.ingresos/d.pagos.length:0]);
+ else if(d.tipo==='gastos')resumen.push(['Total gastado',moneyCell(d.egresos)],['Cantidad de gastos',d.gastos.length],['Promedio por gasto',d.gastos.length?d.egresos/d.gastos.length:0]);
+ else if(d.tipo==='residentes')resumen.push(['Residentes con deuda',d.morosos.length],['Deuda pendiente total',moneyCell(d.deudaTotal)]);
+ else resumen.push(['Ingresos',moneyCell(d.ingresos)],['Gastos',moneyCell(d.egresos)],['Balance',moneyCell(d.ingresos-d.egresos)],['Pagos',d.pagos.length],['Gastos registrados',d.gastos.length],['Residentes con deuda',d.morosos.length],['Deuda pendiente',moneyCell(d.deudaTotal)]);
+ XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(resumen),'Resumen');
+ if(d.pagos.length)XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(d.pagos.map(p=>({'Fecha':fechaReporte(p.fecha_pago),'Residente':p.nombre_abonado,'Cuenta':p.numero_cuenta,'Período':`${p.mes}/${p.anio}`,'Recibo':p.numero_recibo||'','Registró':p.nombre_cajero,'Monto (L)':moneyCell(p.monto_pagado)}))),'Pagos');
+ if(d.gastos.length)XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(d.gastos.map(g=>({'Fecha':fechaReporte(g.fecha),'Concepto':g.titular||'','Descripción':g.descripcion||'','Categoría':g.categoria,'Registró':g.registrado_por,'Monto (L)':moneyCell(g.monto)}))),'Gastos');
+ if(d.morosos.length)XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(d.morosos.map(m=>({'Residente':m.nombre_abonado,'Cuenta':m.numero_cuenta,'Teléfono':m.telefono||'','Períodos pendientes':Number(m.periodos_pendientes||0),'Deuda total (L)':moneyCell(m.deuda_total)}))),'Deudores');
+ XLSX.writeFile(wb,`SIGPE_Reporte_${d.tipo}_${new Date().toISOString().slice(0,10)}.xlsx`);
+}
