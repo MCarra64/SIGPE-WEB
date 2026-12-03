@@ -29,6 +29,12 @@ export const getHistorialCuenta = async (id_cuenta) => {
     INNER JOIN cuentas_servicio cs ON cs.id_cuenta = ?
     LEFT JOIN pagos pg ON pg.id_periodo = p.id_periodo AND pg.id_cuenta = ?
     WHERE (p.anio > YEAR(cs.fecha_inicio) OR (p.anio = YEAR(cs.fecha_inicio) AND p.mes >= MONTH(cs.fecha_inicio)))
+       OR EXISTS (
+         SELECT 1
+         FROM pagos pg_historico
+         WHERE pg_historico.id_cuenta = cs.id_cuenta
+           AND pg_historico.id_periodo = p.id_periodo
+       )
     GROUP BY p.id_periodo, p.mes, p.anio, c.monto, c.descripcion
     ORDER BY p.anio DESC, p.mes DESC
   `;
