@@ -12,6 +12,6 @@ router.delete('/:id/detalles/:idDetalle', verificarToken, requierePermiso('presu
 router.get('/resumen/:anio', verificarToken, getResumen);
 router.get('/', verificarToken, getPresupuestos);
 router.get('/:id', verificarToken, getPresupuesto);
-router.delete('/:id', verificarToken, requierePermiso('presupuesto.modificar'), deletePresupuestoAnual);
+router.delete('/:id', verificarToken, requierePermiso('presupuesto.eliminar'), deletePresupuestoAnual);
 
 export default router;
