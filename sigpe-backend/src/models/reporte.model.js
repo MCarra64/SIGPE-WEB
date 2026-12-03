@@ -134,7 +134,9 @@ export const getDashboardStats = async () => {
         FROM cuentas_servicio cs
         CROSS JOIN periodos pe
         INNER JOIN cuotas c ON c.id_periodo = pe.id_periodo
-        WHERE (pe.anio > YEAR(cs.fecha_inicio) OR (pe.anio = YEAR(cs.fecha_inicio) AND pe.mes >= MONTH(cs.fecha_inicio)))
+        WHERE cs.estado = 'Activo'
+          AND EXISTS (SELECT 1 FROM abonados a WHERE a.id_abonado = cs.id_abonado AND a.estado = 'Activo')
+          AND (pe.anio > YEAR(cs.fecha_inicio) OR (pe.anio = YEAR(cs.fecha_inicio) AND pe.mes >= MONTH(cs.fecha_inicio)))
           AND (pe.anio < YEAR(CURRENT_DATE()) OR (pe.anio = YEAR(CURRENT_DATE()) AND pe.mes <= MONTH(CURRENT_DATE())))
         GROUP BY cs.id_cuenta
         HAVING SUM(CASE WHEN pe.anio < YEAR(CURRENT_DATE()) OR (pe.anio = YEAR(CURRENT_DATE()) AND pe.mes < MONTH(CURRENT_DATE())) THEN GREATEST(c.monto - IFNULL((SELECT SUM(p2.monto_pagado) FROM pagos p2 WHERE p2.id_periodo = pe.id_periodo AND p2.id_cuenta = cs.id_cuenta), 0), 0) ELSE 0 END) > 0
