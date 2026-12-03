@@ -82,31 +82,24 @@ function renderizarReporte(){
  const mesesMap=new Map();pagosVista.forEach(p=>{const k=String(p.fecha_pago).slice(0,7);mesesMap.set(k,(mesesMap.get(k)||0)+money(p.monto_pagado));});
  const gastosMesMap=new Map();gastosVista.forEach(g=>{const k=String(g.fecha).slice(0,7);gastosMesMap.set(k,(gastosMesMap.get(k)||0)+money(g.monto));});
  const meses=[...new Set([...mesesMap.keys(),...gastosMesMap.keys()])].sort();
- let titulo1,titulo2,labels1,sets1,labels2,sets2,type2='doughnut';
+ let titulo1,titulo2,labels1=[],sets1=[],labels2=[],sets2=[],type2='doughnut';
  if(tipo==='residentes'){
-  titulo1=tipo==='presupuesto_caja'?'Flujo neto de caja por mes':'Ingresos y egresos por mes';titulo2='Distribución de movimientos';labels1=meses;
-  sets1=[{label:'Ingresos',data:meses.map(m=>mesesMap.get(m)||0),backgroundColor:'#0f9b8e',borderRadius:5},{label:'Egresos',data:meses.map(m=>gastosMesMap.get(m)||0),backgroundColor:'#d97757',borderRadius:5}];
-  const distribucion=[['Ingresos',ingresos],['Egresos',egresos]];labels2=distribucion.map(x=>x[0]);sets2=[{label:'Monto (L)',data:distribucion.map(x=>x[1]),backgroundColor:['#0f9b8e','#d97757']}];type2='bar';
- }else if(tipo==='ingresos_egresos'||tipo==='presupuesto_caja'){
-  titulo1='Gastos por mes';titulo2='Distribución de gastos por categoría';labels1=meses;
-  sets1=[{label:'Gastos',data:meses.map(m=>gastosMesMap.get(m)||0),backgroundColor:'#d97757',borderRadius:5}];
-  const cats=new Map();gastosVista.forEach(g=>cats.set(g.categoria,(cats.get(g.categoria)||0)+money(g.monto)));
-  labels2=[...cats.keys()];sets2=[{label:'Monto gastado',data:[...cats.values()],backgroundColor:['#005e9a','#0f9b8e','#e39b37','#7b61a8','#d45d79','#6b879b']}];
- }else if(tipo==='residentes'){
   titulo1='Mayores saldos pendientes';titulo2='Residentes por períodos pendientes';
-  const top=[...morososVista].sort((a,b)=>money(b.deuda_total)-money(a.deuda_total)).slice(0,10);labels1=top.map(m=>m.nombre_abonado);
-  sets1=[{label:'Deuda pendiente',data:top.map(m=>money(m.deuda_total)),backgroundColor:'#d97757',borderRadius:5}];
+  const top=[...morososVista].sort((a,b)=>money(b.deuda_total)-money(a.deuda_total)).slice(0,12);
+  labels1=top.map(m=>m.nombre_abonado||m.numero_cuenta||'Sin nombre');
+  sets1=[{label:'Deuda pendiente (L)',data:top.map(m=>money(m.deuda_total)),backgroundColor:'#d97757',borderRadius:5}];
   const grupos=new Map();morososVista.forEach(m=>{const n=Number(m.periodos_pendientes||0);const rango=n>=6?'6 o más':String(n);grupos.set(rango,(grupos.get(rango)||0)+1);});
-  labels2=[...grupos.keys()];sets2=[{label:'Residentes',data:[...grupos.values()],backgroundColor:['#005e9a','#0f9b8e','#e39b37','#7b61a8','#d45d79']}];
+  labels2=[...grupos.keys()];sets2=[{label:'Residentes',data:[...grupos.values()],backgroundColor:['#005e9a','#0f9b8e','#e39b37','#7b61a8','#d45d79']}];type2='bar';
  }else{
-  titulo1='Ingresos y egresos por mes';titulo2='Gastos por categoría';labels1=meses;
-  sets1=[{label:'Ingresos',data:meses.map(m=>mesesMap.get(m)||0),backgroundColor:'#005e9a',borderRadius:5},{label:'Egresos',data:meses.map(m=>gastosMesMap.get(m)||0),backgroundColor:'#d97757',borderRadius:5}];
+  titulo1=tipo==='presupuesto_caja'?'Flujo de caja mensual':'Ingresos y egresos por mes';
+  titulo2='Egresos por categoría';labels1=meses;
+  sets1=[{label:'Ingresos',data:meses.map(m=>mesesMap.get(m)||0),backgroundColor:'#0f9b8e',borderRadius:5},{label:'Egresos',data:meses.map(m=>gastosMesMap.get(m)||0),backgroundColor:'#d97757',borderRadius:5}];
   const cats=new Map();gastosVista.forEach(g=>cats.set(g.categoria,(cats.get(g.categoria)||0)+money(g.monto)));
-  labels2=[...cats.keys()];sets2=[{label:'Monto gastado',data:[...cats.values()],backgroundColor:['#005e9a','#0f9b8e','#e39b37','#7b61a8','#d45d79']}];
+  labels2=[...cats.keys()];sets2=[{label:'Monto gastado (L)',data:[...cats.values()],backgroundColor:['#005e9a','#0f9b8e','#e39b37','#7b61a8','#d45d79','#6b879b']}];
  }
  document.getElementById('titulo-grafico-1').textContent=titulo1;document.getElementById('titulo-grafico-2').textContent=titulo2;
  const graficoUno=document.getElementById('rep-grafico-1').parentElement;
- graficoUno.style.height=tipo==='residentes'?`${Math.max(300,labels1.length*38)}px`:'260px';
+ graficoUno.style.height=tipo==='residentes'?`${Math.max(340,labels1.length*42)}px`:'260px';
  crearGrafico('uno','rep-grafico-1','bar',labels1,sets1,tipo==='residentes'?{indexAxis:'y',scales:{x:{beginAtZero:true},y:{ticks:{autoSkip:false,font:{size:10}}}}}:{});
  crearGrafico('dos','rep-grafico-2',type2,labels2,sets2,type2==='bar'&&tipo==='residentes'?{indexAxis:'y',scales:{x:{beginAtZero:true},y:{ticks:{autoSkip:false}}}}:{});
  const anio=Number((desde||hasta||new Date().toISOString().slice(0,10)).slice(0,4));
@@ -128,7 +121,7 @@ async function exportarPDF(){
  doc.setFont('helvetica','normal');doc.setFontSize(9);doc.text(`Período: ${d.desde||'Inicio'} al ${d.hasta||'Actualidad'} · Generado: ${new Date().toLocaleString('es-HN')}`,margin,37);
  let y=44;
  const addTitle=t=>{if(y>180){doc.addPage();y=16;}doc.setFont('helvetica','bold');doc.setFontSize(12);doc.text(t,margin,y);y+=5;};
- const addChart=(canvasId,title)=>{const canvas=document.getElementById(canvasId);if(!canvas||!canvas.width)return;const img=canvas.toDataURL('image/png',1);const maxW=(pageW-2*margin)/2-4;const h=maxW*(canvas.height/canvas.width);if(y+h+12>190){doc.addPage();y=16;}addTitle(title);doc.addImage(img,'PNG',margin,y,maxW,Math.min(h,100));y+=Math.min(h,100)+8;};
+ const addChart=(canvasId,title)=>{const canvas=document.getElementById(canvasId);if(!canvas||!canvas.width)return;const img=canvas.toDataURL('image/png',1);const maxW=pageW-2*margin,maxH=105,scale=Math.min(maxW/canvas.width,maxH/canvas.height),w=canvas.width*scale,h=canvas.height*scale;if(y+h+12>190){doc.addPage();y=16;}addTitle(title);doc.addImage(img,'PNG',margin,y,w,h);y+=h+8;};
  if(incluir('seccion-resumen')){
   addTitle('Indicadores principales');
   const rows=[['Indicador','Valor']];
