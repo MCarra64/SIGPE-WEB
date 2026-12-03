@@ -309,7 +309,6 @@ export const getActividadCompleta = async () => {
       WHERE a.estado = 'Activo'
     ) actividad
     ORDER BY fecha DESC, id_actividad DESC
-    LIMIT 200
   `);
   return rows;
 };
