@@ -2,7 +2,7 @@ import { pool } from '../config/db.js';
 
 export const getAllUsuarios = async () => {
   const query = `
-    SELECT u.id_usuario, u.id_rol, r.nombre_rol, u.nombre, u.apellido, u.username, u.estado, u.fecha_creacion
+    SELECT u.id_usuario, u.id_rol, u.permisos_extra, r.nombre_rol, u.nombre, u.apellido, u.username, u.estado, u.fecha_creacion
     FROM usuarios u
     INNER JOIN roles r ON r.id_rol = u.id_rol
     ORDER BY u.estado ASC, u.apellido ASC, u.nombre ASC
@@ -12,23 +12,23 @@ export const getAllUsuarios = async () => {
 };
 
 export const createUsuario = async (usuarioData) => {
-  const { id_rol, nombre, apellido, username, password_hash } = usuarioData;
+  const { id_rol, nombre, apellido, username, password_hash, permisos_extra = [] } = usuarioData;
   const query = `
     INSERT INTO usuarios (id_rol, nombre, apellido, username, password_hash) 
     VALUES (?, ?, ?, ?, ?)
   `;
-  const [result] = await pool.execute(query, [id_rol, nombre, apellido, username, password_hash]);
+  const [result] = await pool.execute(query, [id_rol, JSON.stringify(permisos_extra), nombre, apellido, username, password_hash]);
   return result.insertId;
 };
 
 export const updateUsuario = async (id, usuarioData) => {
-  const { id_rol, nombre, apellido, username } = usuarioData;
+  const { id_rol, nombre, apellido, username, permisos_extra = [] } = usuarioData;
   const query = `
     UPDATE usuarios 
     SET id_rol = ?, nombre = ?, apellido = ?, username = ? 
     WHERE id_usuario = ?
   `;
-  const [result] = await pool.execute(query, [id_rol, nombre, apellido, username, id]);
+  const [result] = await pool.execute(query, [id_rol, JSON.stringify(permisos_extra), nombre, apellido, username, id]);
   return result.affectedRows;
 };
 
