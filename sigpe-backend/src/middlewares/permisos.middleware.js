@@ -1,7 +1,7 @@
 import { pool } from '../config/db.js';
 
 export const PERMISOS_DISPONIBLES = [
-  'abonados.consultar','abonados.crear','abonados.editar','abonados.eliminar',
+  'abonados.consultar','abonados.crear','abonados.editar','abonados.eliminar','abonados.reactivar',
   'cuentas.consultar','cuentas.crear','cuentas.editar','cuentas.desactivar',
   'pagos.consultar','pagos.registrar','pagos.editar_propios','pagos.eliminar_propios','pagos.editar_todos','pagos.eliminar_todos',
   'gastos.consultar','gastos.registrar','gastos.editar_propios','gastos.eliminar_propios','gastos.editar_todos','gastos.eliminar_todos',
