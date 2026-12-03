@@ -2,6 +2,7 @@ import { getUsuarioByUsername } from '../models/usuario.model.js';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import dotenv from 'dotenv';
+import { obtenerPermisosUsuario } from '../middlewares/permisos.middleware.js';
 
 dotenv.config();
 
@@ -35,6 +36,8 @@ export const login = async (req, res) => {
       { expiresIn: '8h' }
     );
 
+    const permisos = await obtenerPermisosUsuario(usuario.id_usuario);
+
     res.json({
       mensaje: 'Login exitoso',
       token: token,
@@ -43,7 +46,8 @@ export const login = async (req, res) => {
         nombre: usuario.nombre,
         apellido: usuario.apellido,
         username: usuario.username,
-        id_rol: usuario.id_rol
+        id_rol: usuario.id_rol,
+        permisos
       }
     });
 
