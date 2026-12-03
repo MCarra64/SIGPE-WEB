@@ -380,7 +380,7 @@ export const getReporteCompleto = async () => {
     ) pg ON pg.id_cuenta = cs.id_cuenta AND pg.id_periodo = pe.id_periodo
     WHERE cs.estado = 'Activo' AND a.estado = 'Activo'
       AND (pe.anio < YEAR(CURRENT_DATE())
-           OR (pe.anio = YEAR(CURRENT_DATE()) AND pe.mes <= MONTH(CURRENT_DATE())))
+           OR (pe.anio = YEAR(CURRENT_DATE()) AND pe.mes < MONTH(CURRENT_DATE())))
     GROUP BY cs.id_cuenta, cs.numero_cuenta, a.nombres, a.apellidos, a.telefono
     HAVING deuda_total > 0
     ORDER BY deuda_total DESC, nombre_abonado ASC
