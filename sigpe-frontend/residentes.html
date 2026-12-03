@@ -488,6 +488,25 @@
         </div>
     </div>
 
+    <div id="exportar-residentes-modal" class="fixed inset-0 bg-on-surface/50 backdrop-blur-sm z-[130] hidden items-center justify-center p-4">
+        <div class="bg-surface-container-lowest rounded-xl shadow-2xl w-full max-w-xl border border-outline-variant overflow-hidden">
+            <div class="flex justify-between items-center p-4 border-b border-outline-variant/50 bg-surface-container-low"><h3 class="font-headline-sm text-lg font-bold">Personalizar reporte de residentes y pagos</h3><button id="cerrar-exportar-residentes" type="button" class="text-on-surface-variant hover:text-error"><span class="material-symbols-outlined">close</span></button></div>
+            <div class="p-5 space-y-4">
+                <div class="grid grid-cols-2 gap-3">
+                    <label class="text-sm font-medium">Desde<input id="residentes-export-desde" type="date" class="mt-1 w-full rounded-lg border-outline-variant bg-surface"></label>
+                    <label class="text-sm font-medium">Hasta<input id="residentes-export-hasta" type="date" class="mt-1 w-full rounded-lg border-outline-variant bg-surface"></label>
+                </div>
+                <label class="block text-sm font-medium">Residentes / cuentas — opcional, puedes seleccionar varios
+                    <select id="residentes-export-cuentas" multiple size="5" class="mt-1 w-full rounded-lg border-outline-variant bg-surface"></select>
+                </label>
+                <div class="space-y-2 text-sm">
+                    <label class="flex items-center gap-2"><input id="residentes-export-directorio" type="checkbox" checked> Directorio y estado de deuda</label>
+                    <label class="flex items-center gap-2"><input id="residentes-export-pagos" type="checkbox" checked> Historial de pagos</label>
+                </div>
+                <div class="flex justify-end gap-2"><button id="cancelar-exportar-residentes" type="button" class="px-4 py-2 rounded-lg border border-outline-variant text-sm">Cancelar</button><button id="confirmar-exportar-residentes" type="button" class="px-4 py-2 rounded-lg bg-primary text-white text-sm font-semibold">Imprimir / PDF</button></div>
+            </div>
+        </div>
+    </div>
     <!-- MODAL: PERFIL DEL RESIDENTE -->
     <div id="perfil-modal"
         class="fixed inset-0 bg-on-surface/50 backdrop-blur-sm z-[100] hidden items-center justify-center p-4">
