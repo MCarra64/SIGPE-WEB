@@ -101,3 +101,48 @@ export const removeGasto = async (req, res) => {
     res.status(500).json({ error: 'Error interno del servidor' });
   }
 };
+
+
+export const crearCategoriaGasto = async (req, res) => {
+  try {
+    const nombre = String(req.body.nombre || '').trim();
+    const icono = String(req.body.icono || 'category').trim();
+    if (!nombre) return res.status(400).json({ error: 'El nombre de la categoría es obligatorio.' });
+    const [result] = await pool.execute('INSERT INTO categorias_gasto (nombre, icono) VALUES (?, ?)', [nombre, icono]);
+    res.status(201).json({ id_categoria_gasto: result.insertId, nombre, icono });
+  } catch (error) {
+    if (error.code === 'ER_DUP_ENTRY') return res.status(409).json({ error: 'Ya existe una categoría con ese nombre.' });
+    console.error(error);
+    res.status(500).json({ error: 'No se pudo crear la categoría.' });
+  }
+};
+
+export const actualizarCategoriaGasto = async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    const nombre = String(req.body.nombre || '').trim();
+    const icono = String(req.body.icono || 'category').trim();
+    if (!nombre) return res.status(400).json({ error: 'El nombre de la categoría es obligatorio.' });
+    const [result] = await pool.execute('UPDATE categorias_gasto SET nombre = ?, icono = ? WHERE id_categoria_gasto = ?', [nombre, icono, id]);
+    if (!result.affectedRows) return res.status(404).json({ error: 'Categoría no encontrada.' });
+    res.json({ mensaje: 'Categoría actualizada correctamente.' });
+  } catch (error) {
+    if (error.code === 'ER_DUP_ENTRY') return res.status(409).json({ error: 'Ya existe una categoría con ese nombre.' });
+    console.error(error);
+    res.status(500).json({ error: 'No se pudo actualizar la categoría.' });
+  }
+};
+
+export const eliminarCategoriaGasto = async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    const [usos] = await pool.execute('SELECT COUNT(*) AS total FROM gastos WHERE id_categoria_gasto = ?', [id]);
+    if (Number(usos[0]?.total) > 0) return res.status(409).json({ error: 'No se puede eliminar: existen gastos registrados con esta categoría. Puedes editar su nombre o icono.' });
+    const [result] = await pool.execute('DELETE FROM categorias_gasto WHERE id_categoria_gasto = ?', [id]);
+    if (!result.affectedRows) return res.status(404).json({ error: 'Categoría no encontrada.' });
+    res.json({ mensaje: 'Categoría eliminada correctamente.' });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'No se pudo eliminar la categoría.' });
+  }
+};
