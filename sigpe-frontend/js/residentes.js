@@ -513,13 +513,26 @@ document.addEventListener('DOMContentLoaded', () => {
             btnEliminarAbonado.onclick = async () => {
                 if (esAbonadoInactivo) {
                     if (!puedeReactivarAbonado) return;
-                    const hoy = new Date();
-                    if (!confirm(`¿Reactivar a ${res.nombre_completo} desde ${hoy.getMonth()+1}/${hoy.getFullYear()}?`)) return;
                     try {
-                        const respuesta = await fetch(`http://localhost:4000/api/abonados/${res.id_abonado}/reactivar`, { method:'POST', headers:{'Content-Type':'application/json','Authorization':`Bearer ${token}`}, body:JSON.stringify({mes_inicio:hoy.getMonth()+1,anio_inicio:hoy.getFullYear()}) });
-                        const resultado = await respuesta.json(); if (!respuesta.ok) throw new Error(resultado.error || 'No se pudo reactivar el abonado');
-                        alert('Abonado reactivado correctamente.'); window.location.reload();
-                    } catch(error) { alert(error.message); }
+                        formResidente.reset();
+                        modoCrearResidente(false);
+                        document.getElementById('residente-error').classList.add('hidden');
+                        const hoy = new Date();
+                        document.getElementById('reactivar-mes-inicio').value = String(hoy.getMonth()+1);
+                        document.getElementById('reactivar-anio-inicio').value = String(hoy.getFullYear());
+                        await cargarAbonadosInactivos();
+                        const selectorAbonado = document.getElementById('seleccionar-abonado-inactivo');
+                        selectorAbonado.value = String(res.id_abonado);
+                        const abonadoSeleccionado = abonadosInactivos.find(a => String(a.id_abonado) === String(res.id_abonado));
+                        document.getElementById('detalle-abonado-inactivo').textContent = abonadoSeleccionado ? 'Cuenta: ' + (abonadoSeleccionado.numero_cuenta || 'No disponible') + ' · Dirección: ' + (abonadoSeleccionado.direccion || 'No registrada') : '';
+                        toggleModal('perfil-modal', false);
+                        toggleModal('residente-modal', true);
+                    } catch(error) {
+                        const errorDiv = document.getElementById('residente-error');
+                        errorDiv.textContent = error.message;
+                        errorDiv.classList.remove('hidden');
+                        toggleModal('residente-modal', true);
+                    }
                     return;
                 }
                 if (!puedeEliminarAbonado) return;
@@ -609,7 +622,8 @@ document.addEventListener('DOMContentLoaded', () => {
             const hoy = new Date();
             const anioActualPerfil = hoy.getFullYear();
             const selectorAnioPerfil = document.getElementById('perfil-anio-filtro');
-            const aniosPerfil = [...new Set(dataEstado.historial.map(h=>Number(h.anio)).filter(Number.isInteger))].sort((a,b)=>b-a);
+            const anioFechaPerfil = valor => { const coincidencia=String(valor || '').match(/^(\\d{4})/); if(coincidencia)return Number(coincidencia[1]); const fecha=new Date(valor); return Number.isNaN(fecha.getTime())?null:fecha.getFullYear(); };
+            const aniosPerfil = [...new Set([...dataEstado.historial.map(h=>Number(h.anio)), ...dataPagos.map(p=>Number(p.anio || p.periodo_anio || anioFechaPerfil(p.fecha_pago)))].filter(Number.isInteger))].sort((a,b)=>b-a);
             if (selectorAnioPerfil) {
                 const anioPrevio = selectorAnioPerfil.dataset.cuentaId === String(idCuenta) ? selectorAnioPerfil.value : String(anioActualPerfil);
                 selectorAnioPerfil.dataset.cuentaId = String(idCuenta);
@@ -667,7 +681,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             window.datosPerfilAbonadoExportacion = { residente: res, estado: dataEstado, pagos: dataPagos };
             tbodyTransacciones.innerHTML = '';
-            const pagosAnioPerfil = dataPagos.filter(p => Number(p.anio || String(p.fecha_pago || '').slice(0,4)) === anioFiltradoPerfil);
+            const pagosAnioPerfil = dataPagos.filter(p => Number(p.anio || p.periodo_anio || anioFechaPerfil(p.fecha_pago)) === anioFiltradoPerfil);
             if (pagosAnioPerfil.length === 0) {
                 tbodyTransacciones.innerHTML = '<tr><td colspan="6" class="text-center py-4 text-on-surface-variant">No hay pagos registrados.</td></tr>';
             } else {
@@ -882,11 +896,10 @@ document.addEventListener('DOMContentLoaded', () => {
                     });
                     const data = await response.json();
                     if (!response.ok) throw new Error(data.error || 'No se pudo reactivar el abonado.');
-                    alert('Abonado reactivado. Los cobros se restablecerán desde el período seleccionado.');
                     toggleModal('residente-modal', false);
                     formResidente.reset();
                     modoCrearResidente(true);
-                    cargarResidentes();
+                    window.location.reload();
                 } catch (error) { errorDiv.textContent = error.message; errorDiv.classList.remove('hidden'); }
                 return;
             }
