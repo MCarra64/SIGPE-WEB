@@ -4,6 +4,7 @@ const fechaReporte = valor => valor ? new Date(`${String(valor).slice(0,10)}T12:
 let reporteData = null;
 let graficoFlujo = null;
 let graficoCategorias = null;
+let graficoPresupuesto = null;
 
 document.addEventListener('DOMContentLoaded', async () => {
   const estado = document.getElementById('reporte-estado');
@@ -110,5 +111,24 @@ function renderizarReporte() {
   gastos.forEach(g=>porCategoria.set(g.categoria,(porCategoria.get(g.categoria)||0)+Number(g.monto||0)));
   if(graficoCategorias) graficoCategorias.destroy();
   graficoCategorias=new Chart(document.getElementById('rep-categorias'),{type:'doughnut',data:{labels:[...porCategoria.keys()],datasets:[{data:[...porCategoria.values()],backgroundColor:['#005e9a','#0f9b8e','#e39b37','#7b61a8','#d45d79','#6b879b']}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom'}}}});
+
+  const anioPresupuesto = Number((desde || hasta || new Date().toISOString().slice(0,10)).slice(0,4));
+  const datosPresupuesto = (reporteData.presupuesto_categorias || []).filter(x => Number(x.anio) === anioPresupuesto);
+  document.getElementById('rep-presupuesto-anio').textContent = `Año fiscal ${anioPresupuesto}`;
+  document.getElementById('rep-presupuesto-nota').textContent = datosPresupuesto.length
+    ? 'Los montos ejecutados corresponden a los gastos registrados en cada categoría durante el año fiscal.'
+    : 'No existe una planificación presupuestaria con categorías asignadas para este año fiscal.';
+  if(graficoPresupuesto) graficoPresupuesto.destroy();
+  graficoPresupuesto = new Chart(document.getElementById('rep-presupuesto'), {
+    type: 'bar',
+    data: {
+      labels: datosPresupuesto.map(x => x.categoria),
+      datasets: [
+        { label: 'Planificado', data: datosPresupuesto.map(x => Number(x.planificado || 0)), backgroundColor: '#005e9a', borderRadius: 5 },
+        { label: 'Ejecutado', data: datosPresupuesto.map(x => Number(x.gasto_real || 0)), backgroundColor: '#d97757', borderRadius: 5 }
+      ]
+    },
+    options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } }, plugins: { legend: { position: 'bottom' } } }
+  });
 }
 const formatoLempurasSeguro = valor => formatoLempiras(valor);
