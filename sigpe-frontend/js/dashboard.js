@@ -22,9 +22,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     const token = localStorage.getItem('token');
     if (!token) return;
     const usuarioActual = JSON.parse(localStorage.getItem('usuario') || '{}');
-    const rolActual = Number(usuarioActual.id_rol);
-    document.getElementById('btn-open-pago')?.classList.toggle('hidden', ![1, 2].includes(rolActual));
-    document.getElementById('btn-open-gasto')?.classList.toggle('hidden', ![1, 2].includes(rolActual));
+    const puede = permiso => Number(usuarioActual.id_rol) === 1 || (Array.isArray(usuarioActual.permisos) && usuarioActual.permisos.includes(permiso));
+    document.getElementById('btn-open-pago')?.classList.toggle('hidden', !puede('pagos.registrar'));
+    document.getElementById('btn-open-gasto')?.classList.toggle('hidden', !puede('gastos.registrar'));
 
     // ==========================================
     // 1. CARGAR DATOS DEL DASHBOARD (TARJETAS Y GRÁFICA)
