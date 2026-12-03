@@ -80,6 +80,7 @@ export const getResidentesConEstado = async () => {
       a.telefono,
       a.direccion,
       a.fecha_registro,
+      a.estado AS estado_abonado,
       cs.id_cuenta,
       cs.numero_cuenta,
       cs.fecha_inicio,
@@ -113,7 +114,6 @@ export const getResidentesConEstado = async () => {
 
     FROM abonados a
     INNER JOIN cuentas_servicio cs ON a.id_abonado = cs.id_abonado
-    WHERE a.estado = 'Activo'
     ORDER BY a.apellidos ASC
   `;
   const [rows] = await pool.execute(query);
