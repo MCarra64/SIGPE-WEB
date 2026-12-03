@@ -480,7 +480,7 @@ document.addEventListener('DOMContentLoaded', () => {
         // 2. Configurar botones
         const usuarioActual = JSON.parse(localStorage.getItem('usuario') || '{}');
         const btnEliminarAbonado = document.getElementById('btn-eliminar-abonado');
-        const puedeEliminarAbonado = Number(usuarioActual.id_rol) === 1;
+        const puedeEliminarAbonado = [1, 3].includes(Number(usuarioActual.id_rol));
         if (btnEliminarAbonado) {
             btnEliminarAbonado.classList.toggle('hidden', !puedeEliminarAbonado);
             btnEliminarAbonado.onclick = async () => {
