@@ -5,7 +5,7 @@ export const PERMISOS_DISPONIBLES = [
   'cuentas.consultar','cuentas.crear','cuentas.editar','cuentas.desactivar',
   'pagos.consultar','pagos.registrar','pagos.editar_propios','pagos.eliminar_propios','pagos.editar_todos','pagos.eliminar_todos',
   'gastos.consultar','gastos.registrar','gastos.editar_propios','gastos.eliminar_propios','gastos.editar_todos','gastos.eliminar_todos',
-  'presupuesto.consultar','presupuesto.modificar','reportes.consultar','reportes.exportar'
+  'presupuesto.consultar','presupuesto.modificar','presupuesto.eliminar','reportes.consultar','reportes.exportar'
 ];
 
 const PERMISOS_BASE = {
