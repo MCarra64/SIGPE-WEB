@@ -7,6 +7,8 @@
     <title>SIGPE - Junta de Agua | Residentes y Pagos</title>
     <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js"></script>
     <script src="js/pagos.js"></script>
     <link
         href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap"
@@ -403,7 +405,10 @@
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <label class="text-sm font-medium">Desde<input id="export-gasto-desde" type="date" class="mt-1 w-full rounded-lg border-outline-variant bg-surface"></label>
                     <label class="text-sm font-medium">Hasta<input id="export-gasto-hasta" type="date" class="mt-1 w-full rounded-lg border-outline-variant bg-surface"></label>
-                    <label class="text-sm font-medium">Categorías (puedes elegir varias)<select id="export-gasto-categoria" multiple size="3" class="mt-1 w-full rounded-lg border-outline-variant bg-surface"><option value="">Todas las categorías</option></select><span class="block text-xs text-on-surface-variant mt-1">No selecciones ninguna para incluir todas.</span></label>
+                    <div class="text-sm font-medium relative" id="export-gasto-categoria-wrap">Categorías de gasto
+ <button id="export-gasto-categoria-btn" type="button" class="mt-1 flex items-center justify-between gap-2 w-full rounded-lg border border-outline-variant bg-surface px-3 py-2 text-sm font-normal"><span id="export-gasto-categoria-text" class="truncate">Todas las categorías</span><span class="material-symbols-outlined text-[18px]">expand_more</span></button>
+ <div id="export-gasto-categoria-menu" class="hidden absolute left-0 right-0 mt-1 bg-surface-container-lowest border border-outline-variant rounded-lg shadow-lg z-[130]"><div id="export-gasto-categoria-checks" class="p-2 space-y-1 max-h-48 overflow-y-auto"></div><div class="border-t border-outline-variant/40 p-2 flex justify-between"><button id="export-gasto-categoria-limpiar" type="button" class="text-xs text-primary font-semibold hover:underline">Limpiar selección</button><span class="text-[11px] text-on-surface-variant">Vacío = todas</span></div></div>
+</div>
                 </div>
                 <div class="border-t border-outline-variant/40 pt-3">
                     <p class="text-sm font-semibold mb-2">Columnas del reporte</p>
@@ -419,7 +424,7 @@
                 <p id="export-gasto-resumen" class="text-xs text-on-surface-variant"></p>
                 <div class="flex flex-wrap justify-end gap-2 pt-2">
                     <button id="cancel-exportar-gastos" type="button" class="px-4 py-2 rounded-lg border border-outline-variant text-on-surface-variant hover:bg-surface-container-high text-sm font-semibold">Cancelar</button>
-                    <button id="exportar-gastos-pdf" type="button" class="px-4 py-2 rounded-lg border border-primary text-primary hover:bg-primary hover:text-white text-sm font-semibold transition-colors">Imprimir / PDF</button>
+                    <button id="exportar-gastos-pdf" type="button" class="px-4 py-2 rounded-lg border border-primary text-primary hover:bg-primary hover:text-white text-sm font-semibold transition-colors">Descargar PDF</button>
                     <button id="exportar-gastos-excel" type="button" class="px-4 py-2 rounded-lg bg-primary text-white hover:bg-primary-container text-sm font-semibold">Descargar Excel</button>
                 </div>
             </div>
