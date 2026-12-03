@@ -756,9 +756,16 @@ window.abrirPerfilUsuario = (id_usuario) => {
             const filtroAnioPerfilUsuario = document.getElementById('pu-anio-filtro');
             const filtroDesdePerfilUsuario = document.getElementById('pu-desde-filtro');
             const filtroHastaPerfilUsuario = document.getElementById('pu-hasta-filtro');
-            const fechaISO = fecha => { const valor=String(fecha||'').slice(0,10); return /^\\d{4}-\\d{2}-\\d{2}$/.test(valor)?valor:''; };
+            const fechaISO = fecha => {
+                const valor = String(fecha ?? '').trim();
+                const coincidencia = valor.match(/^(\d{4}-\d{2}-\d{2})/);
+                if (coincidencia) return coincidencia[1];
+                const fechaConvertida = new Date(valor);
+                if (Number.isNaN(fechaConvertida.getTime())) return '';
+                return [fechaConvertida.getFullYear(), String(fechaConvertida.getMonth()+1).padStart(2,'0'), String(fechaConvertida.getDate()).padStart(2,'0')].join('-');
+            };
             const anioDe = fecha => { const valor=fechaISO(fecha); return valor?Number(valor.slice(0,4)):null; };
-            const anios = [...new Set([...data.gastos.map(g=>anioDe(g.fecha)),...data.pagos.map(p=>anioDe(p.fecha_pago))].filter(Number.isInteger))].sort((a,b)=>b-a);
+            const anios = [...new Set([...(data.gastos || []).map(g=>anioDe(g.fecha)),...(data.pagos || []).map(p=>anioDe(p.fecha_pago))].filter(Number.isInteger))].sort((a,b)=>b-a);
             const anioActual = new Date().getFullYear();
             filtroAnioPerfilUsuario.innerHTML = [...new Set([anioActual,...anios])].map(a=>'<option value="'+a+'">'+a+'</option>').join('') + '<option value="personalizado">Personalizado</option>';
             const establecerRangoAnual = anio => { filtroDesdePerfilUsuario.value=anio+'-01-01'; filtroHastaPerfilUsuario.value=anio+'-12-31'; };
@@ -767,14 +774,14 @@ window.abrirPerfilUsuario = (id_usuario) => {
             const renderizarHistorialUsuario = () => {
                 const desde=filtroDesdePerfilUsuario.value, hasta=filtroHastaPerfilUsuario.value;
                 const dentroDelRango = fecha => { const valor=fechaISO(fecha); return !!valor&&(!desde||valor>=desde)&&(!hasta||valor<=hasta); };
-                const gastos=data.gastos.filter(g=>dentroDelRango(g.fecha));
-                const pagos=data.pagos.filter(p=>dentroDelRango(p.fecha_pago));
+                const gastos=(data.gastos || []).filter(g=>dentroDelRango(g.fecha));
+                const pagos=(data.pagos || []).filter(p=>dentroDelRango(p.fecha_pago));
                 document.getElementById('pu-total-gastos').textContent='L '+gastos.reduce((s,g)=>s+Number(g.monto||0),0).toFixed(2);
                 document.getElementById('pu-total-pagos').textContent='L '+pagos.reduce((s,p)=>s+Number(p.monto_pagado||0),0).toFixed(2);
                 tGastos.innerHTML=gastos.length?'':'<tr><td colspan="4" class="text-center py-2 text-on-surface-variant">No hay gastos en el período seleccionado.</td></tr>';
-                gastos.forEach(g=>{ const puedeEliminar=puedeEliminarGastosTodos||(puedeEliminarGastosPropios&&Number(g.id_usuario)===Number(usuarioSesion.id_usuario)); tGastos.insertAdjacentHTML('beforeend','<tr class="border-b border-outline-variant/30"><td class="py-2 px-3">'+new Date(fechaISO(g.fecha)+'T12:00:00').toLocaleDateString()+'</td><td class="py-2 px-3 truncate max-w-[200px]">'+(g.titular||g.descripcion||'—')+'</td><td class="py-2 px-3 text-right text-error">L '+Number(g.monto).toFixed(2)+'</td><td class="py-2 px-3 text-right">'+(puedeEliminar?'<button class="text-error hover:underline" data-user-delete="gasto" data-id="'+g.id_gasto+'">Eliminar</button>':'—')+'</td></tr>'); });
+                gastos.forEach(g=>{ const puedeEliminar=puedeEliminarGastosTodos||(puedeEliminarGastosPropios&&Number(g.id_usuario)===Number(usuarioSesion.id_usuario)); tGastos.insertAdjacentHTML('beforeend','<tr class="border-b border-outline-variant/30"><td class="py-2 px-3">'+fechaISO(g.fecha) ? new Date(fechaISO(g.fecha)+'T12:00:00').toLocaleDateString('es-HN') : '—'+'</td><td class="py-2 px-3 truncate max-w-[200px]">'+(g.titular||g.descripcion||'—')+'</td><td class="py-2 px-3 text-right text-error">L '+Number(g.monto).toFixed(2)+'</td><td class="py-2 px-3 text-right">'+(puedeEliminar?'<button class="text-error hover:underline" data-user-delete="gasto" data-id="'+g.id_gasto+'">Eliminar</button>':'—')+'</td></tr>'); });
                 tPagos.innerHTML=pagos.length?'':'<tr><td colspan="4" class="text-center py-2 text-on-surface-variant">No hay pagos en el período seleccionado.</td></tr>';
-                pagos.forEach(p=>{ const puedeEliminar=puedeEliminarPagosTodos||(puedeEliminarPagosPropios&&Number(p.id_usuario)===Number(usuarioSesion.id_usuario)); tPagos.insertAdjacentHTML('beforeend','<tr class="border-b border-outline-variant/30"><td class="py-2 px-3">'+new Date(fechaISO(p.fecha_pago)+'T12:00:00').toLocaleDateString()+'</td><td class="py-2 px-3">'+(p.numero_recibo||'—')+'</td><td class="py-2 px-3 text-right text-secondary">L '+Number(p.monto_pagado).toFixed(2)+'</td><td class="py-2 px-3 text-right">'+(puedeEliminar?'<button class="text-error hover:underline" data-user-delete="pago" data-id="'+p.id_pago+'">Eliminar</button>':'—')+'</td></tr>'); });
+                pagos.forEach(p=>{ const puedeEliminar=puedeEliminarPagosTodos||(puedeEliminarPagosPropios&&Number(p.id_usuario)===Number(usuarioSesion.id_usuario)); tPagos.insertAdjacentHTML('beforeend','<tr class="border-b border-outline-variant/30"><td class="py-2 px-3">'+fechaISO(p.fecha_pago) ? new Date(fechaISO(p.fecha_pago)+'T12:00:00').toLocaleDateString('es-HN') : '—'+'</td><td class="py-2 px-3">'+(p.numero_recibo||'—')+'</td><td class="py-2 px-3 text-right text-secondary">L '+Number(p.monto_pagado).toFixed(2)+'</td><td class="py-2 px-3 text-right">'+(puedeEliminar?'<button class="text-error hover:underline" data-user-delete="pago" data-id="'+p.id_pago+'">Eliminar</button>':'—')+'</td></tr>'); });
             };
             filtroAnioPerfilUsuario.addEventListener('change',()=>{ if(filtroAnioPerfilUsuario.value!=='personalizado') establecerRangoAnual(filtroAnioPerfilUsuario.value); renderizarHistorialUsuario(); });
             [filtroDesdePerfilUsuario,filtroHastaPerfilUsuario].forEach(input=>input.addEventListener('change',()=>{ filtroAnioPerfilUsuario.value='personalizado'; renderizarHistorialUsuario(); }));
