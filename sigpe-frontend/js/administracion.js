@@ -3,7 +3,7 @@ const tokenAdmin=localStorage.getItem('token');
 const usuarioAdmin=JSON.parse(localStorage.getItem('usuario')||'null');
 let usuariosAdmin=[];
 let categoriasAdmin=[];
-const iconosCategoriasAdmin=['water_drop','plumbing','construction','build','electrical_services','lightbulb','cleaning_services','security','health_and_safety','local_shipping','engineering','handyman','grass','park','payments','receipt_long','account_balance','inventory_2','home_repair_service','router','wifi','bolt','delete','recycling','local_fire_department','format_paint','hardware','shopping_cart','category','more_horiz'];
+const iconosCategoriasAdmin=['water_drop','plumbing','construction','build','electrical_services','lightbulb','cleaning_services','security','health_and_safety','local_shipping','engineering','handyman','grass','park','payments','receipt_long','account_balance','inventory_2','home_repair_service','router','wifi','bolt','admin_panel_settings','delete','recycling','local_fire_department','format_paint','hardware','shopping_cart','category','more_horiz'];
 const rolesAdmin={1:'Administrador',2:'Tesorero',3:'Secretario',4:'Auditor'};
 const gruposPermisosAdmin=[
  {titulo:'Abonados y cuentas',items:[['abonados.consultar','Consultar abonados'],['abonados.crear','Registrar abonados'],['abonados.editar','Editar abonados'],['abonados.eliminar','Desactivar abonados'],['cuentas.consultar','Consultar cuentas'],['cuentas.crear','Crear cuentas de servicio'],['cuentas.editar','Editar cuentas de servicio'],['cuentas.desactivar','Desactivar cuentas de servicio']]},
