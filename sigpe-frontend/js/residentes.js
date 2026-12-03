@@ -985,7 +985,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (filtroPagosAnio) {
                 const anios = [...new Set(todosLosPagosGlobales.map(p => Number(String(p.fecha_pago || '').slice(0, 4))).filter(Number.isInteger))].sort((a,b)=>b-a);
                 const actual = new Date().getFullYear();
-                filtroPagosAnio.innerHTML = [actual, ...anios.filter(a=>a!==actual)].map(a=>`<option value="${a}">${a}</option>`).join('');
+                filtroPagosAnio.innerHTML = [actual, ...anios.filter(a=>a!==actual)].map(a=>`<option value="${a}">${a}</option>`).join('') + '<option value="personalizado">Período personalizado</option>';
                 filtroPagosAnio.value = String(actual);
                 fechaInicioInput.value = `${actual}-01-01`;
                 fechaFinInput.value = `${actual}-12-31`;
@@ -1018,7 +1018,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if (fInicio && fechaPagoString < fInicio) cumpleFecha = false;
             if (fFin && fechaPagoString > fFin) cumpleFecha = false;
-            if (anioPago && fechaPagoString.slice(0,4) !== anioPago) cumpleFecha = false;
+            if (anioPago && anioPago !== 'personalizado' && fechaPagoString.slice(0,4) !== anioPago) cumpleFecha = false;
 
             const esInactivo = String(pago.estado_abonado || '').toLowerCase() === 'inactivo';
             const cumpleEstado = mostrarInactivosPagos ? esInactivo : !esInactivo;
@@ -1155,8 +1155,8 @@ document.addEventListener('DOMContentLoaded', () => {
     if (searchPagos) searchPagos.addEventListener('input', aplicarFiltrosPagos);
 
     // Filtro de Fechas
-    if (fechaInicioInput) fechaInicioInput.addEventListener('change', aplicarFiltrosPagos);
-    if (fechaFinInput) fechaFinInput.addEventListener('change', aplicarFiltrosPagos);
+    if (fechaInicioInput) fechaInicioInput.addEventListener('change', () => { if(filtroPagosAnio) filtroPagosAnio.value='personalizado'; aplicarFiltrosPagos(); });
+    if (fechaFinInput) fechaFinInput.addEventListener('change', () => { if(filtroPagosAnio) filtroPagosAnio.value='personalizado'; aplicarFiltrosPagos(); });
     filtroPagosAnio?.addEventListener('change', () => { const anio=filtroPagosAnio.value; fechaInicioInput.value=`${anio}-01-01`; fechaFinInput.value=`${anio}-12-31`; aplicarFiltrosPagos(); });
 
     if (btnLimpiarFechas) {
@@ -1181,12 +1181,14 @@ document.addEventListener('DOMContentLoaded', () => {
         const hoy = new Date();
         const inicio = new Date(hoy);
         inicio.setDate(hoy.getDate() - 6);
+        if(filtroPagosAnio) filtroPagosAnio.value='personalizado';
         fechaInicioInput.value = formatearFechaLocal(inicio);
         fechaFinInput.value = formatearFechaLocal(hoy);
         aplicarFiltrosPagos();
     });
     if (btnMesActual) btnMesActual.addEventListener('click', () => {
         const hoy = new Date();
+        if(filtroPagosAnio) filtroPagosAnio.value='personalizado';
         fechaInicioInput.value = formatearFechaLocal(new Date(hoy.getFullYear(), hoy.getMonth(), 1));
         fechaFinInput.value = formatearFechaLocal(hoy);
         aplicarFiltrosPagos();
