@@ -3,63 +3,98 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>SIGPE - Reporte General</title>
+  <title>SIGPE - Reporte General de Gestión</title>
   <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <style>body{font-family:'Work Sans',sans-serif;background:#f8fafc}.heading{font-family:'Plus Jakarta Sans',sans-serif}</style>
+  <style>
+    body{font-family:'Work Sans',sans-serif;background:#f8fafc}.heading{font-family:'Plus Jakarta Sans',sans-serif}
+    @media print{body{background:#fff!important}.no-print{display:none!important}.print-section.hidden-print{display:none!important}main{max-width:none!important;padding:0!important}.report-card{break-inside:avoid;box-shadow:none!important;border:1px solid #d1d5db!important}.chart-wrap{height:260px!important}}
+  </style>
 </head>
 <body class="min-h-screen text-slate-800">
-  <header class="bg-white border-b border-slate-200">
+  <header class="bg-white border-b border-slate-200 no-print">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 py-5 flex flex-wrap items-center justify-between gap-4">
       <div>
         <a href="dashboard.html" class="text-sm text-blue-700 hover:underline">← Volver al panel</a>
         <h1 class="heading text-2xl sm:text-3xl font-bold mt-2">Reporte general de gestión</h1>
-        <p class="text-sm text-slate-500 mt-1">Resumen financiero y operativo para la Junta de Agua.</p>
+        <p class="text-sm text-slate-500 mt-1">Configura los datos y secciones que deseas incluir en el PDF.</p>
       </div>
-      <button onclick="window.print()" class="px-4 py-2 rounded-lg bg-blue-700 text-white text-sm font-semibold hover:bg-blue-800">Imprimir / Guardar PDF</button>
+      <button id="btn-generar-pdf" class="px-4 py-2.5 rounded-lg border border-blue-700 text-blue-700 text-sm font-semibold hover:bg-blue-700 hover:text-white transition-colors">Guardar reporte en PDF</button>
     </div>
   </header>
 
   <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
-    <p id="reporte-estado" class="text-sm text-slate-500">Cargando información del sistema...</p>
-    <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4">
-      <article class="bg-white rounded-xl border border-slate-200 p-5"><p class="text-sm text-slate-500">Recaudación histórica</p><p id="rep-recaudado" class="heading text-2xl font-bold mt-2">L 0.00</p></article>
-      <article class="bg-white rounded-xl border border-slate-200 p-5"><p class="text-sm text-slate-500">Gastos históricos</p><p id="rep-gastado" class="heading text-2xl font-bold mt-2">L 0.00</p></article>
-      <article class="bg-white rounded-xl border border-slate-200 p-5"><p class="text-sm text-slate-500">Saldo neto registrado</p><p id="rep-saldo" class="heading text-2xl font-bold mt-2">L 0.00</p></article>
-      <article class="bg-white rounded-xl border border-slate-200 p-5"><p class="text-sm text-slate-500">Abonados activos</p><p id="rep-abonados" class="heading text-2xl font-bold mt-2">0</p></article>
-      <article class="bg-white rounded-xl border border-slate-200 p-5"><p class="text-sm text-slate-500">Deuda pendiente</p><p id="rep-deuda" class="heading text-2xl font-bold mt-2 text-red-700">L 0.00</p><p id="rep-cuentas-deuda" class="text-xs text-slate-500 mt-1">0 cuentas con saldo</p></article>
+    <section class="bg-white rounded-xl border border-slate-200 p-5 no-print">
+      <div class="flex items-center justify-between gap-3 mb-4">
+        <div><h2 class="heading text-lg font-bold">Personalizar reporte</h2><p class="text-sm text-slate-500">Los filtros se aplican a los indicadores, gráficos y tablas.</p></div>
+        <button id="btn-limpiar-filtros" class="text-sm font-semibold text-blue-700 hover:underline">Restablecer</button>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+        <label class="text-sm font-medium">Tipo de información
+          <select id="filtro-tipo" class="mt-1 w-full rounded-lg border-slate-300"><option value="todos">Todo</option><option value="pagos">Pagos e ingresos</option><option value="gastos">Gastos</option><option value="residentes">Residente(s)</option></select>
+        </label>
+        <label class="text-sm font-medium">Desde
+          <input id="filtro-desde" type="date" class="mt-1 w-full rounded-lg border-slate-300">
+        </label>
+        <label class="text-sm font-medium">Hasta
+          <input id="filtro-hasta" type="date" class="mt-1 w-full rounded-lg border-slate-300">
+        </label>
+        <label class="text-sm font-medium">Categoría de gasto
+          <select id="filtro-categoria" class="mt-1 w-full rounded-lg border-slate-300"><option value="">Todas las categorías</option></select>
+        </label>
+        <label class="text-sm font-medium">Usuario que registró
+          <select id="filtro-usuario" class="mt-1 w-full rounded-lg border-slate-300"><option value="">Todos los usuarios</option></select>
+        </label>
+      </div>
+      <label class="block text-sm font-medium mt-3">Residente(s) / cuenta(s) — puedes seleccionar varios
+        <select id="filtro-residentes" multiple size="4" class="mt-1 w-full rounded-lg border-slate-300"></select>
+      </label>
+      <div class="mt-5 border-t border-slate-100 pt-4">
+        <p class="text-sm font-semibold mb-2">Secciones que se incluirán en el PDF</p>
+        <div class="flex flex-wrap gap-x-5 gap-y-2 text-sm">
+          <label class="inline-flex items-center gap-2"><input type="checkbox" class="seccion-check rounded" data-section="seccion-resumen" checked> Resumen financiero</label>
+          <label class="inline-flex items-center gap-2"><input type="checkbox" class="seccion-check rounded" data-section="seccion-graficos" checked> Gráficos</label>
+          <label class="inline-flex items-center gap-2"><input type="checkbox" class="seccion-check rounded" data-section="seccion-pagos" checked> Pagos</label>
+          <label class="inline-flex items-center gap-2"><input type="checkbox" class="seccion-check rounded" data-section="seccion-gastos" checked> Gastos</label>
+          <label class="inline-flex items-center gap-2"><input type="checkbox" class="seccion-check rounded" data-section="seccion-residentes" checked> Residentes y saldos</label>
+        </div>
+      </div>
+      <p id="reporte-estado" class="text-xs text-slate-500 mt-4">Cargando información del sistema...</p>
     </section>
 
-    <section class="grid grid-cols-1 xl:grid-cols-5 gap-6">
-      <article class="xl:col-span-3 bg-white rounded-xl border border-slate-200 p-5">
-        <h2 class="heading text-lg font-bold">Ingresos y egresos por mes</h2>
-        <p class="text-xs text-slate-500 mt-1">Últimos 12 meses con movimientos registrados.</p>
-        <div class="h-80 mt-4"><canvas id="rep-flujo"></canvas></div>
-      </article>
-      <article class="xl:col-span-2 bg-white rounded-xl border border-slate-200 p-5">
-        <h2 class="heading text-lg font-bold">Gastos por categoría</h2>
-        <p class="text-xs text-slate-500 mt-1">Distribución acumulada de egresos.</p>
-        <div class="h-80 mt-4"><canvas id="rep-categorias"></canvas></div>
-      </article>
+    <div class="flex flex-wrap items-end justify-between gap-2">
+      <div><p class="text-xs uppercase tracking-wide text-slate-500">Sistema Integral de Gestión Puerto Escondido</p><h2 class="heading text-xl font-bold">Informe de gestión</h2><p id="reporte-periodo" class="text-sm text-slate-500">Todos los registros disponibles</p></div>
+      <p id="reporte-fecha" class="text-xs text-slate-400"></p>
+    </div>
+
+    <section id="seccion-resumen" class="print-section grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+      <article class="report-card bg-white rounded-xl border border-slate-200 p-5"><p class="text-sm text-slate-500">Ingresos registrados</p><p id="rep-recaudado" class="heading text-2xl font-bold mt-2">L 0.00</p></article>
+      <article class="report-card bg-white rounded-xl border border-slate-200 p-5"><p class="text-sm text-slate-500">Gastos registrados</p><p id="rep-gastado" class="heading text-2xl font-bold mt-2">L 0.00</p></article>
+      <article class="report-card bg-white rounded-xl border border-slate-200 p-5"><p class="text-sm text-slate-500">Balance del período</p><p id="rep-saldo" class="heading text-2xl font-bold mt-2">L 0.00</p></article>
+      <article class="report-card bg-white rounded-xl border border-slate-200 p-5"><p class="text-sm text-slate-500">Movimientos incluidos</p><p id="rep-movimientos" class="heading text-2xl font-bold mt-2">0</p></article>
     </section>
 
-    <section class="bg-white rounded-xl border border-slate-200 p-5">
-      <div class="flex flex-wrap justify-between items-center gap-2 mb-4"><div><h2 class="heading text-lg font-bold">Abonados con saldo pendiente</h2><p class="text-xs text-slate-500">Incluye saldos parciales por período.</p></div><span id="rep-morosos-total" class="text-sm font-semibold text-red-700">0 cuentas</span></div>
-      <div class="overflow-x-auto"><table class="min-w-full text-sm text-left"><thead class="bg-slate-50 text-slate-600"><tr><th class="p-3">Abonado</th><th class="p-3">Cuenta</th><th class="p-3">Teléfono</th><th class="p-3 text-right">Períodos pendientes</th><th class="p-3 text-right">Saldo</th></tr></thead><tbody id="rep-morosos" class="divide-y divide-slate-100"><tr><td colspan="5" class="p-4 text-center text-slate-500">Cargando...</td></tr></tbody></table></div>
+    <section id="seccion-graficos" class="print-section grid grid-cols-1 xl:grid-cols-5 gap-6">
+      <article class="report-card xl:col-span-3 bg-white rounded-xl border border-slate-200 p-5"><h2 class="heading text-lg font-bold">Ingresos y egresos por mes</h2><div class="chart-wrap h-72 mt-4"><canvas id="rep-flujo"></canvas></div></article>
+      <article class="report-card xl:col-span-2 bg-white rounded-xl border border-slate-200 p-5"><h2 class="heading text-lg font-bold">Gastos por categoría</h2><div class="chart-wrap h-72 mt-4"><canvas id="rep-categorias"></canvas></div></article>
     </section>
 
-    <section class="grid grid-cols-1 xl:grid-cols-2 gap-6">
-      <article class="bg-white rounded-xl border border-slate-200 p-5">
-        <h2 class="heading text-lg font-bold mb-4">Últimos pagos registrados</h2>
-        <div class="overflow-x-auto"><table class="min-w-full text-sm text-left"><thead class="bg-slate-50 text-slate-600"><tr><th class="p-3">Fecha</th><th class="p-3">Abonado</th><th class="p-3">Recibo</th><th class="p-3 text-right">Monto</th></tr></thead><tbody id="rep-pagos" class="divide-y divide-slate-100"><tr><td colspan="4" class="p-4 text-center text-slate-500">Cargando...</td></tr></tbody></table></div>
-      </article>
-      <article class="bg-white rounded-xl border border-slate-200 p-5">
-        <h2 class="heading text-lg font-bold mb-4">Últimos gastos registrados</h2>
-        <div class="overflow-x-auto"><table class="min-w-full text-sm text-left"><thead class="bg-slate-50 text-slate-600"><tr><th class="p-3">Fecha</th><th class="p-3">Concepto</th><th class="p-3">Categoría</th><th class="p-3 text-right">Monto</th></tr></thead><tbody id="rep-gastos" class="divide-y divide-slate-100"><tr><td colspan="4" class="p-4 text-center text-slate-500">Cargando...</td></tr></tbody></table></div>
-      </article>
+    <section id="seccion-pagos" class="print-section report-card bg-white rounded-xl border border-slate-200 p-5">
+      <div class="flex justify-between gap-2 mb-3"><div><h2 class="heading text-lg font-bold">Detalle de pagos</h2><p class="text-xs text-slate-500">Ingresos recibidos en el rango seleccionado.</p></div><span id="rep-pagos-total" class="text-sm font-semibold text-emerald-700"></span></div>
+      <div class="overflow-x-auto"><table class="min-w-full text-sm text-left"><thead class="bg-slate-50 text-slate-600"><tr><th class="p-3">Fecha</th><th class="p-3">Residente</th><th class="p-3">Período</th><th class="p-3">Recibo</th><th class="p-3">Registró</th><th class="p-3 text-right">Monto</th></tr></thead><tbody id="rep-pagos" class="divide-y divide-slate-100"></tbody></table></div>
     </section>
-    <p class="text-xs text-slate-400 text-center">Reporte generado con los registros disponibles en SIGPE. Los importes se expresan en lempiras.</p>
+
+    <section id="seccion-gastos" class="print-section report-card bg-white rounded-xl border border-slate-200 p-5">
+      <div class="flex justify-between gap-2 mb-3"><div><h2 class="heading text-lg font-bold">Detalle de gastos</h2><p class="text-xs text-slate-500">Egresos por categoría, concepto y responsable.</p></div><span id="rep-gastos-total" class="text-sm font-semibold text-red-700"></span></div>
+      <div class="overflow-x-auto"><table class="min-w-full text-sm text-left"><thead class="bg-slate-50 text-slate-600"><tr><th class="p-3">Fecha</th><th class="p-3">Concepto</th><th class="p-3">Descripción</th><th class="p-3">Categoría</th><th class="p-3">Registró</th><th class="p-3 text-right">Monto</th></tr></thead><tbody id="rep-gastos" class="divide-y divide-slate-100"></tbody></table></div>
+    </section>
+
+    <section id="seccion-residentes" class="print-section report-card bg-white rounded-xl border border-slate-200 p-5">
+      <div class="mb-3"><h2 class="heading text-lg font-bold">Residentes y estado de cuenta</h2><p class="text-xs text-slate-500">Identificación, saldo pendiente y pagos incluidos en el informe.</p></div>
+      <div class="overflow-x-auto"><table class="min-w-full text-sm text-left"><thead class="bg-slate-50 text-slate-600"><tr><th class="p-3">Residente</th><th class="p-3">Cuenta</th><th class="p-3">Dirección</th><th class="p-3">Teléfono</th><th class="p-3 text-right">Pagado en período</th><th class="p-3 text-right">Saldo pendiente</th></tr></thead><tbody id="rep-residentes" class="divide-y divide-slate-100"></tbody></table></div>
+    </section>
+    <p class="text-xs text-slate-400 text-center">Informe generado con los registros disponibles en SIGPE. Todos los importes se expresan en lempiras.</p>
   </main>
   <script src="js/reportes.js"></script>
 </body>
