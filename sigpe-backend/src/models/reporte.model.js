@@ -408,7 +408,7 @@ export const getReporteCompleto = async () => {
   `);
 
   const [presupuestoCategorias] = await pool.execute(`
-    SELECT pr.anio, cg.nombre AS categoria,
+    SELECT pr.anio, cg.id_categoria_gasto, cg.nombre AS categoria,
            dp.monto_asignado AS planificado,
            IFNULL(SUM(g.monto), 0) AS gasto_real
     FROM presupuestos pr
