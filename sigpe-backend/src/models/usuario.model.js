@@ -38,6 +38,11 @@ export const deleteUsuario = async (id) => {
   return result.affectedRows;
 };
 
+export const updateEstadoUsuario = async (id, estado) => {
+  const [result] = await pool.execute('UPDATE usuarios SET estado = ? WHERE id_usuario = ?', [estado, id]);
+  return result.affectedRows;
+};
+
 export const getUsuarioByUsername = async (username) => {
   const query = `SELECT * FROM usuarios WHERE username = ?`;
   const [rows] = await pool.execute(query, [username]);
