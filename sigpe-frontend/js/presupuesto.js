@@ -202,19 +202,20 @@ document.addEventListener('DOMContentLoaded', async () => {
             listaCategorias.innerHTML = '<div class="text-center py-8 text-on-surface-variant"><span class="material-symbols-outlined text-4xl mb-2 opacity-50">inbox</span><p>No hay asignaciones en este presupuesto.</p></div>';
             return;
         }
-        const getIcono = nombre => {
+        const getEstiloCategoria = nombre => {
             const n = String(nombre || '').toLowerCase();
-            if (n.includes('mantenimiento') || n.includes('reparacion')) return { icon: 'plumbing', color: 'text-primary' };
-            if (n.includes('energ') || n.includes('luz')) return { icon: 'bolt', color: 'text-tertiary' };
-            if (n.includes('admin') || n.includes('personal')) return { icon: 'admin_panel_settings', color: 'text-secondary' };
-            return { icon: 'category', color: 'text-outline' };
+            if (n.includes('mantenimiento') || n.includes('reparacion')) return 'text-primary';
+            if (n.includes('energ') || n.includes('luz')) return 'text-tertiary';
+            if (n.includes('admin') || n.includes('personal')) return 'text-secondary';
+            return 'text-outline';
         };
         detalles.forEach(det => {
             const asignado = Number(det.monto_asignado || 0);
             const gastado = Number(det.gasto_real || 0);
             const porcentaje = asignado > 0 ? gastado / asignado * 100 : (gastado > 0 ? 100 : 0);
             const gastos = Array.isArray(det.gastos) ? det.gastos : [];
-            const estilo = getIcono(det.categoria);
+            const icono = det.icono || 'category';
+            const colorIcono = getEstiloCategoria(det.categoria);
             const segmentos = gastos.map(gasto => {
                 const monto = Number(gasto.monto || 0);
                 const ancho = gastado > 0 ? monto / gastado * 100 : 0;
@@ -244,7 +245,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             listaCategorias.insertAdjacentHTML('beforeend', `
                 <div class="rounded-lg border border-outline-variant/40 p-4">
                     <div class="flex flex-col sm:flex-row sm:justify-between sm:items-end gap-1 mb-3">
-                        <h4 class="font-body-lg text-base sm:text-body-lg text-on-surface font-semibold flex items-center gap-2"><span class="material-symbols-outlined ${estilo.color} text-[22px]">${estilo.icon}</span>${escaparHTML(det.categoria)}</h4>
+                        <h4 class="font-body-lg text-base sm:text-body-lg text-on-surface font-semibold flex items-center gap-2"><span class="material-symbols-outlined ${colorIcono} text-[22px]">${escaparHTML(icono)}</span>${escaparHTML(det.categoria)}</h4>
                         <div class="flex items-center justify-between sm:justify-end gap-3">
                             <div class="text-left sm:text-right"><span class="font-body-md text-body-md font-semibold ${porcentaje > 100 ? 'text-error' : 'text-on-surface'} tabular-nums">${formatoLempiras(gastado)}</span><span class="font-body-sm text-body-sm text-on-surface-variant tabular-nums sm:block">/ ${formatoLempiras(asignado)}</span></div>
                             ${esAdministrador
