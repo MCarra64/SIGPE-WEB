@@ -1229,6 +1229,25 @@ window.abrirPerfilUsuario = (id_usuario) => {
             document.getElementById('pu-iniciales').textContent = data.usuario.nombre.charAt(0) + data.usuario.apellido.charAt(0);
             document.getElementById('pu-nombre').textContent = `${data.usuario.nombre} ${data.usuario.apellido}`;
             document.getElementById('pu-username').textContent = `@${data.usuario.username}`;
+            const nombresRoles = { 1: 'Administrador', 2: 'Tesorero', 3: 'Secretario', 4: 'Auditor' };
+            document.getElementById('pu-rol').textContent = nombresRoles[Number(data.usuario.id_rol)] || 'Rol no definido';
+            let permisosExtra = data.usuario.permisos_extra ?? [];
+            if (typeof permisosExtra === 'string') {
+                try { permisosExtra = JSON.parse(permisosExtra); } catch { permisosExtra = []; }
+            }
+            if (!Array.isArray(permisosExtra)) permisosExtra = [];
+            const etiquetasPermisos = {
+                'abonados.consultar':'Consultar abonados','abonados.crear':'Registrar abonados','abonados.editar':'Editar abonados','abonados.eliminar':'Desactivar abonados',
+                'cuentas.consultar':'Consultar cuentas','cuentas.crear':'Crear cuentas de servicio','cuentas.editar':'Editar cuentas de servicio','cuentas.desactivar':'Desactivar cuentas de servicio',
+                'pagos.consultar':'Consultar pagos','pagos.registrar':'Registrar pagos','pagos.editar_propios':'Editar sus propios pagos','pagos.eliminar_propios':'Eliminar sus propios pagos','pagos.editar_todos':'Editar pagos de cualquier usuario','pagos.eliminar_todos':'Eliminar pagos de cualquier usuario',
+                'gastos.consultar':'Consultar gastos','gastos.registrar':'Registrar gastos','gastos.editar_propios':'Editar sus propios gastos','gastos.eliminar_propios':'Eliminar sus propios gastos','gastos.editar_todos':'Editar gastos de cualquier usuario','gastos.eliminar_todos':'Eliminar gastos de cualquier usuario',
+                'presupuesto.consultar':'Consultar presupuesto','presupuesto.modificar':'Modificar presupuesto','presupuesto.eliminar':'Eliminar planificación anual','reportes.consultar':'Consultar reportes','reportes.exportar':'Exportar reportes'
+            };
+            const seccionPermisos = document.getElementById('pu-permisos-section');
+            const contenedorPermisos = document.getElementById('pu-permisos-extra');
+            contenedorPermisos.innerHTML = permisosExtra.map(p => etiquetasPermisos[p] || p)
+                .map(nombre => `<span class="inline-flex items-center rounded-full bg-primary/10 text-primary px-3 py-1 text-xs font-medium">${nombre}</span>`).join('');
+            seccionPermisos.classList.toggle('hidden', permisosExtra.length === 0);
 
             // Llenar totales
             document.getElementById('pu-total-gastos').textContent = `L ${data.totalGastos.toFixed(2)}`;
