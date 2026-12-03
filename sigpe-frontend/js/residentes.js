@@ -624,7 +624,9 @@ document.addEventListener('DOMContentLoaded', () => {
             const mesActual = hoy.getMonth() + 1;
             const anioActual = hoy.getFullYear();
 
-            dataEstado.historial.filter(h => Number(h.anio) === anioFiltradoPerfil).forEach(h => {
+            const periodosDelAnioPerfil = dataEstado.historial.filter(h => Number(h.anio) === anioFiltradoPerfil);
+            if (!periodosDelAnioPerfil.length) tbodyPeriodos.innerHTML = '<tr><td colspan="3" class="text-center py-4 text-on-surface-variant">No hay períodos registrados para este año.</td></tr>';
+            periodosDelAnioPerfil.forEach(h => {
                 const esperado = Number(h.monto_esperado);
                 const pagado = Number(h.monto_pagado);
 
