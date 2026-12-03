@@ -5,13 +5,17 @@ import {
   postAbonado, 
   putAbonado, 
   removeAbonado,
-  getTablaResidentes
+  getTablaResidentes,
+  getInactivos,
+  postReactivarAbonado
 } from '../controllers/abonado.controller.js';
 import { verificarToken } from '../middlewares/auth.middleware.js';
 import { requierePermiso } from '../middlewares/permisos.middleware.js';
 
 const router = Router();
 
+router.get('/inactivos', verificarToken, requierePermiso('abonados.consultar'), getInactivos);
+router.post('/:id/reactivar', verificarToken, postReactivarAbonado);
 router.get('/tabla', verificarToken, requierePermiso('abonados.consultar'), getTablaResidentes);
 router.get('/', verificarToken, requierePermiso('abonados.consultar'), getAbonados);
 router.get('/:id', verificarToken, requierePermiso('abonados.consultar'), getAbonado);
