@@ -614,7 +614,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const selectorAnioPerfil = document.getElementById('perfil-anio-filtro');
             const anioFechaPerfil = valor => {
                 if (!valor) return null;
-                const coincidencia = String(valor).match(/^(\\d{4})/);
+                const coincidencia = String(valor).match(/^(\d{4})/);
                 if (coincidencia) return Number(coincidencia[1]);
                 const fecha = new Date(valor);
                 return Number.isNaN(fecha.getTime()) ? null : fecha.getFullYear();
@@ -1050,7 +1050,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const fechaPagoValor = pago.fecha_pago;
             const fechaPagoString = fechaPagoValor instanceof Date
                 ? `${fechaPagoValor.getFullYear()}-${String(fechaPagoValor.getMonth() + 1).padStart(2, '0')}-${String(fechaPagoValor.getDate()).padStart(2, '0')}`
-                : (String(fechaPagoValor || '').match(/^(\\d{4}-\\d{2}-\\d{2})/) || [])[1] || '';
+                : (String(fechaPagoValor || '').match(/^(\d{4}-\d{2}-\d{2})/) || [])[1] || '';
 
             if (!fechaPagoString) cumpleFecha = false;
             if (fInicio && fechaPagoString && fechaPagoString < fInicio) cumpleFecha = false;
