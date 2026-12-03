@@ -1122,10 +1122,13 @@ window.abrirPerfilUsuario = (id_usuario) => {
             // Llenar tabla gastos
             const tGastos = document.getElementById('pu-tbody-gastos');
             const usuarioSesion = JSON.parse(localStorage.getItem('usuario') || '{}');
-            const puedeEliminarMovimientos = Number(usuarioSesion.id_rol) === 1 || Number(usuarioSesion.id_rol) === 2;
+            const puedeEliminarGastosTodos = Number(usuarioSesion.id_rol) === 1 || (usuarioSesion.permisos || []).includes('gastos.eliminar_todos');
+            const puedeEliminarPagosTodos = Number(usuarioSesion.id_rol) === 1 || (usuarioSesion.permisos || []).includes('pagos.eliminar_todos');
+            const puedeEliminarGastosPropios = (usuarioSesion.permisos || []).includes('gastos.eliminar_propios');
+            const puedeEliminarPagosPropios = (usuarioSesion.permisos || []).includes('pagos.eliminar_propios');
             tGastos.innerHTML = data.gastos.length === 0 ? '<tr><td colspan="4" class="text-center py-2 text-on-surface-variant">No hay gastos.</td></tr>' : '';
             data.gastos.forEach(g => {
-                const puedeEliminar = puedeEliminarMovimientos && (Number(usuarioSesion.id_rol) === 1 || Number(g.id_usuario) === Number(usuarioSesion.id_usuario));
+                const puedeEliminar = puedeEliminarGastosTodos || (puedeEliminarGastosPropios && Number(g.id_usuario) === Number(usuarioSesion.id_usuario));
                 tGastos.innerHTML += `<tr class="border-b border-outline-variant/30"><td class="py-2 px-3">${new Date(g.fecha).toLocaleDateString()}</td><td class="py-2 px-3 truncate max-w-[200px]">${g.titular || g.descripcion || '—'}</td><td class="py-2 px-3 text-right text-error">L ${Number(g.monto).toFixed(2)}</td><td class="py-2 px-3 text-right">${puedeEliminar ? `<button class="text-error hover:underline" data-user-delete="gasto" data-id="${g.id_gasto}">Eliminar</button>` : '—'}</td></tr>`;
             });
 
@@ -1133,7 +1136,7 @@ window.abrirPerfilUsuario = (id_usuario) => {
             const tPagos = document.getElementById('pu-tbody-pagos');
             tPagos.innerHTML = data.pagos.length === 0 ? '<tr><td colspan="4" class="text-center py-2 text-on-surface-variant">No hay pagos.</td></tr>' : '';
             data.pagos.forEach(p => {
-                const puedeEliminar = puedeEliminarMovimientos && (Number(usuarioSesion.id_rol) === 1 || Number(p.id_usuario) === Number(usuarioSesion.id_usuario));
+                const puedeEliminar = puedeEliminarPagosTodos || (puedeEliminarPagosPropios && Number(p.id_usuario) === Number(usuarioSesion.id_usuario));
                 tPagos.innerHTML += `<tr class="border-b border-outline-variant/30"><td class="py-2 px-3">${new Date(p.fecha_pago).toLocaleDateString()}</td><td class="py-2 px-3">${p.numero_recibo || '—'}</td><td class="py-2 px-3 text-right text-secondary">L ${Number(p.monto_pagado).toFixed(2)}</td><td class="py-2 px-3 text-right">${puedeEliminar ? `<button class="text-error hover:underline" data-user-delete="pago" data-id="${p.id_pago}">Eliminar</button>` : '—'}</td></tr>`;
             });
 
