@@ -602,11 +602,29 @@ document.addEventListener('DOMContentLoaded', () => {
                 estadoTxt.classList.add('text-secondary');
             }
 
+            // Cargar primero los pagos: el selector de año necesita sus fechas.
+            const respPagos = await fetch(`http://localhost:4000/api/pagos/cuenta/${idCuenta}`, {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            if (!respPagos.ok) throw new Error('No se pudo cargar el historial de pagos del abonado.');
+            const dataPagos = await respPagos.json();
+
             const hoy = new Date();
             const anioActualPerfil = hoy.getFullYear();
             const selectorAnioPerfil = document.getElementById('perfil-anio-filtro');
-            const anioFechaPerfil = valor => { const coincidencia=String(valor || '').match(/^(\d{4})/); if(coincidencia)return Number(coincidencia[1]); const fecha=new Date(valor); return Number.isNaN(fecha.getTime())?null:fecha.getFullYear(); };
-            const aniosPerfil = [...new Set([...dataEstado.historial.map(h=>Number(h.anio)), ...dataPagos.map(p=>Number(p.anio || p.periodo_anio || anioFechaPerfil(p.fecha_pago)))].filter(Number.isInteger))].sort((a,b)=>b-a);
+            const anioFechaPerfil = valor => {
+                if (!valor) return null;
+                const coincidencia = String(valor).match(/^(\\d{4})/);
+                if (coincidencia) return Number(coincidencia[1]);
+                const fecha = new Date(valor);
+                return Number.isNaN(fecha.getTime()) ? null : fecha.getFullYear();
+            };
+            // Para los pagos se usa el año de la fecha en que se recibió el dinero,
+            // no el año del período al que se aplicó el pago.
+            const aniosPerfil = [...new Set([
+                ...dataEstado.historial.map(h => Number(h.anio)),
+                ...dataPagos.map(p => anioFechaPerfil(p.fecha_pago))
+            ].filter(Number.isInteger))].sort((a,b)=>b-a);
             if (selectorAnioPerfil) {
                 const anioPrevio = selectorAnioPerfil.dataset.cuentaId === String(idCuenta) ? selectorAnioPerfil.value : String(anioActualPerfil);
                 selectorAnioPerfil.dataset.cuentaId = String(idCuenta);
@@ -656,15 +674,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 `);
             });
 
-            // 2. Cargar Historial de Transacciones
-            const respPagos = await fetch(`http://localhost:4000/api/pagos/cuenta/${idCuenta}`, {
-                headers: { 'Authorization': `Bearer ${token}` }
-            });
-            const dataPagos = await respPagos.json();
-
+            // 2. Renderizar el historial de transacciones del año seleccionado
             window.datosPerfilAbonadoExportacion = { residente: res, estado: dataEstado, pagos: dataPagos };
             tbodyTransacciones.innerHTML = '';
-            const pagosAnioPerfil = dataPagos.filter(p => Number(p.anio || p.periodo_anio || anioFechaPerfil(p.fecha_pago)) === anioFiltradoPerfil);
+            const pagosAnioPerfil = dataPagos.filter(p => anioFechaPerfil(p.fecha_pago) === anioFiltradoPerfil);
             if (pagosAnioPerfil.length === 0) {
                 tbodyTransacciones.innerHTML = '<tr><td colspan="6" class="text-center py-4 text-on-surface-variant">No hay pagos registrados.</td></tr>';
             } else {
@@ -1034,11 +1047,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
             // 2. Filtro por Rango de Fechas
             let cumpleFecha = true;
-            const fechaPagoString = String(pago.fecha_pago || '').slice(0, 10);
+            const fechaPagoValor = pago.fecha_pago;
+            const fechaPagoString = fechaPagoValor instanceof Date
+                ? `${fechaPagoValor.getFullYear()}-${String(fechaPagoValor.getMonth() + 1).padStart(2, '0')}-${String(fechaPagoValor.getDate()).padStart(2, '0')}`
+                : (String(fechaPagoValor || '').match(/^(\\d{4}-\\d{2}-\\d{2})/) || [])[1] || '';
 
-            if (fInicio && fechaPagoString < fInicio) cumpleFecha = false;
-            if (fFin && fechaPagoString > fFin) cumpleFecha = false;
-            if (anioPago && anioPago !== 'personalizado' && fechaPagoString.slice(0,4) !== anioPago) cumpleFecha = false;
+            if (!fechaPagoString) cumpleFecha = false;
+            if (fInicio && fechaPagoString && fechaPagoString < fInicio) cumpleFecha = false;
+            if (fFin && fechaPagoString && fechaPagoString > fFin) cumpleFecha = false;
+            if (anioPago && anioPago !== 'personalizado' && fechaPagoString.slice(0, 4) !== anioPago) cumpleFecha = false;
 
             const esInactivo = String(pago.estado_abonado || '').toLowerCase() === 'inactivo';
             const cumpleEstado = mostrarInactivosPagos ? esInactivo : !esInactivo;
@@ -1177,14 +1194,21 @@ document.addEventListener('DOMContentLoaded', () => {
     // Filtro de Fechas
     if (fechaInicioInput) fechaInicioInput.addEventListener('change', () => { if(filtroPagosAnio) filtroPagosAnio.value='personalizado'; aplicarFiltrosPagos(); });
     if (fechaFinInput) fechaFinInput.addEventListener('change', () => { if(filtroPagosAnio) filtroPagosAnio.value='personalizado'; aplicarFiltrosPagos(); });
-    filtroPagosAnio?.addEventListener('change', () => { const anio=filtroPagosAnio.value; if(anio !== 'personalizado'){ fechaInicioInput.value=`${anio}-01-01`; fechaFinInput.value=`${anio}-12-31`; } aplicarFiltrosPagos(); });
+    filtroPagosAnio?.addEventListener('change', () => {
+        const anio = filtroPagosAnio.value;
+        if (anio !== 'personalizado') {
+            if (fechaInicioInput) fechaInicioInput.value = `${anio}-01-01`;
+            if (fechaFinInput) fechaFinInput.value = `${anio}-12-31`;
+        }
+        aplicarFiltrosPagos();
+    });
 
     if (btnLimpiarFechas) {
         btnLimpiarFechas.addEventListener('click', () => {
             const anio = new Date().getFullYear();
             if (filtroPagosAnio) filtroPagosAnio.value = String(anio);
-            fechaInicioInput.value = `${anio}-01-01`;
-            fechaFinInput.value = `${anio}-12-31`;
+            if (fechaInicioInput) fechaInicioInput.value = `${anio}-01-01`;
+            if (fechaFinInput) fechaFinInput.value = `${anio}-12-31`;
             aplicarFiltrosPagos();
         });
     }
