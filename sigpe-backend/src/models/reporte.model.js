@@ -363,6 +363,7 @@ export const getReporteCompleto = async () => {
       CONCAT(a.nombres, ' ', a.apellidos) AS nombre_abonado,
       a.telefono,
       COUNT(CASE WHEN c.monto > IFNULL(pg.total_pagado, 0) THEN 1 END) AS periodos_pendientes,
+      MIN(CASE WHEN c.monto > IFNULL(pg.total_pagado, 0) THEN pe.anio * 100 + pe.mes END) AS periodo_mas_antiguo,
       SUM(GREATEST(c.monto - IFNULL(pg.total_pagado, 0), 0)) AS deuda_total
     FROM cuentas_servicio cs
     INNER JOIN abonados a ON a.id_abonado = cs.id_abonado
