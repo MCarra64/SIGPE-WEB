@@ -244,7 +244,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     };
 
     if (searchInput) searchInput.addEventListener('input', aplicarFiltros);
-    if (filtroInicio) filtroInicio.addEventListener('change', aplicarFiltros);
     if (filtroFin) filtroFin.addEventListener('change', () => { if(filtroAnioGastos) filtroAnioGastos.value='personalizado'; aplicarFiltros(); });
     if (filtroInicio) filtroInicio.addEventListener('change', () => { if(filtroAnioGastos) filtroAnioGastos.value='personalizado'; aplicarFiltros(); });
     filtroAnioGastos?.addEventListener('change',()=>{if(filtroAnioGastos.value!=='personalizado'){const a=filtroAnioGastos.value;filtroInicio.value=`${a}-01-01`;filtroFin.value=`${a}-12-31`;}aplicarFiltros();});
