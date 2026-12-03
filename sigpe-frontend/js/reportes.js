@@ -74,7 +74,9 @@ function renderizarReporte(){
  const residentes=(reporteData.abonados||[]).filter(a=>a.estado==='Activo');
  const ingresos=pagos.reduce((s,p)=>s+money(p.monto_pagado),0),egresos=gastos.reduce((s,g)=>s+money(g.monto),0);
  const deudaTotal=morosos.reduce((s,m)=>s+money(m.deuda_total),0);
- const anioReporte=Number((desde||hasta||new Date().toISOString().slice(0,10)).slice(0,4));
+ const anioSeleccionado=document.getElementById('filtro-anio').value;
+ const aniosPresupuesto=(reporteData.presupuesto_categorias||[]).map(x=>Number(x.anio)).filter(Number.isFinite).sort((a,b)=>b-a);
+ const anioReporte=anioSeleccionado!=='todos'&&anioSeleccionado!=='personalizado'?Number(anioSeleccionado):(desde||hasta?Number((desde||hasta).slice(0,4)):(aniosPresupuesto[0]||new Date().getFullYear()));
  const presupuesto=(reporteData.presupuesto_categorias||[]).filter(x=>Number(x.anio)===anioReporte);
  const totalPlanificado=presupuesto.reduce((s,x)=>s+money(x.planificado),0);
  const totalEjecutado=presupuesto.reduce((s,x)=>s+money(x.gasto_real),0);
@@ -93,8 +95,8 @@ function renderizarReporte(){
  if(tipo==='pagos')setKpis([['Total recaudado',formatoLempiras(ingresos)],['Cantidad de pagos',pagos.length.toLocaleString('es-HN')],['Promedio por pago',formatoLempiras(pagos.length?ingresos/pagos.length:0)],['Cajeros con actividad',new Set(pagos.map(p=>p.id_usuario)).size]]);
  else if(tipo==='ingresos_egresos')setKpis([['Ingresos recibidos',formatoLempiras(ingresos)],['Egresos registrados',formatoLempiras(egresos)],['Balance del período',formatoLempiras(ingresos-egresos)],['Movimientos incluidos',(pagos.length+gastos.length).toLocaleString('es-HN')]]);
  else if(tipo==='presupuesto_caja'){setKpis([['Presupuesto anual',formatoLempiras(totalPlanificado)],['Gasto ejecutado',formatoLempiras(totalEjecutado)],['Ejecución presupuestaria',`${porcentajeEjecucion.toFixed(1)}%`],['Saldo presupuestario',formatoLempiras(saldoPresupuestario)]]);}
- else if(tipo==='residentes')setKpis([[desde||hasta?'Altas en el rango':'Abonados activos',totalActivos.toLocaleString('es-HN')],['Residentes con deuda',morosos.length.toLocaleString('es-HN')],['Deuda pendiente total',formatoLempiras(deudaTotal)],['Porcentaje con deuda',`${totalActivos?((morosos.length/totalActivos)*100).toFixed(1):'0.0'}%`]]);
- else if(tipo==='todos')setKpis([['Ingresos registrados',formatoLempiras(ingresos)],['Gastos registrados',formatoLempiras(egresos)],['Balance del período',formatoLempiras(ingresos-egresos)],['Movimientos incluidos',(pagos.length+gastos.length).toLocaleString('es-HN')]]);
+ else if(tipo==='residentes')setKpis([['Residentes activos',totalActivos.toLocaleString('es-HN')],['Residentes con deuda',morosos.length.toLocaleString('es-HN')],['Deuda pendiente total',formatoLempiras(deudaTotal)],['Porcentaje con deuda',`${totalActivos?((morosos.length/totalActivos)*100).toFixed(1):'0.0'}%`]]);
+ else if(tipo==='todos')setKpis([['Ingresos del período',formatoLempiras(ingresos)],['Gastos del período',formatoLempiras(egresos)],['Balance operativo',formatoLempiras(ingresos-egresos)],['Residentes activos',Number(reporteData.resumen?.abonados_activos||0).toLocaleString('es-HN')]]);
  datosActuales={tipo,desde,hasta,pagos:pagosVista,pagosFiltrados:pagos,gastos:gastosVista,morosos:morososVista,residentes,ingresos,egresos,deudaTotal};
  document.getElementById('rep-pagos-total').textContent=`${pagosVista.length} pagos · ${formatoLempiras(pagosVista.reduce((s,p)=>s+money(p.monto_pagado),0))}`;
  document.getElementById('rep-pagos').innerHTML=pagosVista.length?pagosVista.map(p=>`<tr><td class="p-3 whitespace-nowrap">${fechaReporte(p.fecha_pago)}</td><td class="p-3">${escaparReporte(p.nombre_abonado)}</td><td class="p-3">${p.mes}/${p.anio}</td><td class="p-3">${escaparReporte(p.numero_recibo||'—')}</td><td class="p-3">${escaparReporte(p.nombre_cajero)}</td><td class="p-3 text-right font-semibold text-emerald-700">${formatoLempiras(p.monto_pagado)}</td></tr>`).join(''):'<tr><td colspan="6" class="p-4 text-center text-slate-500">No hay pagos para los filtros seleccionados.</td></tr>';
