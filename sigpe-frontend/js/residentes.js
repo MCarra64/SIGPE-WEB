@@ -846,17 +846,23 @@ document.addEventListener('DOMContentLoaded', () => {
     window.abrirModalReactivarAbonado = async (residente) => {
         formResidente.reset();
         modoCrearResidente(false);
-        document.getElementById('residente-error').classList.add('hidden');
-        const hoy = new Date();
-        document.getElementById('reactivar-mes-inicio').value = String(hoy.getMonth()+1);
-        document.getElementById('reactivar-anio-inicio').value = String(hoy.getFullYear());
-        await cargarAbonadosInactivos();
-        const selectorAbonado = document.getElementById('seleccionar-abonado-inactivo');
-        selectorAbonado.value = String(residente.id_abonado);
-        const abonadoSeleccionado = abonadosInactivos.find(a => String(a.id_abonado) === String(residente.id_abonado));
-        document.getElementById('detalle-abonado-inactivo').textContent = abonadoSeleccionado ? 'Cuenta: ' + (abonadoSeleccionado.numero_cuenta || 'No disponible') + ' · Dirección: ' + (abonadoSeleccionado.direccion || 'No registrada') : '';
+        const errorDiv = document.getElementById('residente-error');
+        errorDiv.classList.add('hidden');
         toggleModal('perfil-modal', false);
         toggleModal('residente-modal', true);
+        try {
+            const hoy = new Date();
+            document.getElementById('reactivar-mes-inicio').value = String(hoy.getMonth()+1);
+            document.getElementById('reactivar-anio-inicio').value = String(hoy.getFullYear());
+            await cargarAbonadosInactivos();
+            const selectorAbonado = document.getElementById('seleccionar-abonado-inactivo');
+            selectorAbonado.value = String(residente.id_abonado);
+            const abonadoSeleccionado = abonadosInactivos.find(a => String(a.id_abonado) === String(residente.id_abonado));
+            document.getElementById('detalle-abonado-inactivo').textContent = abonadoSeleccionado ? 'Cuenta: ' + (abonadoSeleccionado.numero_cuenta || 'No disponible') + ' · Dirección: ' + (abonadoSeleccionado.direccion || 'No registrada') : '';
+        } catch (error) {
+            errorDiv.textContent = error.message;
+            errorDiv.classList.remove('hidden');
+        }
     };
     document.getElementById('btn-modo-reactivar').addEventListener('click', async () => {
         try {
