@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { 
-  getUsuarios, 
+  getUsuarios,\n  getPermisosPropios, 
   postUsuario, 
   putUsuario, 
   removeUsuario,
@@ -12,7 +12,7 @@ import { verificarToken, soloAdministrador } from '../middlewares/auth.middlewar
 
 const router = Router();
 
-router.get('/', verificarToken, soloAdministrador, getUsuarios);
+router.get('/permisos', verificarToken, getPermisosPropios);\nrouter.get('/', verificarToken, soloAdministrador, getUsuarios);
 router.post('/', verificarToken, soloAdministrador, postUsuario);
 router.put('/:id', verificarToken, soloAdministrador, putUsuario);
 router.put('/:id/password', verificarToken, cambiarPassword);
