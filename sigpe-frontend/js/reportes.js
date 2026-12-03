@@ -139,7 +139,7 @@ function renderizarReporte(){
   titulo1='Tendencia mensual del balance operativo';titulo2='Gastos por categoría';
   labels1=meses.map(nombreMes);
   sets1=[{label:'Balance mensual (L)',data:meses.map(m=>(mesesMap.get(m)||0)-(gastosMesMap.get(m)||0)),borderColor:'#286b9b',backgroundColor:'rgba(40,107,155,.12)',tension:.3,fill:true}];
-  const categorias=(reporteData.gastos_por_categoria||[]).filter(x=>money(x.total)>0).sort((a,b)=>money(b.total)-money(a.total)).slice(0,8);
+  const categorias=[...categoriasGasto.entries()].map(([categoria,total])=>({categoria,total})).filter(x=>money(x.total)>0).sort((a,b)=>money(b.total)-money(a.total)).slice(0,8);
   labels2=categorias.length?categorias.map(x=>x.categoria):['Sin gastos registrados'];
   sets2=[{label:'Gasto acumulado (L)',data:categorias.length?categorias.map(x=>money(x.total)):[0],backgroundColor:'#16856b',borderRadius:5}];
   type1='line';type2='bar';
