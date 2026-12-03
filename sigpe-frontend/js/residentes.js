@@ -747,6 +747,7 @@ document.addEventListener('DOMContentLoaded', () => {
         btnResidente.addEventListener('click', () => {
             toggleModal('residente-modal', true);
             formResidente.reset();
+            modoCrearResidente(true);
 
             const fechaHoy = new Date();
             document.getElementById('res-mes-inicio').value = fechaHoy.getMonth() + 1;
@@ -759,11 +760,76 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const formResidente = document.getElementById('residente-form');
     if (formResidente) {
+
+    let abonadosInactivos = [];
+    const modoCrearResidente = (crear) => {
+        formResidente.dataset.modo = crear ? 'crear' : 'reactivar';
+        document.getElementById('crear-residente-fields').classList.toggle('hidden', !crear);
+        document.getElementById('reactivar-residente-fields').classList.toggle('hidden', crear);
+        document.getElementById('residente-modal-titulo').textContent = crear ? 'Nuevo Residente' : 'Reactivar abonado';
+        document.getElementById('btn-modo-reactivar').classList.toggle('hidden', !crear);
+        document.getElementById('btn-guardar-residente').textContent = crear ? 'Guardar' : 'Reactivar abonado';
+        ['res-nombres','res-apellidos','res-num-dir','res-mes-inicio','res-anio-inicio'].forEach(id => document.getElementById(id).required = crear);
+        ['seleccionar-abonado-inactivo','reactivar-mes-inicio','reactivar-anio-inicio'].forEach(id => document.getElementById(id).required = !crear);
+    };
+    const filtrarAbonadosInactivos = () => {
+        const texto = document.getElementById('buscar-abonado-inactivo').value.trim().toLowerCase();
+        const select = document.getElementById('seleccionar-abonado-inactivo');
+        const actual = select.value;
+        const lista = abonadosInactivos.filter(a => [a.nombres,a.apellidos,a.numero_cuenta,a.direccion].some(v => String(v || '').toLowerCase().includes(texto)));
+        select.innerHTML = '<option value="">Selecciona un abonado</option>' + lista.map(a => '<option value="' + a.id_abonado + '">' + a.nombres + ' ' + a.apellidos + ' · ' + (a.numero_cuenta || 'Sin cuenta') + '</option>').join('');
+        if (lista.some(a => String(a.id_abonado) === actual)) select.value = actual;
+    };
+    const cargarAbonadosInactivos = async () => {
+        const response = await fetch('http://localhost:4000/api/abonados/inactivos', { headers: { 'Authorization': 'Bearer ' + token } });
+        if (!response.ok) throw new Error('No se pudieron cargar los abonados inactivos.');
+        abonadosInactivos = await response.json();
+        filtrarAbonadosInactivos();
+    };
+    document.getElementById('btn-modo-reactivar').addEventListener('click', async () => {
+        try {
+            modoCrearResidente(false);
+            await cargarAbonadosInactivos();
+            const hoy = new Date();
+            document.getElementById('reactivar-mes-inicio').value = hoy.getMonth() + 1;
+            document.getElementById('reactivar-anio-inicio').value = hoy.getFullYear();
+        } catch (error) {
+            const box = document.getElementById('residente-error');
+            box.textContent = error.message;
+            box.classList.remove('hidden');
+        }
+    });
+    document.getElementById('btn-modo-crear').addEventListener('click', () => modoCrearResidente(true));
+    document.getElementById('buscar-abonado-inactivo').addEventListener('input', filtrarAbonadosInactivos);
+    document.getElementById('seleccionar-abonado-inactivo').addEventListener('change', e => {
+        const a = abonadosInactivos.find(x => String(x.id_abonado) === e.target.value);
+        document.getElementById('detalle-abonado-inactivo').textContent = a ? 'Cuenta: ' + (a.numero_cuenta || 'No disponible') + ' · Dirección: ' + (a.direccion || 'No registrada') : '';
+    });
+
         formResidente.addEventListener('submit', async (e) => {
             e.preventDefault();
             const errorDiv = document.getElementById('residente-error');
             errorDiv.classList.add('hidden');
 
+            if (formResidente.dataset.modo === 'reactivar') {
+                const idAbonado = document.getElementById('seleccionar-abonado-inactivo').value;
+                if (!idAbonado) { errorDiv.textContent = 'Selecciona un abonado inactivo.'; errorDiv.classList.remove('hidden'); return; }
+                try {
+                    const response = await fetch('http://localhost:4000/api/abonados/' + idAbonado + '/reactivar', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+                        body: JSON.stringify({ mes_inicio: Number(document.getElementById('reactivar-mes-inicio').value), anio_inicio: Number(document.getElementById('reactivar-anio-inicio').value) })
+                    });
+                    const data = await response.json();
+                    if (!response.ok) throw new Error(data.error || 'No se pudo reactivar el abonado.');
+                    alert('Abonado reactivado. Los cobros se restablecerán desde el período seleccionado.');
+                    toggleModal('residente-modal', false);
+                    formResidente.reset();
+                    modoCrearResidente(true);
+                    cargarResidentes();
+                } catch (error) { errorDiv.textContent = error.message; errorDiv.classList.remove('hidden'); }
+                return;
+            }
             const tipoDir = document.getElementById('res-tipo-dir').value;
             const numDir = document.getElementById('res-num-dir').value;
             const direccionCompleta = `${tipoDir} ${numDir}`;
