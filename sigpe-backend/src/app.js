@@ -10,6 +10,7 @@ import pagoRoutes from './routes/pago.routes.js';
 import reporteRoutes from './routes/reporte.routes.js';
 import gastoRoutes from './routes/gasto.routes.js';
 import presupuestoRoutes from './routes/presupuesto.routes.js';
+import configuracionRoutes from './routes/configuracion.routes.js';
 
 const app = express();
 app.use(cors());
@@ -25,6 +26,7 @@ app.use('/api/pagos', pagoRoutes);
 app.use('/api/reportes', reporteRoutes);
 app.use('/api/gastos', gastoRoutes);
 app.use('/api/presupuestos', presupuestoRoutes);
+app.use('/api/configuracion', configuracionRoutes);
 
 app.use((req, res, next) => {
   res.status(404).json({ error: 'Ruta no encontrada' });
