@@ -1205,8 +1205,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const abrir = document.getElementById('btn-exportar-reporte');
     const cerrar = () => toggleModal('exportar-residentes-modal', false);
     abrir?.addEventListener('click', () => {
-        const residentes = window.datosResidentesExportacion || [];
-        document.getElementById('residentes-export-cuentas').innerHTML = residentes.map(r => `<option value="${r.id_cuenta}">${String(r.nombre_completo||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))} · ${String(r.numero_cuenta||'')}</option>`).join('');
         document.getElementById('residentes-export-desde').value = '';
         document.getElementById('residentes-export-hasta').value = '';
         toggleModal('exportar-residentes-modal', true);
@@ -1218,13 +1216,12 @@ document.addEventListener('DOMContentLoaded', () => {
         const pagosBase = window.datosPagosExportacion || [];
         const desde = document.getElementById('residentes-export-desde').value;
         const hasta = document.getElementById('residentes-export-hasta').value;
-        const ids = Array.from(document.getElementById('residentes-export-cuentas').selectedOptions).map(o=>Number(o.value));
         const incluirDirectorio = document.getElementById('residentes-export-directorio').checked;
         const incluirPagos = document.getElementById('residentes-export-pagos').checked;
         if (!incluirDirectorio && !incluirPagos) return alert('Selecciona al menos una sección.');
         const fechaValida = f => {const fecha=String(f||'').slice(0,10);return (!desde||fecha>=desde)&&(!hasta||fecha<=hasta);};
-        const residentes = residentesBase.filter(r => !ids.length || ids.includes(Number(r.id_cuenta)));
-        const pagos = pagosBase.filter(p => (!ids.length || ids.includes(Number(p.id_cuenta))) && fechaValida(p.fecha_pago));
+        const residentes = residentesBase;
+        const pagos = pagosBase.filter(p => fechaValida(p.fecha_pago));
         const esc = v => String(v ?? '—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
         const money = v => `L ${Number(v||0).toLocaleString('es-HN',{minimumFractionDigits:2,maximumFractionDigits:2})}`;
         const fmt = v => v ? new Date(`${String(v).slice(0,10)}T12:00:00`).toLocaleDateString('es-HN') : '—';
@@ -1234,6 +1231,28 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!ventana) return alert('Permite las ventanas emergentes para generar el PDF.');
         ventana.document.write(`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Reporte de residentes y pagos</title><style>body{font-family:Arial,sans-serif;color:#1f2937;padding:28px}h1{margin-bottom:4px}h2{font-size:16px;margin-top:24px;border-bottom:1px solid #cbd5e1;padding-bottom:6px}p{font-size:13px}table{width:100%;border-collapse:collapse;margin-top:10px;font-size:10px}th,td{padding:7px;border-bottom:1px solid #e5e7eb;text-align:left}th{background:#f1f5f9}@media print{body{padding:0}}</style></head><body><h1>Reporte de residentes y pagos</h1><p>Sistema Integral de Gestión Puerto Escondido · Generado: ${new Date().toLocaleDateString('es-HN')}</p><p>Rango de pagos: ${desde||'Inicio'} — ${hasta||'Actualidad'}</p>${directorio}${historial}</body></html>`);
         ventana.document.close(); cerrar(); ventana.focus(); ventana.print();
+    });
+    document.getElementById('confirmar-exportar-residentes-excel')?.addEventListener('click', () => {
+        const residentes = window.datosResidentesExportacion || [];
+        const pagosBase = window.datosPagosExportacion || [];
+        const desde = document.getElementById('residentes-export-desde').value;
+        const hasta = document.getElementById('residentes-export-hasta').value;
+        const dentro = f => { const fecha=String(f||'').slice(0,10); return (!desde||fecha>=desde)&&(!hasta||fecha<=hasta); };
+        const incluirDirectorio = document.getElementById('residentes-export-directorio').checked;
+        const incluirPagos = document.getElementById('residentes-export-pagos').checked;
+        if (!incluirDirectorio && !incluirPagos) return alert('Selecciona al menos una sección.');
+        if (!window.XLSX) return alert('No se pudo cargar el módulo de Excel.');
+        const libro = XLSX.utils.book_new();
+        if (incluirDirectorio) XLSX.utils.book_append_sheet(libro, XLSX.utils.json_to_sheet(residentes.map(r => ({
+            'Residente': r.nombre_completo, 'Cuenta': r.numero_cuenta, 'Dirección': r.direccion, 'Teléfono': r.telefono,
+            'Deuda total (L)': Number(r.deuda_total||0), 'Deuda vencida (L)': Number(r.deuda_mora||0), 'Último pago': r.ultimo_pago || ''
+        }))), 'Directorio');
+        if (incluirPagos) XLSX.utils.book_append_sheet(libro, XLSX.utils.json_to_sheet(pagosBase.filter(p=>dentro(p.fecha_pago)).map(p => ({
+            'Fecha': String(p.fecha_pago||'').slice(0,10), 'Recibo': p.numero_recibo||'', 'Residente': p.nombre_abonado,
+            'Cuenta': p.numero_cuenta, 'Período': `${p.periodo_mes}/${p.periodo_anio}`, 'Cajero': p.nombre_cajero, 'Monto (L)': Number(p.monto_pagado||0)
+        }))), 'Pagos');
+        XLSX.writeFile(libro, `SIGPE_Residentes_Pagos_${new Date().toISOString().slice(0,10)}.xlsx`);
+        cerrar();
     });
 });
 
