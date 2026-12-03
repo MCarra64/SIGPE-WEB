@@ -90,6 +90,11 @@ export const removeUsuario = async (req, res) => {
 export const cambiarPassword = async (req, res) => {
   try {
     const { id } = req.params;
+    const idSolicitante = Number(req.usuario?.id_usuario);
+    const rolSolicitante = Number(req.usuario?.id_rol);
+    if (rolSolicitante !== 1 && idSolicitante !== Number(id)) {
+      return res.status(403).json({ error: 'Solo puedes cambiar tu propia contraseña.' });
+    }
     const { currentPassword, newPassword } = req.body;
 
     // 1. Buscar el usuario
