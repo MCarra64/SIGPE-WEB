@@ -395,6 +395,20 @@ export const getReporteCompleto = async () => {
     LIMIT 1000
   `);
 
+  const [presupuestoCategorias] = await pool.execute(`
+    SELECT pr.anio, cg.nombre AS categoria,
+           dp.monto_asignado AS planificado,
+           IFNULL(SUM(g.monto), 0) AS gasto_real
+    FROM presupuestos pr
+    INNER JOIN detalle_presupuesto dp ON dp.id_presupuesto = pr.id_presupuesto
+    INNER JOIN categorias_gasto cg ON cg.id_categoria_gasto = dp.id_categoria_gasto
+    LEFT JOIN gastos g
+      ON g.id_categoria_gasto = dp.id_categoria_gasto
+     AND YEAR(g.fecha) = pr.anio
+    GROUP BY pr.id_presupuesto, pr.anio, cg.id_categoria_gasto, cg.nombre, dp.monto_asignado
+    ORDER BY pr.anio DESC, cg.nombre ASC
+  `);
+
   const [abonados] = await pool.execute(`
     SELECT a.id_abonado, a.nombres, a.apellidos, a.telefono, a.direccion, a.estado,
            a.fecha_registro, cs.id_cuenta, cs.numero_cuenta
@@ -412,6 +426,7 @@ export const getReporteCompleto = async () => {
 
   return {
     resumen: resumen[0],
+    presupuesto_categorias: presupuestoCategorias,
     abonados,
     usuarios,
     flujo_mensual: flujoMensual,
