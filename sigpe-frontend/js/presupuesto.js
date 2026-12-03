@@ -432,7 +432,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
     }
 
-    document.getElementById('btn-exportar-anio-presupuesto')?.addEventListener('click', () => {
+    const btnExportarPresupuesto = document.getElementById('btn-exportar-anio-presupuesto');
+    btnExportarPresupuesto?.classList.toggle('hidden', !puedePermisoPresupuesto('reportes.exportar'));
+    btnExportarPresupuesto?.addEventListener('click', () => {
         const anio = Number(selectAnio.value);
         if (!anio) return alert('Selecciona un año fiscal.');
         window.location.href = `reportes.html?anio=${anio}`;
