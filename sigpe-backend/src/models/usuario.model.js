@@ -57,8 +57,25 @@ export const getUsuarioById = async (id) => {
 
 export const getHistorialUsuario = async (id_usuario) => {
   const [user] = await pool.execute('SELECT nombre, apellido, username, id_rol FROM usuarios WHERE id_usuario = ?', [id_usuario]);
-  const [gastos] = await pool.execute('SELECT id_gasto, id_usuario, titular, descripcion, monto, fecha FROM gastos WHERE id_usuario = ? ORDER BY fecha DESC', [id_usuario]);
-  const [pagos] = await pool.execute('SELECT id_pago, id_usuario, numero_recibo, monto_pagado, fecha_pago FROM pagos WHERE id_usuario = ? ORDER BY fecha_pago DESC', [id_usuario]);
+  const [gastos] = await pool.execute(`
+    SELECT g.id_gasto, g.id_usuario, g.titular, g.descripcion, g.monto, g.fecha,
+           g.id_categoria_gasto, cg.nombre AS nombre_categoria
+    FROM gastos g
+    LEFT JOIN categorias_gasto cg ON cg.id_categoria_gasto = g.id_categoria_gasto
+    WHERE g.id_usuario = ?
+    ORDER BY g.fecha DESC, g.id_gasto DESC
+  `, [id_usuario]);
+  const [pagos] = await pool.execute(`
+    SELECT p.id_pago, p.id_usuario, p.numero_recibo, p.monto_pagado, p.fecha_pago,
+           cs.numero_cuenta, CONCAT(a.nombres, ' ', a.apellidos) AS nombre_abonado,
+           pe.mes AS periodo_mes, pe.anio AS periodo_anio
+    FROM pagos p
+    LEFT JOIN cuentas_servicio cs ON cs.id_cuenta = p.id_cuenta
+    LEFT JOIN abonados a ON a.id_abonado = cs.id_abonado
+    LEFT JOIN periodos pe ON pe.id_periodo = p.id_periodo
+    WHERE p.id_usuario = ?
+    ORDER BY p.fecha_pago DESC, p.id_pago DESC
+  `, [id_usuario]);
   
   // Calcular totales
   const totalGastos = gastos.reduce((sum, g) => sum + Number(g.monto), 0);
