@@ -335,7 +335,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const actualizarBotonInactivos = () => {
         if (!btnMostrarInactivos) return;
         btnMostrarInactivos.innerHTML = `<span class="material-symbols-outlined text-[20px]">${mostrarInactivos ? 'visibility' : 'visibility_off'}</span>`;
-        btnMostrarInactivos.title = mostrarInactivos ? 'Ocultar residentes inactivos' : 'Mostrar residentes inactivos';
+        btnMostrarInactivos.title = mostrarInactivos ? 'Volver a residentes activos' : 'Mostrar solo residentes inactivos';
         btnMostrarInactivos.setAttribute('aria-label', btnMostrarInactivos.title);
         btnMostrarInactivos.setAttribute('aria-pressed', String(mostrarInactivos));
     };
@@ -1056,7 +1056,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const actualizarBotonInactivosPagos = () => {
         if (!btnMostrarInactivosPagos) return;
         btnMostrarInactivosPagos.innerHTML = `<span class="material-symbols-outlined text-[20px]">${mostrarInactivosPagos ? 'visibility' : 'visibility_off'}</span>`;
-        btnMostrarInactivosPagos.title = mostrarInactivosPagos ? 'Ocultar pagos de residentes inactivos' : 'Mostrar pagos de residentes inactivos';
+        btnMostrarInactivosPagos.title = mostrarInactivosPagos ? 'Volver a pagos de residentes activos' : 'Mostrar solo pagos de residentes inactivos';
         btnMostrarInactivosPagos.setAttribute('aria-label', btnMostrarInactivosPagos.title);
         btnMostrarInactivosPagos.setAttribute('aria-pressed', String(mostrarInactivosPagos));
     };
