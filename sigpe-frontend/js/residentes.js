@@ -1334,7 +1334,7 @@ window.abrirPerfilUsuario = (id_usuario) => {
                 .map(nombre => `<span class="inline-flex items-center rounded-full bg-primary/10 text-primary px-3 py-1 text-xs font-medium">${nombre}</span>`).join('');
             seccionPermisos.classList.toggle('hidden', permisosExtra.length === 0);
 
-            // Filtrado por año según los registros disponibles en el perfil.
+            // Filtros de año y rango de fechas para el historial del usuario.
             const tGastos = document.getElementById('pu-tbody-gastos');
             const tPagos = document.getElementById('pu-tbody-pagos');
             const usuarioSesion = JSON.parse(localStorage.getItem('usuario') || '{}');
@@ -1343,45 +1343,68 @@ window.abrirPerfilUsuario = (id_usuario) => {
             const puedeEliminarGastosPropios = (usuarioSesion.permisos || []).includes('gastos.eliminar_propios');
             const puedeEliminarPagosPropios = (usuarioSesion.permisos || []).includes('pagos.eliminar_propios');
             const filtroAnio = document.getElementById('pu-anio-filtro');
+            const filtroDesde = document.getElementById('pu-desde-filtro');
+            const filtroHasta = document.getElementById('pu-hasta-filtro');
+            const fechaISO = valor => {
+                const texto = String(valor ?? '').trim();
+                const coincidencia = texto.match(/^(\d{4}-\d{2}-\d{2})/);
+                if (coincidencia) return coincidencia[1];
+                const fecha = new Date(texto);
+                if (Number.isNaN(fecha.getTime())) return '';
+                return [fecha.getFullYear(), String(fecha.getMonth()+1).padStart(2,'0'), String(fecha.getDate()).padStart(2,'0')].join('-');
+            };
             const obtenerAnioRegistro = valor => {
-                const texto = String(valor ?? '');
-                const coincidencia = texto.match(/^(\d{4})/);
-                if (coincidencia) return Number(coincidencia[1]);
-                const fecha = new Date(valor);
-                return Number.isNaN(fecha.getTime()) ? null : fecha.getFullYear();
+                const fecha = fechaISO(valor);
+                return fecha ? Number(fecha.slice(0,4)) : null;
             };
             const aniosDisponibles = [...new Set([
-                ...data.gastos.map(g => obtenerAnioRegistro(g.fecha)),
-                ...data.pagos.map(p => obtenerAnioRegistro(p.fecha_pago))
-            ].filter(anio => Number.isInteger(anio)))].sort((a, b) => b - a);
+                ...(data.gastos || []).map(g => obtenerAnioRegistro(g.fecha)),
+                ...(data.pagos || []).map(p => obtenerAnioRegistro(p.fecha_pago))
+            ].filter(anio => Number.isInteger(anio)))].sort((a,b) => b-a);
             const anioActualPerfilUsuario = new Date().getFullYear();
-            filtroAnio.innerHTML = [anioActualPerfilUsuario, ...aniosDisponibles.filter(anio => anio !== anioActualPerfilUsuario)].map(anio => `<option value="${anio}">${anio}</option>`).join('');
+            filtroAnio.innerHTML = [...new Set([anioActualPerfilUsuario,...aniosDisponibles])].map(anio => '<option value="'+anio+'">'+anio+'</option>').join('') + '<option value="personalizado">Personalizado</option>';
+            const establecerRangoAnual = anio => {
+                filtroDesde.value = anio+'-01-01';
+                filtroHasta.value = anio+'-12-31';
+            };
             filtroAnio.value = String(anioActualPerfilUsuario);
-
+            establecerRangoAnual(anioActualPerfilUsuario);
+            const formatearFecha = valor => {
+                const fecha = fechaISO(valor);
+                return fecha ? new Date(fecha+'T12:00:00').toLocaleDateString('es-HN') : '—';
+            };
             const renderizarRegistrosUsuario = () => {
-                const anioSeleccionado = filtroAnio.value === 'todos' ? null : Number(filtroAnio.value);
-                const gastosFiltrados = data.gastos.filter(g => anioSeleccionado === null || obtenerAnioRegistro(g.fecha) === anioSeleccionado);
-                const pagosFiltrados = data.pagos.filter(p => anioSeleccionado === null || obtenerAnioRegistro(p.fecha_pago) === anioSeleccionado);
-                const totalGastos = gastosFiltrados.reduce((total, gasto) => total + Number(gasto.monto || 0), 0);
-                const totalPagos = pagosFiltrados.reduce((total, pago) => total + Number(pago.monto_pagado || 0), 0);
-                document.getElementById('pu-total-gastos').textContent = `L ${totalGastos.toFixed(2)}`;
-                document.getElementById('pu-total-pagos').textContent = `L ${totalPagos.toFixed(2)}`;
-
-                tGastos.innerHTML = gastosFiltrados.length === 0
-                    ? '<tr><td colspan="4" class="text-center py-2 text-on-surface-variant">No hay gastos para este año.</td></tr>' : '';
+                const desde = filtroDesde.value;
+                const hasta = filtroHasta.value;
+                const dentroDelRango = valor => {
+                    const fecha = fechaISO(valor);
+                    return !!fecha && (!desde || fecha >= desde) && (!hasta || fecha <= hasta);
+                };
+                const gastosFiltrados = (data.gastos || []).filter(g => dentroDelRango(g.fecha));
+                const pagosFiltrados = (data.pagos || []).filter(p => dentroDelRango(p.fecha_pago));
+                const totalGastos = gastosFiltrados.reduce((total,gasto) => total+Number(gasto.monto||0),0);
+                const totalPagos = pagosFiltrados.reduce((total,pago) => total+Number(pago.monto_pagado||0),0);
+                document.getElementById('pu-total-gastos').textContent = 'L '+totalGastos.toFixed(2);
+                document.getElementById('pu-total-pagos').textContent = 'L '+totalPagos.toFixed(2);
+                tGastos.innerHTML = gastosFiltrados.length ? '' : '<tr><td colspan="4" class="text-center py-8 text-on-surface-variant">No hay gastos registrados en este período.</td></tr>';
                 gastosFiltrados.forEach(g => {
-                    const puedeEliminar = puedeEliminarGastosTodos || (puedeEliminarGastosPropios && Number(g.id_usuario) === Number(usuarioSesion.id_usuario));
-                    tGastos.innerHTML += `<tr class="border-b border-outline-variant/30"><td class="py-2 px-3">${new Date(g.fecha).toLocaleDateString()}</td><td class="py-2 px-3 truncate max-w-[200px]">${g.titular || g.descripcion || '—'}</td><td class="py-2 px-3 text-right text-error">L ${Number(g.monto).toFixed(2)}</td><td class="py-2 px-3 text-right">${puedeEliminar ? `<button class="text-error hover:underline" data-user-delete="gasto" data-id="${g.id_gasto}">Eliminar</button>` : '—'}</td></tr>`;
+                    const puedeEliminar = puedeEliminarGastosTodos || (puedeEliminarGastosPropios && Number(g.id_usuario)===Number(usuarioSesion.id_usuario));
+                    tGastos.insertAdjacentHTML('beforeend','<tr class="border-b border-outline-variant/30 hover:bg-surface-container-low/50"><td class="py-3 px-3 whitespace-nowrap">'+formatearFecha(g.fecha)+'</td><td class="py-3 px-3">'+(g.titular||g.descripcion||'—')+'</td><td class="py-3 px-3 text-right text-error font-semibold whitespace-nowrap">L '+Number(g.monto||0).toFixed(2)+'</td><td class="py-3 px-3 text-right">'+(puedeEliminar?'<button class="text-error hover:underline" data-user-delete="gasto" data-id="'+g.id_gasto+'">Eliminar</button>':'—')+'</td></tr>');
                 });
-
-                tPagos.innerHTML = pagosFiltrados.length === 0
-                    ? '<tr><td colspan="4" class="text-center py-2 text-on-surface-variant">No hay pagos para este año.</td></tr>' : '';
+                tPagos.innerHTML = pagosFiltrados.length ? '' : '<tr><td colspan="4" class="text-center py-8 text-on-surface-variant">No hay pagos recibidos en este período.</td></tr>';
                 pagosFiltrados.forEach(p => {
-                    const puedeEliminar = puedeEliminarPagosTodos || (puedeEliminarPagosPropios && Number(p.id_usuario) === Number(usuarioSesion.id_usuario));
-                    tPagos.innerHTML += `<tr class="border-b border-outline-variant/30"><td class="py-2 px-3">${new Date(p.fecha_pago).toLocaleDateString()}</td><td class="py-2 px-3">${p.numero_recibo || '—'}</td><td class="py-2 px-3 text-right text-secondary">L ${Number(p.monto_pagado).toFixed(2)}</td><td class="py-2 px-3 text-right">${puedeEliminar ? `<button class="text-error hover:underline" data-user-delete="pago" data-id="${p.id_pago}">Eliminar</button>` : '—'}</td></tr>`;
+                    const puedeEliminar = puedeEliminarPagosTodos || (puedeEliminarPagosPropios && Number(p.id_usuario)===Number(usuarioSesion.id_usuario));
+                    tPagos.insertAdjacentHTML('beforeend','<tr class="border-b border-outline-variant/30 hover:bg-surface-container-low/50"><td class="py-3 px-3 whitespace-nowrap">'+formatearFecha(p.fecha_pago)+'</td><td class="py-3 px-3">'+(p.numero_recibo||'—')+'</td><td class="py-3 px-3 text-right text-secondary font-semibold whitespace-nowrap">L '+Number(p.monto_pagado||0).toFixed(2)+'</td><td class="py-3 px-3 text-right">'+(puedeEliminar?'<button class="text-error hover:underline" data-user-delete="pago" data-id="'+p.id_pago+'">Eliminar</button>':'—')+'</td></tr>');
                 });
             };
-            filtroAnio.onchange = renderizarRegistrosUsuario;
+            filtroAnio.addEventListener('change', () => {
+                if (filtroAnio.value !== 'personalizado') establecerRangoAnual(filtroAnio.value);
+                renderizarRegistrosUsuario();
+            });
+            [filtroDesde,filtroHasta].forEach(input => input.addEventListener('change', () => {
+                filtroAnio.value = 'personalizado';
+                renderizarRegistrosUsuario();
+            }));
             renderizarRegistrosUsuario();
 
             [tGastos, tPagos].forEach(tabla => {
