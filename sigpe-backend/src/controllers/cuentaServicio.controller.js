@@ -7,6 +7,7 @@ import {
   deleteCuenta,
   getPeriodosPendientes
 } from '../models/cuentaServicio.model.js';
+import { usuarioTienePermiso } from '../middlewares/permisos.middleware.js';
 
 export const getCuentas = async (req, res) => {
   try {
